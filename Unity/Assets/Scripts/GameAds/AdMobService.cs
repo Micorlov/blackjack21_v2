@@ -1,4 +1,6 @@
 using System;
+using System.Globalization;
+using Blackjack.Core;
 using Blackjack.Game.Services;
 using GoogleMobileAds.Api;
 using GoogleMobileAds.Common;
@@ -24,6 +26,33 @@ namespace Blackjack.Game.Ads
         private bool _loadingInterstitial;
         private bool _started;
 
+        /// <summary>Device region (ISO 3166-1 alpha-2), the only location signal the game has; empty when unknown.</summary>
+        private static string Region
+        {
+            get
+            {
+#if BJ_FIREBASE_EMULATOR
+                var qa = QaOverrides.Extra("bj_region");
+                if (qa != null) return qa;
+#endif
+                try { return RegionInfo.CurrentRegion.TwoLetterISORegionName; }
+                catch (Exception) { return ""; }
+            }
+        }
+
+        private static bool UnderAgeOfConsent
+        {
+            get
+            {
+#if BJ_FIREBASE_EMULATOR
+                var qaTag = QaOverrides.Extra("bj_tfua");
+                if (qaTag == "on") return true;
+                if (qaTag == "off") return false;
+#endif
+                return ConsentRegions.IsConsentRestricted(Region);
+            }
+        }
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void Register() => ServiceFactories.Ads = () => new AdMobService();
 
@@ -35,16 +64,32 @@ namespace Blackjack.Game.Ads
             MobileAdsEventExecutor.Initialize();
             // Consent given on an earlier launch still counts, so ads need not wait for this launch's check.
             StartIfAllowed();
-            ConsentInformation.Update(new ConsentRequestParameters(), updateError =>
+            // The game does not ask anyone's age. Where the age of digital consent is 13 to 16 or unknown (the EEA, the UK,
+            // Switzerland, or no region at all) the player is treated as possibly under it: Google's documentation says that with
+            // the under-age tag the UMP SDK does not request consent, and that the tag is NOT forwarded to the ads SDK, which is
+            // why the same decision is applied to the ad requests below (Child treatment).
+            var parameters = new ConsentRequestParameters { TagForUnderAgeOfConsent = UnderAgeOfConsent };
+#if BJ_FIREBASE_EMULATOR
+            // QA builds only: force a geography and flip the tag from launch extras to observe the SDK. Never in a release.
+            if (QaOverrides.Extra("bj_geo") == "eea")
+                parameters.ConsentDebugSettings = new ConsentDebugSettings { DebugGeography = DebugGeography.EEA };
+            var qaTag = QaOverrides.Extra("bj_tfua");
+            if (qaTag == "on") parameters.TagForUnderAgeOfConsent = true;
+            if (qaTag == "off") parameters.TagForUnderAgeOfConsent = false;
+#endif
+            Debug.Log($"UMP: asking with region={Region} tagForUnderAgeOfConsent={parameters.TagForUnderAgeOfConsent}");
+            ConsentInformation.Update(parameters, updateError =>
             {
                 if (updateError != null)
                 {
                     Debug.LogWarning("Ad consent check failed: " + updateError.Message);
                     return;
                 }
+                Debug.Log($"UMP: updated, canRequestAds={ConsentInformation.CanRequestAds()} privacyOptions={ConsentInformation.PrivacyOptionsRequirementStatus}");
                 ConsentForm.LoadAndShowConsentFormIfRequired(formError =>
                 {
                     if (formError != null) Debug.LogWarning("Ad consent form failed: " + formError.Message);
+                    Debug.Log($"UMP: form step finished, canRequestAds={ConsentInformation.CanRequestAds()} privacyOptions={ConsentInformation.PrivacyOptionsRequirementStatus}");
                     StartIfAllowed();
                 });
             });
@@ -54,6 +99,16 @@ namespace Blackjack.Game.Ads
         {
             if (_started || !ConsentInformation.CanRequestAds()) return;
             _started = true;
+            // The game is for ages 13 and up, minors included, and has no age screen. Every ad request is age-restricted, and the
+            // treatment follows the same decision as the consent request: Child where the player may be under the age of
+            // consent (the most conservative, and what Google maps the under-age tag to), Teen everywhere else. Neither allows
+            // personalised ads or remarketing. The rating cap asks for ads rated Teen or lower. Must precede MobileAds.Initialize.
+            MobileAds.SetRequestConfiguration(new RequestConfiguration
+            {
+                AgeRestrictedTreatment = UnderAgeOfConsent ? AgeRestrictedTreatment.Child : AgeRestrictedTreatment.Teen,
+                MaxAdContentRating = MaxAdContentRating.T,
+            });
+            Debug.Log($"Ads: region={Region} ageTreatment={(UnderAgeOfConsent ? "Child" : "Teen")} maxRating=T canRequestAds={ConsentInformation.CanRequestAds()}");
             MobileAds.Initialize(_ =>
             {
                 LoadRewarded();

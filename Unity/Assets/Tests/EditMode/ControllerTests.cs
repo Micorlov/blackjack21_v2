@@ -59,10 +59,22 @@ namespace Blackjack.Core.Tests
 
     internal sealed class FakeSocial : ISocialService
     {
-        public bool Available => true;
+        public bool Available { get; set; } = true;
         public string Uid { get; set; } = "hero-uid";
         public Action<IReadOnlyList<Friend>> Watcher;
         public readonly List<string> Reports = new List<string>();
+
+        // Account and data deletion: what the fake answers, and what the controller asked of it, in order.
+        public bool GoogleLinked;
+        public bool ReauthOk = true;
+        public CloudDeleteResult CloudResult = CloudDeleteResult.Done;
+        public DeleteStep AuthResult = DeleteStep.Done;
+        public bool StartCommit = true;            // whether the fake reports "commit started" before answering
+        public bool DeferCloud;
+        public Action<CloudDeleteResult> PendingCloud;
+        public bool DeferAuth;
+        public Action<DeleteStep> PendingAuth;
+        public readonly List<string> Calls = new List<string>();
 
         public void EnsureSignedIn(Action<bool> done) => done(true);
         public void FetchMyGroupCode(Action<string> done) => done("ABC234");
@@ -76,9 +88,24 @@ namespace Blackjack.Core.Tests
         public void EnsureCreatedAtStamped() { }
         public IDisposable WatchMembers(string code, Action<IReadOnlyList<Friend>> onUpdate) { Watcher = onUpdate; return new Stop(); }
         public void SignInWithGoogle(Action<GoogleProfile, string> done) => done(new GoogleProfile("Maya Test", null), null);
-        public void SignOut(Action done) => done();
+        public void SignOut(Action done) { Calls.Add("signout"); done(); }
         public void LoadFeatureFlags(Action<IReadOnlyDictionary<string, bool>> done) => done(new Dictionary<string, bool>());
         public GoogleProfile RestoredProfile() => null;
+        public bool IsGoogleLinked => GoogleLinked;
+        public void Reauthenticate(Action<bool> done) { Calls.Add("reauth"); done(ReauthOk); }
+        public void DeleteCloudRecords(string groupCode, Action commitStarted, Action<CloudDeleteResult> done)
+        {
+            Calls.Add("cloud:" + groupCode);
+            if (StartCommit && CloudResult != CloudDeleteResult.NothingDeleted) commitStarted();
+            if (DeferCloud) PendingCloud = done; else done(CloudResult);
+        }
+        public void DeleteAuthUser(Action<DeleteStep> done)
+        {
+            Calls.Add("auth");
+            if (DeferAuth) { PendingAuth = done; return; }
+            if (AuthResult == DeleteStep.Done) Uid = null;      // the account is really gone
+            done(AuthResult);
+        }
         private sealed class Stop : IDisposable { public void Dispose() { } }
     }
 

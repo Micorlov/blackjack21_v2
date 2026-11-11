@@ -38,7 +38,9 @@ namespace Blackjack.Core
         public string LastPlayDayKey { get; init; } = "";
         public long LastRebuyAtMs { get; init; }
         public long LastAdRewardAtMs { get; init; }
-        public bool AnalyticsOn { get; init; } = true;
+        public bool AnalyticsOn { get; init; }
+        /// <summary>True once the player has used the switch. Reports are on only after that choice, never by default.</summary>
+        public bool AnalyticsChoiceMade { get; init; }
         public bool ReviewPromptShown { get; init; }
         public long ReviewLastAttemptAtMs { get; init; }
         public int ReviewRequestCount { get; init; }
