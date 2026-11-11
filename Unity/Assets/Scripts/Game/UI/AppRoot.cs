@@ -107,7 +107,7 @@ namespace Blackjack.Game.UI
             var row = Blackjack.Game.UI.Ui.HStack(bar, 0, null, TextAnchor.MiddleCenter, true);
             NavItem(row, AppScreen.Lobby, "home", Loc.Or("navHome", "Home"), current, _g.GoLobby);
             NavItem(row, AppScreen.Stats, "bar_chart", Loc.Or("navStats", "Stats"), current, _g.GoStats);
-            NavItem(row, AppScreen.Friends, "people", Loc.Or("navFriends", "Friends"), current, _g.GoFriends);
+            if (_g.OnlineFeatures) NavItem(row, AppScreen.Friends, "people", Loc.Or("navFriends", "Friends"), current, _g.GoFriends);
             NavItem(row, AppScreen.Settings, "settings", Loc.Or("navSettings", "Settings"), current, _g.GoSettings);
         }
 

@@ -9,6 +9,44 @@ namespace Blackjack.Game
     {
         public const string AppName = "Blackjack 21";
 
+#if UNITY_IOS
+        // The iOS build ships without Firebase and AdMob: no account, leaderboard, friends groups, ads or analytics.
+        public static readonly LegalDoc Terms = new LegalDoc(
+            "Terms of Service",
+            "Last updated 11 November 2026",
+            "Blackjack 21 is a free card game. Playing it means accepting the terms below. They are written plainly on purpose — there is nothing hidden in them.",
+            new[]
+            {
+                new LegalSection("This is a game, not gambling",
+                    "Chips in Blackjack 21 are play money. They have no cash value, they cannot be withdrawn, exchanged, transferred outside the game or redeemed for anything of real value, and no real-money wager is ever placed. Success here does not predict success at real gambling."),
+                new LegalSection("Rewards",
+                    "The daily bonus and the table rebuy grant play chips inside the game. There is nothing to buy: no money changes hands and no payment details are collected."),
+                new LegalSection("Fair play",
+                    "Do not modify the app, automate play, or tamper with saved data to manufacture chips."),
+                new LegalSection("Availability",
+                    "The game is provided as it is, without a guarantee that it will be available, uninterrupted or free of faults. Features may change or be withdrawn."),
+                new LegalSection("Contact",
+                    "Questions about these terms go to the developer at micorlov@gmail.com."),
+            });
+
+        public static readonly LegalDoc Privacy = new LegalDoc(
+            "Privacy Policy",
+            "Last updated 11 November 2026",
+            "The short version: Blackjack 21 on iPhone plays entirely on your device. It has no account, no ads, no analytics and no tracking, and it collects no personal data.",
+            new[]
+            {
+                new LegalSection("What stays on your device",
+                    "Your chips, statistics, hand history, unlocked cosmetics and every setting are saved in the app's own storage on this device. The game does not upload that save file and has no cloud save. Deleting the app deletes it."),
+                new LegalSection("What leaves your device",
+                    "Nothing. This version has no sign-in, leaderboard, friends groups, advertising, analytics or crash reporting, and does not send data to the developer or to third parties."),
+                new LegalSection("Location",
+                    "The flags shown beside player names are decorative. The game does not request location permission or use GPS."),
+                new LegalSection("Changes",
+                    "If this policy changes, the updated date at the top of this page changes with it, and the new version ships inside the app."),
+                new LegalSection("Contact",
+                    "Questions about your data go to the developer at micorlov@gmail.com."),
+            });
+#else
         public static readonly LegalDoc Terms = new LegalDoc(
             "Terms of Service",
             "Last updated 8 November 2026",
@@ -64,6 +102,6 @@ namespace Blackjack.Game
                 new LegalSection("Contact",
                     "Questions about these terms or your data go to the developer via the app's Google Play listing."),
             });
-
+#endif
     }
 }

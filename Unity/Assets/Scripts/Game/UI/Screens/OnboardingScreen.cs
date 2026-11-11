@@ -70,7 +70,7 @@ namespace Blackjack.Game.UI
             var playNow = W.GoldButton(host, Loc.T("playNow"), G.PlayNow);
             playNow.Size(300);
             Ui.Spacer(host, 12);
-            GoogleButton(host).Size(300);
+            if (G.OnlineFeatures) GoogleButton(host).Size(300);
             Ui.Spacer(host, 24);
             VoiceToggle(host, s.VoiceOn).Size(300);
             Ui.Spacer(host, Theme.Sm);

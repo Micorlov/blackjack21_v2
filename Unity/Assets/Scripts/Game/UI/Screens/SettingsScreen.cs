@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 using System.Linq;
 using Blackjack.Core;
@@ -35,9 +36,12 @@ namespace Blackjack.Game.UI
         private void Build(RectTransform host, AppState s)
         {
             W.ScreenTitle(host, Loc.T("settingsTitle"));
-            W.SectionLabel(host, Loc.T("settingsSectionAccount"));
-            Account(host, s);
-            Ui.Spacer(host, 16);
+            if (G.OnlineFeatures)
+            {
+                W.SectionLabel(host, Loc.T("settingsSectionAccount"));
+                Account(host, s);
+                Ui.Spacer(host, 16);
+            }
 
             W.SectionLabel(host, Loc.T("settingsSectionAvatarColor"));
             AvatarColors(host, s);
@@ -59,6 +63,8 @@ namespace Blackjack.Game.UI
             Toggles(host, (Loc.T("turnTimerLabel"), s.TurnTimerOn, G.ToggleTurnTimer, Loc.T("turnTimerSublabel"), true));
             Ui.Spacer(host, 16);
 
+            // Without the online services there are no friends or leaderboard to notify about, and the iOS build has no notifier.
+            if (G.OnlineFeatures) {
             W.SectionLabel(host, Loc.T("settingsSectionNotifications"));
             Toggles(host,
                 (Loc.T("notifSocialLabel"), s.NotifSocial, G.ToggleNotifSocial, Loc.T("notifSocialSublabel"), true),
@@ -87,6 +93,7 @@ namespace Blackjack.Game.UI
             Ui.Spacer(host, 8);
             Links(host, null, ("Delete account and data", "Remove your online account and records", null, (Action)ConfirmDeleteAccount));
             Ui.Spacer(host, 16);
+            }
 
             W.SectionLabel(host, Loc.T("settingsSectionHelp"));
             Links(host, null,
@@ -95,10 +102,16 @@ namespace Blackjack.Game.UI
             Ui.Spacer(host, 16);
 
             W.SectionLabel(host, Loc.T("settingsSectionAbout"));
-            Links(host, (Loc.T("versionLabel"), Application.version),
+            var about = new List<(string, string, string, Action)>
+            {
                 (Loc.T("termsOfServiceLabel"), Loc.T("termsOfServiceSublabel"), null, (Action)(() => LegalPage.Show(Overlays, LegalContent.Terms))),
                 (Loc.T("privacyPolicyLabel"), Loc.T("privacyPolicySublabel"), null, (Action)(() => LegalPage.Show(Overlays, LegalContent.Privacy))),
-                (Loc.T("moreGamesVideoPokerLabel"), Loc.T("moreGamesVideoPokerSublabel"), "style", (Action)OpenVideoPoker));
+            };
+#if !UNITY_IOS
+            // A Google Play link: there is no App Store Video Poker to point to.
+            about.Add((Loc.T("moreGamesVideoPokerLabel"), Loc.T("moreGamesVideoPokerSublabel"), "style", (Action)OpenVideoPoker));
+#endif
+            Links(host, (Loc.T("versionLabel"), Application.version), about.ToArray());
         }
 
         // The id the deletion-request page asks for when the game cannot be opened: the only thing that identifies this account.

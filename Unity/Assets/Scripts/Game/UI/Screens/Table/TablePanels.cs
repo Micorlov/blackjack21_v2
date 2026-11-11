@@ -120,7 +120,7 @@ namespace Blackjack.Game.UI
             {
                 var wrap = Ui.HStack(col, Theme.Sm, null, TextAnchor.MiddleCenter, false, "Practice");
                 Ui.Text(wrap, Loc.T("gamePracticeBots"), Type.BodySm, Theme.TextBody, TextAlignmentOptions.Center, false);
-                W.TextLink(wrap, Loc.T("gameInvite"), _g.ShareInviteWhatsApp, Theme.Gold, 15);
+                if (_g.OnlineFeatures) W.TextLink(wrap, Loc.T("gameInvite"), _g.ShareInviteWhatsApp, Theme.Gold, 15);
             }
 
             // Below the table minimum the rebuy must appear before the stack hits zero.
