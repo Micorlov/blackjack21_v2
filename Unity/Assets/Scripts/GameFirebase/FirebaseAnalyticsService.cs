@@ -9,18 +9,20 @@ using UnityEngine;
 namespace Blackjack.Game.Firebase
 {
     /// <summary>
-    /// Anonymous usage counts and crash reports. Switching it off tells the SDKs to stop collecting, not just this
-    /// app to stop calling them.
+    /// Anonymous usage counts and crash reports. Collection is on from launch (the manifest no longer switches it off), so
+    /// first_open is counted; switching it off, or the EEA/UK/CH region rule, tells the SDKs to stop collecting, not just
+    /// this app to stop calling them.
     /// </summary>
     public sealed class FirebaseAnalyticsService : IAnalytics
     {
         /// <summary>
-        /// True only while usage and crash reports may be collected (switched on by the player, outside the EEA, UK and Switzerland).
-        /// The install and error records in <see cref="FirebaseRegistration"/> follow it too. Off until the game says otherwise.
+        /// True while usage and crash reports may be collected: on unless the player switched them off or the region rule
+        /// does not allow it. The install and error records in <see cref="FirebaseRegistration"/> follow it too. Starts true
+        /// because the SDKs start collecting.
         /// </summary>
-        public static bool CollectionAllowed { get; private set; }
+        public static bool CollectionAllowed { get; private set; } = true;
 
-        private bool _enabled;
+        private bool _enabled = true;
 
         public void SetEnabled(bool enabled)
         {
@@ -29,7 +31,7 @@ namespace Blackjack.Game.Firebase
             try
             {
 #if !BJ_FIREBASE_EMULATOR
-                // Explicit every time: both SDKs start disabled from the manifest, and Crashlytics keeps its last override.
+                // Explicit every time: Crashlytics keeps its last override across launches.
                 FirebaseAnalytics.SetAnalyticsCollectionEnabled(enabled);
                 Crashlytics.IsCrashlyticsCollectionEnabled = enabled;
 #endif

@@ -25,7 +25,7 @@ namespace Blackjack.Core.Tests
         [Test]
         public void Analytics_needsAnExplicitOptIn_andIsNeverOnWhereAgeCannotBeConfirmed()
         {
-            Assert.IsFalse(AnalyticsPolicy.Allowed(false, "US"), "off until the player opts in");
+            Assert.IsFalse(AnalyticsPolicy.Allowed(false, "US"), "the player's opt-out wins");
             Assert.IsTrue(AnalyticsPolicy.Allowed(true, "US"));
             Assert.IsFalse(AnalyticsPolicy.Allowed(true, "DE"), "opting in does not override the region rule");
             Assert.IsFalse(AnalyticsPolicy.Allowed(true, "GB"));
@@ -33,15 +33,15 @@ namespace Blackjack.Core.Tests
         }
 
         [Test]
-        public void AnalyticsIsOffByDefault_andAnOldDefaultOnSaveIsNotAChoice()
+        public void AnalyticsIsOnByDefault_forNewPlayers()
         {
             var rig = new Rig();
-            Assert.IsFalse(rig.C.State.AnalyticsOn);
+            Assert.IsTrue(rig.C.State.AnalyticsOn);
             Assert.IsFalse(rig.C.State.AnalyticsChoiceMade);
             rig.Dispose();
 
             var fresh = new SavedGame();
-            Assert.IsFalse(fresh.AnalyticsOn);
+            Assert.IsTrue(fresh.AnalyticsOn);
             Assert.IsFalse(fresh.AnalyticsChoiceMade);
         }
     }

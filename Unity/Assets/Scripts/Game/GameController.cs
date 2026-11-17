@@ -242,8 +242,8 @@ namespace Blackjack.Game
                 LastPlayDayKey = saved.LastPlayDayKey,
                 LastRebuyAt = saved.LastRebuyAtMs == 0 ? (DateTime?)null : DateTimeOffset.FromUnixTimeMilliseconds(saved.LastRebuyAtMs).LocalDateTime,
                 LastAdRewardAt = saved.LastAdRewardAtMs == 0 ? (DateTime?)null : DateTimeOffset.FromUnixTimeMilliseconds(saved.LastAdRewardAtMs).LocalDateTime,
-                // A save from before the switch was a real choice has the old default-on value: that was never a choice.
-                AnalyticsOn = saved.AnalyticsChoiceMade && saved.AnalyticsOn,
+                // No explicit choice yet: keep the default (on), even if an older build wrote AnalyticsOn=false.
+                AnalyticsOn = !saved.AnalyticsChoiceMade || saved.AnalyticsOn,
                 AnalyticsChoiceMade = saved.AnalyticsChoiceMade,
                 ReviewPromptShown = saved.ReviewPromptShown,
                 ReviewLastAttemptAtMs = legacyReview ? new DateTimeOffset(now).ToUnixTimeMilliseconds() : saved.ReviewLastAttemptAtMs,

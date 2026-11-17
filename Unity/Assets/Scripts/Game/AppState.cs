@@ -83,8 +83,8 @@ namespace Blackjack.Game
         public string LastPlayDayKey { get; init; } = "";
         public DateTime? LastRebuyAt { get; init; }
         public DateTime? LastAdRewardAt { get; init; }
-        /// <summary>Usage and crash reports. Off until the player switches them on; see <see cref="AnalyticsChoiceMade"/>.</summary>
-        public bool AnalyticsOn { get; init; }
+        /// <summary>Usage and crash reports. On unless the player switched them off; see <see cref="AnalyticsChoiceMade"/>.</summary>
+        public bool AnalyticsOn { get; init; } = true;
         public bool AnalyticsChoiceMade { get; init; }
         public bool ReviewPromptShown { get; init; }
         public long ReviewLastAttemptAtMs { get; init; }
