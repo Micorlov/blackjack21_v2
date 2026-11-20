@@ -14,15 +14,25 @@ namespace Blackjack.Game.Firebase
     /// </summary>
     public sealed class FirebaseAnalyticsService : IAnalytics
     {
-        private bool _enabled = true;
+        /// <summary>
+        /// True only while usage and crash reports may be collected (switched on by the player, outside the EEA, UK and Switzerland).
+        /// The install and error records in <see cref="FirebaseRegistration"/> follow it too. Off until the game says otherwise.
+        /// </summary>
+        public static bool CollectionAllowed { get; private set; }
+
+        private bool _enabled;
 
         public void SetEnabled(bool enabled)
         {
             _enabled = enabled;
+            CollectionAllowed = enabled;
             try
             {
+#if !BJ_FIREBASE_EMULATOR
+                // Explicit every time: both SDKs start disabled from the manifest, and Crashlytics keeps its last override.
                 FirebaseAnalytics.SetAnalyticsCollectionEnabled(enabled);
                 Crashlytics.IsCrashlyticsCollectionEnabled = enabled;
+#endif
             }
             catch (Exception e) { Debug.LogWarning("Analytics.SetEnabled failed: " + e.Message); }
         }

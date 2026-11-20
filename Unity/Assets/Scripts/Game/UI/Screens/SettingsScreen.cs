@@ -28,7 +28,7 @@ namespace Blackjack.Game.UI
         public override void Refresh(AppState s)
         {
             var sig = $"{s.SignedIn}|{s.DisplayName}|{s.AvatarColor}|{s.LanguageOverride}|{s.HapticsOn}{s.SoundOn}{s.VoiceOn}{s.TurnTimerOn}"
-                      + $"{s.NotifSocial}{s.NotifLeaderboard}{s.NotifDaily}{s.AnalyticsOn}|{Loc.Code}";
+                      + $"{s.NotifSocial}{s.NotifLeaderboard}{s.NotifDaily}{s.AnalyticsOn}|{s.HeroUid}|{Loc.Code}";
             _body.Update(sig, host => Build(host, s));
         }
 
@@ -68,13 +68,26 @@ namespace Blackjack.Game.UI
 
             // Its own section: the only switch here that changes what leaves the device. Not localised, as in Flutter.
             W.SectionLabel(host, "Privacy");
-            Toggles(host, ("Usage & crash reports", s.AnalyticsOn, () => G.SetAnalytics(!s.AnalyticsOn),
-                "Anonymous counts of hands played and crashes, so problems can be found and fixed. Never your name, your group code or your chat.", true));
+            var blocked = G.AnalyticsBlockedHere;
+            Toggles(host, ("Usage & crash reports", s.AnalyticsOn && !blocked, () => G.SetAnalytics(!s.AnalyticsOn),
+                blocked
+                    ? "Off where you are (the EU, UK, Switzerland, or an unknown region): the game cannot confirm the age needed to agree, so it collects none. This also covers its install and error records."
+                    : "Off until you turn it on. Counts of hands played and screens opened, and crash reports, go to Google Firebase Analytics and Crashlytics so problems can be found and fixed, along with the game's own install and error records. Never your name, group code or chat. It does not cover your leaderboard record.",
+                !blocked));
             if (G.Services.Ads.PrivacyOptionsRequired)
             {
                 Ui.Spacer(host, 8);
                 Links(host, null, ("Ad privacy choices", "Change what you agreed to about ads", null, (Action)G.Services.Ads.ShowPrivacyOptions));
             }
+            if (!string.IsNullOrEmpty(s.HeroUid))
+            {
+                Ui.Spacer(host, 8);
+                Links(host, null, ("Account ID (tap to copy)", s.HeroUid, null, (Action)(() => CopyAccountId(s.HeroUid))));
+            }
+            Ui.Spacer(host, 8);
+            Links(host, null, ("Get a copy of my data", "What the game keeps about you, to share or save", null, (Action)G.ShareMyData));
+            Ui.Spacer(host, 8);
+            Links(host, null, ("Delete account and data", "Remove your online account and records", null, (Action)ConfirmDeleteAccount));
             Ui.Spacer(host, 16);
 
             W.SectionLabel(host, Loc.T("settingsSectionHelp"));
@@ -89,6 +102,21 @@ namespace Blackjack.Game.UI
                 (Loc.T("privacyPolicyLabel"), Loc.T("privacyPolicySublabel"), null, (Action)(() => LegalPage.Show(Overlays, LegalContent.Privacy))),
                 (Loc.T("moreGamesVideoPokerLabel"), Loc.T("moreGamesVideoPokerSublabel"), "style", (Action)OpenVideoPoker));
         }
+
+        // The id the deletion-request page asks for when the game cannot be opened: the only thing that identifies this account.
+        private void CopyAccountId(string uid)
+        {
+            G.Services.Platform.SetClipboard(uid);
+            G.ShowToast("Account ID copied");
+        }
+
+        private void ConfirmDeleteAccount() => ConfirmDialog.Show(Overlays, "Delete account and data?",
+            "This permanently deletes your online account and its records: your leaderboard entry, your name and your place in any "
+            + "friends group. Other players' data is not touched. Your chips, stats and settings on this phone are kept, and a Google "
+            + "sign-in asks you to confirm first. Your Google account itself is not affected. The game starts a new anonymous guest "
+            + "account, with a new leaderboard record, the next time it opens. If the game cannot confirm the result it says so, and "
+            + "running this again is safe. This cannot be undone.",
+            "Delete", () => G.DeleteAccountAndData(), null, true);
 
         private void OpenVideoPoker()
         {

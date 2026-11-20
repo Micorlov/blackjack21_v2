@@ -196,6 +196,7 @@ namespace Blackjack.Game
                 LastRebuyAtMs = s.LastRebuyAt.HasValue ? new DateTimeOffset(s.LastRebuyAt.Value).ToUnixTimeMilliseconds() : 0,
                 LastAdRewardAtMs = s.LastAdRewardAt.HasValue ? new DateTimeOffset(s.LastAdRewardAt.Value).ToUnixTimeMilliseconds() : 0,
                 AnalyticsOn = s.AnalyticsOn,
+                AnalyticsChoiceMade = s.AnalyticsChoiceMade,
                 ReviewPromptShown = s.ReviewPromptShown,
                 ReviewLastAttemptAtMs = s.ReviewLastAttemptAtMs,
                 ReviewRequestCount = s.ReviewRequestCount,
@@ -239,7 +240,9 @@ namespace Blackjack.Game
                 LastPlayDayKey = saved.LastPlayDayKey,
                 LastRebuyAt = saved.LastRebuyAtMs == 0 ? (DateTime?)null : DateTimeOffset.FromUnixTimeMilliseconds(saved.LastRebuyAtMs).LocalDateTime,
                 LastAdRewardAt = saved.LastAdRewardAtMs == 0 ? (DateTime?)null : DateTimeOffset.FromUnixTimeMilliseconds(saved.LastAdRewardAtMs).LocalDateTime,
-                AnalyticsOn = saved.AnalyticsOn,
+                // A save from before the switch was a real choice has the old default-on value: that was never a choice.
+                AnalyticsOn = saved.AnalyticsChoiceMade && saved.AnalyticsOn,
+                AnalyticsChoiceMade = saved.AnalyticsChoiceMade,
                 ReviewPromptShown = saved.ReviewPromptShown,
                 ReviewLastAttemptAtMs = legacyReview ? new DateTimeOffset(now).ToUnixTimeMilliseconds() : saved.ReviewLastAttemptAtMs,
                 ReviewRequestCount = legacyReview ? 1 : saved.ReviewRequestCount,
@@ -247,7 +250,7 @@ namespace Blackjack.Game
                 TutorialCompletionLogged = saved.TutorialCompletionLogged,
             });
             Loc.Use(saved.LanguageOverride);
-            _svc.Analytics.SetEnabled(saved.AnalyticsOn);
+            ApplyAnalytics();
             if (legacyReview) _svc.Store.Save(Snapshot());
         }
 
@@ -444,10 +447,17 @@ namespace Blackjack.Game
 
         public void SetAnalytics(bool on)
         {
-            Set(s => s with { AnalyticsOn = on });
-            _svc.Analytics.SetEnabled(on);
+            if (AnalyticsBlockedHere) return;
+            Set(s => s with { AnalyticsOn = on, AnalyticsChoiceMade = true });
+            ApplyAnalytics();
             ScheduleSave();
         }
+
+        /// <summary>True where the game collects no usage or crash reports at all (the EEA, UK and Switzerland, or an unknown region).</summary>
+        public bool AnalyticsBlockedHere => ConsentRegions.IsConsentRestricted(_svc.Platform?.CountryCode);
+
+        private void ApplyAnalytics() =>
+            _svc.Analytics.SetEnabled(AnalyticsPolicy.Allowed(State.AnalyticsOn, _svc.Platform?.CountryCode));
 
         public void SetStatsTab(StatsTab tab) => Set(s => s with { StatsTab = tab });
         public void SetLeaderboardPeriod(LeaderboardPeriod period) => Set(s => s with { LeaderboardPeriod = period });

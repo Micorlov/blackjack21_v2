@@ -22,6 +22,14 @@
           }
         },
         {
+          "client_id": "445894203200-egj6nqiq03k05ablc6ii0u88rf01sk6m.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.micorlov.blackjack21_v2",
+            "certificate_hash": "cf7cead8fc70987bae5ca03d4fef40375f5cc16b"
+          }
+        },
+        {
           "client_id": "445894203200-od9us9ivqslgc4d6geeh4lgon19ccu8t.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
