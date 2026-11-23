@@ -61,21 +61,17 @@ namespace Blackjack.Game
             });
         }
 
-        /// <summary>Pause between the Next Hand tap and the ad, so the ad never opens under the player's finger.</summary>
-        public const double BreakAdDelaySeconds = 1.0;
+        /// <summary>How long the finished hand stays on screen before the ad opens. Input is swallowed meanwhile, so no tap is in flight when it appears.</summary>
+        public const double BreakAdDelaySeconds = 1.5;
         private const double BreakAdSafetySeconds = 120;
         private TimerHandle _breakAdTimer, _breakAdSafety;
 
         /// <summary>
-        /// Called as a finished hand clears. A hand counts towards the next ad whether or not one is ready. When an ad is due
-        /// and loaded, the next hand is still dealt at once, but the ad waits <see cref="BreakAdDelaySeconds"/> and input is
+        /// Called when a hand settles. The hand counts towards the next ad whether or not one is ready. When an ad is due and
+        /// loaded it opens <see cref="BreakAdDelaySeconds"/> after the result is shown, never on the Next Hand tap, and input is
         /// swallowed until it has closed. With no ad due or ready nothing is delayed.
         /// </summary>
-        private void MaybeShowBreakAd()
-        {
-            var scheduled = TryScheduleBreakAd();
-            MaybeOfferLowChips(scheduled);
-        }
+        private void MaybeShowBreakAd() => TryScheduleBreakAd();
 
         private bool TryScheduleBreakAd()
         {

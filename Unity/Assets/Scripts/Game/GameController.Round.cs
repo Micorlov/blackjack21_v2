@@ -448,6 +448,7 @@ namespace Blackjack.Game
                 MaybeAskForReview(big);
                 MaybeAskNotifPermission();
             }
+            MaybeShowBreakAd();
         }
 
         private void LogSettlementAnalytics(RoundState prev, RoundState next, bool heroTakesPot)
@@ -536,7 +537,7 @@ namespace Blackjack.Game
             });
             // Only the first few hands move this, so veterans pay no extra disk write.
             if (tutorialAdvanced) ScheduleSave();
-            MaybeShowBreakAd();
+            MaybeOfferLowChips(false);
         }
 
         public static readonly string[] ChatPool = { "Nice hand!", "GG", "So close!", "Let's go!", "Tough beat", "Wow, 21!" };

@@ -44,6 +44,15 @@ namespace Blackjack.Core.Tests
             }
         }
 
+        /// <summary>Plays a whole hand at the Bronze table up to the displayed result (the turn timer stands for the hero).</summary>
+        public void PlayToResult()
+        {
+            if (C.State.Screen != AppScreen.Table) { C.EnterTable(T.Bronze); Advance(2); }
+            C.PlaceBet(25);
+            C.DealRound();
+            AdvanceUntil(() => Round.Phase == RoundPhase.Settlement, 120);
+        }
+
         public bool AdvanceUntil(Func<bool> done, double limit = 60)
         {
             for (var t = 0.0; t < limit && !done(); t += 0.05)
@@ -337,13 +346,14 @@ namespace Blackjack.Core.Tests
             Assert.IsNull(_rig.C.State.LastAdRewardAt, "an abandoned video must not start the cooldown");
         }
 
-        // Plays one hand's worth of "next hand", letting any between-hands ad come and go.
+        // Plays one whole hand to its result and on to the next, letting any between-hands ad come and go.
         private void NextHandAndLetAdPass()
         {
-            _rig.C.NextHand();
+            _rig.PlayToResult();
             _rig.Advance(GameController.BreakAdDelaySeconds + 0.2);
             _rig.Ads.PendingClose?.Invoke();
             _rig.Ads.PendingClose = null;
+            _rig.C.NextHand();
         }
 
         [Test]
@@ -365,16 +375,16 @@ namespace Blackjack.Core.Tests
         }
 
         [Test]
-        public void BreakAd_isNotShownInTheTapThatCausedIt_andInputIsBlockedUntilItCloses()
+        public void BreakAd_opensAfterTheResultIsShown_neverOnTheNextHandTap_andInputIsBlockedUntilItCloses()
         {
             _rig = new Rig();
             _rig.Ads.InterstitialReady = true;
             _rig.C.Set(s => s with { TutorialDismissed = true });
             for (var i = 1; i < AdPacing.HandsBetween; i++) NextHandAndLetAdPass();
 
-            _rig.C.NextHand();
-            Assert.AreEqual(0, _rig.Ads.InterstitialsShown, "not in the same tap");
-            Assert.IsTrue(_rig.C.State.AdBreakActive, "input is blocked during the wait");
+            _rig.PlayToResult();
+            Assert.AreEqual(0, _rig.Ads.InterstitialsShown, "the result comes first");
+            Assert.IsTrue(_rig.C.State.AdBreakActive, "input is blocked during the wait, so Next Hand cannot be tapped");
             _rig.Advance(GameController.BreakAdDelaySeconds - 0.3);
             Assert.AreEqual(0, _rig.Ads.InterstitialsShown, "still waiting");
             _rig.Advance(0.5);
@@ -386,6 +396,8 @@ namespace Blackjack.Core.Tests
 
             _rig.Ads.PendingClose();
             Assert.IsFalse(_rig.C.State.AdBreakActive);
+            _rig.C.NextHand();
+            Assert.AreEqual(1, _rig.Ads.InterstitialsShown, "the Next Hand tap itself shows nothing");
         }
 
         [Test]

@@ -24,7 +24,7 @@ namespace Blackjack.Game.UI
         private AppScreen? _shown;
         private AppState _state;
         private bool _rebuildForLanguage;
-        private GameObject _inputBlock;
+        private GameObject _inputBlock, _accept;
 
         public GameController Controller => _g;
         public UiRoot Ui => _ui;
@@ -59,11 +59,20 @@ namespace Blackjack.Game.UI
             blockImage.color = new Color(0, 0, 0, 0);
             blockImage.raycastTarget = true;
             _inputBlock.SetActive(false);
-            _g.OverlayBack = () => _overlays.CloseTop();
+            _g.OverlayBack = () => _accept != null || _overlays.CloseTop(); // Back cannot skip the ACCEPT screen
             _g.Changed += OnState;
             _g.LowChipsOffer += OnLowChipsOffer;
             Loc.Changed += OnLanguageChanged;
             OnState(_g.State);
+        }
+
+        /// <summary>Puts the ACCEPT screen over everything; <paramref name="accepted"/> runs once the player has tapped ACCEPT.</summary>
+        public void ShowAccept(Action accepted)
+        {
+            var host = Blackjack.Game.UI.Ui.Node("AcceptHost", _ui.Overlay).Fill();
+            host.gameObject.AddComponent<SafeAreaFitter>();
+            _accept = host.gameObject;
+            AcceptScreen.Build(host, _g, () => { Destroy(_accept); _accept = null; accepted(); });
         }
 
         private ScreenView Create(AppScreen screen) => screen switch

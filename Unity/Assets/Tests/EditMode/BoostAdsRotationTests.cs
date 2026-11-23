@@ -103,7 +103,7 @@ namespace Blackjack.Core.Tests
         {
             Assert.AreEqual(3, AdPacing.HandsBetween);
             Assert.AreEqual(TimeSpan.FromSeconds(90), AdPacing.MinGap);
-            Assert.AreEqual(1.0, GameController.BreakAdDelaySeconds, "the delay that keeps a Next Hand tap from becoming an ad tap");
+            Assert.AreEqual(1.5, GameController.BreakAdDelaySeconds, "how long the result is shown before the ad");
             Assert.AreEqual(500, AdReward.Chips);
             Assert.AreEqual(TimeSpan.FromMinutes(30), AdReward.Cooldown);
             Assert.AreEqual(5, AdReward.DailyCap);
@@ -128,10 +128,9 @@ namespace Blackjack.Core.Tests
             _rig.Advance(2);
             _rig.C.PlaceBet(25);
             _rig.C.DealRound();
-            // A whole hand is dealt and played out (the turn timer stands for the hero); the ad can only be asked for by Next Hand.
-            _rig.Advance(60);
-            Assert.AreEqual(0, _rig.Ads.InterstitialsShown, "no ad while a hand is being dealt or played");
-            Assert.IsFalse(_rig.C.State.AdBreakActive);
+            // The hand is dealt and played out (the turn timer stands for the hero); no ad until the result is up, and then only after the pause.
+            _rig.AdvanceUntil(() => _rig.Round.Phase == RoundPhase.Settlement, 120);
+            Assert.AreEqual(0, _rig.Ads.InterstitialsShown, "no ad while a hand is being dealt or played, or the moment it ends");
         }
 
         [Test]
@@ -198,13 +197,15 @@ namespace Blackjack.Core.Tests
             _rig = new Rig();
             _rig.Ads.RewardedReady = true;
             _rig.Ads.InterstitialReady = true;
-            _rig.C.Set(s => s with { TutorialDismissed = true, Round = s.Round with { Stake = T.Bronze, Chips = 20 } });
+            _rig.C.Set(s => s with { TutorialDismissed = true, Round = s.Round with { Stake = T.Bronze, Chips = 5000 } });
             var offers = 0;
             _rig.C.LowChipsOffer += () => offers++;
-            for (var i = 1; i < AdPacing.HandsBetween; i++) { _rig.C.NextHand(); _rig.Advance(1.2); }
+            for (var i = 1; i < AdPacing.HandsBetween; i++) { _rig.PlayToResult(); _rig.Advance(1.7); _rig.C.NextHand(); }
             var before = offers;
-            _rig.C.NextHand(); // the ad is due on this one
+            _rig.PlayToResult(); // the ad is due on this one
             Assert.IsTrue(_rig.C.State.AdBreakActive);
+            _rig.C.Set(s => s with { Round = s.Round with { Chips = 20 } });
+            _rig.C.NextHand(); // swallowed while the ad is pending, so no offer can land on it
             Assert.AreEqual(before, offers, "an interstitial and a rewarded offer never land together");
         }
 

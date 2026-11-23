@@ -67,8 +67,9 @@ namespace Blackjack.Game
             Loc.Use(controller.State.LanguageOverride);
             Fonts.EnsureScript(Loc.Code);
 
-            AppRoot.Attach(UiRoot.Create(), controller);
-            services.Ads.Init();
+            var app = AppRoot.Attach(UiRoot.Create(), controller);
+            // Ads.Init starts Google's consent form where it is required (EEA, UK, Switzerland), so it waits for ACCEPT.
+            if (AcceptScreen.Required) app.ShowAccept(services.Ads.Init); else services.Ads.Init();
 
             // Invite links: handle the one that launched the app, and any that arrive while it runs.
             Application.deepLinkActivated += controller.HandleIncomingLink;

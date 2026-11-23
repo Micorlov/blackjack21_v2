@@ -7,11 +7,16 @@ A Unity (Android) blackjack game with a multi-seat table and a friends race. Fou
 
 ## Features
 
+- **First-launch ACCEPT screen** (`AcceptScreen`, worldwide, once): "READY TO PLAY?" over the dimmed table, with the Terms of
+  Service and Privacy Policy as red underlined links that open `https://blackjack21-v2.web.app/privacy-policy.html` (the
+  site has no separate Terms page, so both links use it; the in-app Terms page still exists in Settings). The game, the ad
+  SDK and therefore Google's consent form (EEA, UK, Switzerland only) wait until ACCEPT is tapped; acceptance is kept in
+  PlayerPrefs (`termsAcceptedV1`), so players who update from an older version see it once too.
 - **Ads through Google AdMob** — every ad is between hands or chosen by the player, never mid-hand, on app open or on exit.
-  **Between-hands ad:** after a finished hand clears, never in the coached first hands, once at least **3 hands** have
+  **Between-hands ad:** when a finished hand's result is up, never in the coached first hands, once at least **3 hands** have
   passed **and** at least **90 seconds** since the last one (both limits apply; constants in `AdPacing`). The Next Hand tap
-  never opens the ad itself: when one is due and loaded the next hand is dealt, the ad follows after **1 second**, and taps
-  are swallowed until it has closed. **Rewarded video for chips:** a lobby card "Watch an ad for free chips" and a route in
+  never opens the ad: when one is due and loaded it opens **1.5 seconds after the hand's result is shown**, before Next Hand
+  can be tapped, and taps are swallowed from the result until it has closed. **Rewarded video for chips:** a lobby card "Watch an ad for free chips" and a route in
   the Out of chips sheet each pay **500 play chips** for a video watched through, with a **30-minute cooldown** and at most
   **5 per local day** (`AdReward`). **Out of chips means the video and nothing else:** while a video can play, the table's
   button under the chips and the Out of chips sheet each show one gold "Watch a video for 500 chips" button; the free rebuy,
@@ -83,10 +88,8 @@ A Unity (Android) blackjack game with a multi-seat table and a friends race. Fou
   never personalised ads or remarketing; rating cap Teen. The answer is mapped to Firebase consent mode
   (`analytics_storage`, `ad_storage`, `ad_user_data`, `ad_personalization`, from the IAB TCF purpose consents UMP stores).
   Elsewhere Firebase Analytics and Crashlytics collect from launch (the manifest no longer disables them) and the
-  Settings → Privacy "Usage & crash reports" switch opts out. **The first screen asks once** (`AnalyticsAskSheet`):
-  "Allow" and "Not now" are the same size and either is one tap; the answer is saved like the switch, and closing the
-  sheet without answering leaves the default (on) and asks again next launch until onboarding is done. It is not shown
-  where Google's consent form governs reports (`ShouldAskAnalytics`), so nobody is asked twice. In the EEA/UK/CH (`ConsentRegions`; an empty region is
+  Settings → Privacy "Usage & crash reports" switch opts out. **Nobody is asked about it outside the EEA/UK/CH:** collection is on by default (the manifest sets
+  `firebase_analytics_collection_enabled=true`) and only the Settings switch turns it off. In the EEA/UK/CH (`ConsentRegions`; an empty region is
   not restricted) nothing is collected until UMP has answered and the switch opens the UMP privacy options form
   instead of locking. The game's install/error records follow the same decision.
 - **Enforced table limits** — each table's posted `$min – $max` is a real rule: the betting tray
@@ -563,6 +566,19 @@ A Core change is not done until the EditMode suite passes. Check on a device or 
 lines show the SDK initialising and the anonymous sign-in.
 
 ## Changelog
+
+### 2026-11-23
+- chore: **bumped to 1.8.9 (21).**
+- feat: **first-launch ACCEPT screen** for the Terms of Service and Privacy Policy, shown once worldwide before anything else;
+  Google's consent form (EEA, UK, Switzerland) now follows it instead of racing it. New `AcceptScreen`, `AppRoot.ShowAccept`,
+  PlayMode scenarios `accept_terms` and `rtl_he_accept_terms`. Its three strings fall back to English in other languages.
+- fix: **usage and crash reports are on by default everywhere**: the first-screen "Allow / Not now" question from 1.8.8
+  (`AnalyticsAskSheet`, `ShouldAskAnalytics` and their tests) is removed, and the manifest now sets
+  `firebase_analytics_collection_enabled=true` explicitly. Only the Settings switch and, in the EEA/UK/CH, Google's
+  consent answer turn collection off.
+- fix: **the between-hands ad no longer opens on the Next Hand tap**: it opens 1.5 seconds after the round result is shown,
+  while input is swallowed, so Next Hand cannot be tapped into it; the 3-hand / 90-second cap is unchanged. Tests now play
+  whole hands (`Rig.PlayToResult`).
 
 ### 2026-11-21
 - chore: **1.8.8 (20) sent to Play production** as a full rollout, signed with the upload key, replacing 1.8.7 (19) in
