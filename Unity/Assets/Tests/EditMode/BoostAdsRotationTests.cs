@@ -101,9 +101,8 @@ namespace Blackjack.Core.Tests
         [Test]
         public void Constants_areTheShippedNumbers()
         {
-            Assert.AreEqual(3, AdPacing.HandsBetween);
-            Assert.AreEqual(TimeSpan.FromSeconds(90), AdPacing.MinGap);
-            Assert.AreEqual(1.5, GameController.BreakAdDelaySeconds, "how long the result is shown before the ad");
+            Assert.AreEqual(5, AdPacing.HandsBetween);
+            Assert.AreEqual(TimeSpan.FromMinutes(4), AdPacing.MinGap);
             Assert.AreEqual(500, AdReward.Chips);
             Assert.AreEqual(TimeSpan.FromMinutes(30), AdReward.Cooldown);
             Assert.AreEqual(5, AdReward.DailyCap);
@@ -113,9 +112,9 @@ namespace Blackjack.Core.Tests
         public void Interstitial_needsBothTheHandsAndTheGap()
         {
             var t0 = new DateTime(2026, 8, 10, 14, 0, 0);
-            Assert.IsFalse(AdPacing.IsDue(AdPacing.HandsBetween, t0, t0.AddSeconds(89), true));
+            Assert.IsFalse(AdPacing.IsDue(AdPacing.HandsBetween, t0, t0.AddSeconds(239), true));
             Assert.IsFalse(AdPacing.IsDue(AdPacing.HandsBetween - 1, t0, t0.AddMinutes(10), true));
-            Assert.IsTrue(AdPacing.IsDue(AdPacing.HandsBetween, t0, t0.AddSeconds(90), true));
+            Assert.IsTrue(AdPacing.IsDue(AdPacing.HandsBetween, t0, t0.AddMinutes(4), true));
         }
 
         [Test]
@@ -128,9 +127,9 @@ namespace Blackjack.Core.Tests
             _rig.Advance(2);
             _rig.C.PlaceBet(25);
             _rig.C.DealRound();
-            // The hand is dealt and played out (the turn timer stands for the hero); no ad until the result is up, and then only after the pause.
-            _rig.AdvanceUntil(() => _rig.Round.Phase == RoundPhase.Settlement, 120);
-            Assert.AreEqual(0, _rig.Ads.InterstitialsShown, "no ad while a hand is being dealt or played, or the moment it ends");
+            // A whole hand is dealt and played out (the turn timer stands for the hero); the ad can only be asked for by Next Hand.
+            _rig.Advance(60);
+            Assert.AreEqual(0, _rig.Ads.InterstitialsShown, "no ad while a hand is being dealt or played");
         }
 
         [Test]
@@ -197,15 +196,13 @@ namespace Blackjack.Core.Tests
             _rig = new Rig();
             _rig.Ads.RewardedReady = true;
             _rig.Ads.InterstitialReady = true;
-            _rig.C.Set(s => s with { TutorialDismissed = true, Round = s.Round with { Stake = T.Bronze, Chips = 5000 } });
+            _rig.C.Set(s => s with { TutorialDismissed = true, Round = s.Round with { Stake = T.Bronze, Chips = 20 } });
             var offers = 0;
             _rig.C.LowChipsOffer += () => offers++;
-            for (var i = 1; i < AdPacing.HandsBetween; i++) { _rig.PlayToResult(); _rig.Advance(1.7); _rig.C.NextHand(); }
+            for (var i = 1; i < AdPacing.HandsBetween; i++) _rig.C.NextHand();
             var before = offers;
-            _rig.PlayToResult(); // the ad is due on this one
-            Assert.IsTrue(_rig.C.State.AdBreakActive);
-            _rig.C.Set(s => s with { Round = s.Round with { Chips = 20 } });
-            _rig.C.NextHand(); // swallowed while the ad is pending, so no offer can land on it
+            _rig.C.NextHand(); // the ad is due on this one
+            Assert.AreEqual(1, _rig.Ads.InterstitialsShown);
             Assert.AreEqual(before, offers, "an interstitial and a rewarded offer never land together");
         }
 
@@ -217,7 +214,6 @@ namespace Blackjack.Core.Tests
             Assert.DoesNotThrow(() => _rig.C.WatchAdForChips());
             Assert.DoesNotThrow(() => { for (var i = 0; i < 6; i++) _rig.C.NextHand(); });
             Assert.AreEqual(0, _rig.Ads.InterstitialsShown);
-            Assert.IsFalse(_rig.C.State.AdBreakActive);
             Assert.IsNull(_rig.C.State.LastAdRewardAt);
         }
     }

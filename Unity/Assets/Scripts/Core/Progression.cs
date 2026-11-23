@@ -118,8 +118,8 @@ namespace Blackjack.Core
     public static class AdPacing
     {
         /// <summary>Hands that must be finished since the last full-screen ad. Both limits apply: this many hands AND <see cref="MinGap"/>.</summary>
-        public const int HandsBetween = 3;
-        public static readonly TimeSpan MinGap = TimeSpan.FromSeconds(90);
+        public const int HandsBetween = 5;
+        public static readonly TimeSpan MinGap = TimeSpan.FromMinutes(4);
 
         public static bool IsDue(int handsSinceAd, DateTime? lastAdAt, DateTime now, bool tutorialDone) =>
             tutorialDone && handsSinceAd >= HandsBetween && (lastAdAt == null || now - lastAdAt.Value >= MinGap);

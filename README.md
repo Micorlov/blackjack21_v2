@@ -13,10 +13,9 @@ A Unity (Android) blackjack game with a multi-seat table and a friends race. Fou
   SDK and therefore Google's consent form (EEA, UK, Switzerland only) wait until ACCEPT is tapped; acceptance is kept in
   PlayerPrefs (`termsAcceptedV1`), so players who update from an older version see it once too.
 - **Ads through Google AdMob** — every ad is between hands or chosen by the player, never mid-hand, on app open or on exit.
-  **Between-hands ad:** when a finished hand's result is up, never in the coached first hands, once at least **3 hands** have
-  passed **and** at least **90 seconds** since the last one (both limits apply; constants in `AdPacing`). The Next Hand tap
-  never opens the ad: when one is due and loaded it opens **1.5 seconds after the hand's result is shown**, before Next Hand
-  can be tapped, and taps are swallowed from the result until it has closed. **Rewarded video for chips:** a lobby card "Watch an ad for free chips" and a route in
+  **Between-hands ad:** when a finished hand clears, never in the coached first hands, once at least **5 hands** have
+  passed **and** at least **4 minutes** since the last one (both limits apply; constants in `AdPacing`). As in 1.8.5, the
+  ad opens at once on the Next Hand tap, with no delay and no input blocker. **Rewarded video for chips:** a lobby card "Watch an ad for free chips" and a route in
   the Out of chips sheet each pay **500 play chips** for a video watched through, with a **30-minute cooldown** and at most
   **5 per local day** (`AdReward`). **Out of chips means the video and nothing else:** while a video can play, the table's
   button under the chips and the Out of chips sheet each show one gold "Watch a video for 500 chips" button; the free rebuy,
@@ -576,9 +575,10 @@ lines show the SDK initialising and the anonymous sign-in.
   (`AnalyticsAskSheet`, `ShouldAskAnalytics` and their tests) is removed, and the manifest now sets
   `firebase_analytics_collection_enabled=true` explicitly. Only the Settings switch and, in the EEA/UK/CH, Google's
   consent answer turn collection off.
-- fix: **the between-hands ad no longer opens on the Next Hand tap**: it opens 1.5 seconds after the round result is shown,
-  while input is swallowed, so Next Hand cannot be tapped into it; the 3-hand / 90-second cap is unchanged. Tests now play
-  whole hands (`Rig.PlayToResult`).
+- fix: **the between-hands ad is back to its 1.8.5 (versionCode 17) behaviour**, on Michael's decision and accepting the
+  AdMob accidental-click risk: it opens at once on the Next Hand tap, with no 1 s delay and no invisible input blocker
+  (`AdBreakActive` is gone), and the cap is again **5 hands and 4 minutes** (1.8.8 had 3 hands and 90 s). Restored from
+  `ddfeba5`, the tree before 1.8.6 (`9fa3dbc`) added the delay. Tests no longer play whole hands.
 
 ### 2026-11-21
 - chore: **1.8.8 (20) sent to Play production** as a full rollout, signed with the upload key, replacing 1.8.7 (19) in

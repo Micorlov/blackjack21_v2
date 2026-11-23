@@ -61,48 +61,23 @@ namespace Blackjack.Game
             });
         }
 
-        /// <summary>How long the finished hand stays on screen before the ad opens. Input is swallowed meanwhile, so no tap is in flight when it appears.</summary>
-        public const double BreakAdDelaySeconds = 1.5;
-        private const double BreakAdSafetySeconds = 120;
-        private TimerHandle _breakAdTimer, _breakAdSafety;
-
         /// <summary>
-        /// Called when a hand settles. The hand counts towards the next ad whether or not one is ready. When an ad is due and
-        /// loaded it opens <see cref="BreakAdDelaySeconds"/> after the result is shown, never on the Next Hand tap, and input is
-        /// swallowed until it has closed. With no ad due or ready nothing is delayed.
+        /// Called as a finished hand clears (the Next Hand tap). Nothing is dealt or timed at this point, so the ad interrupts nothing, and
+        /// a hand counts towards the next one whether or not an ad is ready. The ad opens at once, as in 1.8.5.
         /// </summary>
-        private void MaybeShowBreakAd() => TryScheduleBreakAd();
-
-        private bool TryScheduleBreakAd()
+        private void MaybeShowBreakAd()
         {
             _handsSinceAd++;
             var now = _now();
             var tutorialDone = State.TutorialDismissed || State.TutorialRoundsSeen >= Tutorial.Rounds;
-            if (!AdPacing.IsDue(_handsSinceAd, _lastBreakAdAt, now, tutorialDone)) return false;
-            if (!_svc.Ads.InterstitialReady) return false;
-            SetAdBreak(true);
-            _breakAdSafety = After(BreakAdSafetySeconds, () => SetAdBreak(false));
-            _breakAdTimer = After(BreakAdDelaySeconds, ShowBreakAd);
-            return true;
-        }
-
-        private void ShowBreakAd()
-        {
-            _breakAdTimer = null;
-            if (!_svc.Ads.ShowInterstitial(() => SetAdBreak(false)))
+            var shown = AdPacing.IsDue(_handsSinceAd, _lastBreakAdAt, now, tutorialDone) && _svc.Ads.ShowInterstitial();
+            if (shown)
             {
-                SetAdBreak(false);
-                return;
+                _handsSinceAd = 0;
+                _lastBreakAdAt = now;
+                _svc.Analytics.LogEvent(AnalyticsEvent.BreakAdShown);
             }
-            _handsSinceAd = 0;
-            _lastBreakAdAt = _now();
-            _svc.Analytics.LogEvent(AnalyticsEvent.BreakAdShown);
-        }
-
-        private void SetAdBreak(bool on)
-        {
-            if (!on) { Cancel(ref _breakAdTimer); Cancel(ref _breakAdSafety); }
-            if (State.AdBreakActive != on) Set(s => s with { AdBreakActive = on });
+            MaybeOfferLowChips(shown);
         }
     }
 }

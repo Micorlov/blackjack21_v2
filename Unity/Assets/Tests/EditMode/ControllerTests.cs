@@ -44,15 +44,6 @@ namespace Blackjack.Core.Tests
             }
         }
 
-        /// <summary>Plays a whole hand at the Bronze table up to the displayed result (the turn timer stands for the hero).</summary>
-        public void PlayToResult()
-        {
-            if (C.State.Screen != AppScreen.Table) { C.EnterTable(T.Bronze); Advance(2); }
-            C.PlaceBet(25);
-            C.DealRound();
-            AdvanceUntil(() => Round.Phase == RoundPhase.Settlement, 120);
-        }
-
         public bool AdvanceUntil(Func<bool> done, double limit = 60)
         {
             for (var t = 0.0; t < limit && !done(); t += 0.05)
@@ -346,58 +337,34 @@ namespace Blackjack.Core.Tests
             Assert.IsNull(_rig.C.State.LastAdRewardAt, "an abandoned video must not start the cooldown");
         }
 
-        // Plays one whole hand to its result and on to the next, letting any between-hands ad come and go.
-        private void NextHandAndLetAdPass()
-        {
-            _rig.PlayToResult();
-            _rig.Advance(GameController.BreakAdDelaySeconds + 0.2);
-            _rig.Ads.PendingClose?.Invoke();
-            _rig.Ads.PendingClose = null;
-            _rig.C.NextHand();
-        }
-
         [Test]
         public void BreakAd_comesEveryFewHands_butNeverTwiceInsideTheGap()
         {
             _rig = new Rig();
             _rig.Ads.InterstitialReady = true;
             _rig.C.Set(s => s with { TutorialDismissed = true });
-            for (var i = 1; i < AdPacing.HandsBetween; i++) NextHandAndLetAdPass();
+            for (var i = 1; i < AdPacing.HandsBetween; i++) _rig.C.NextHand();
             Assert.AreEqual(0, _rig.Ads.InterstitialsShown);
-            NextHandAndLetAdPass();
+            _rig.C.NextHand();
             Assert.AreEqual(1, _rig.Ads.InterstitialsShown);
 
-            for (var i = 0; i < AdPacing.HandsBetween; i++) NextHandAndLetAdPass();
+            for (var i = 0; i < AdPacing.HandsBetween; i++) _rig.C.NextHand();
             Assert.AreEqual(1, _rig.Ads.InterstitialsShown);
             _rig.Now += AdPacing.MinGap;
-            NextHandAndLetAdPass();
+            _rig.C.NextHand();
             Assert.AreEqual(2, _rig.Ads.InterstitialsShown);
         }
 
         [Test]
-        public void BreakAd_opensAfterTheResultIsShown_neverOnTheNextHandTap_andInputIsBlockedUntilItCloses()
+        public void BreakAd_opensOnTheNextHandTap_atOnce_withNoDelayAndNoInputBlock()
         {
             _rig = new Rig();
             _rig.Ads.InterstitialReady = true;
             _rig.C.Set(s => s with { TutorialDismissed = true });
-            for (var i = 1; i < AdPacing.HandsBetween; i++) NextHandAndLetAdPass();
-
-            _rig.PlayToResult();
-            Assert.AreEqual(0, _rig.Ads.InterstitialsShown, "the result comes first");
-            Assert.IsTrue(_rig.C.State.AdBreakActive, "input is blocked during the wait, so Next Hand cannot be tapped");
-            _rig.Advance(GameController.BreakAdDelaySeconds - 0.3);
-            Assert.AreEqual(0, _rig.Ads.InterstitialsShown, "still waiting");
-            _rig.Advance(0.5);
-            Assert.AreEqual(1, _rig.Ads.InterstitialsShown);
-            Assert.IsTrue(_rig.C.State.AdBreakActive, "and while it is showing");
-            var before = _rig.C.State;
+            for (var i = 1; i < AdPacing.HandsBetween; i++) _rig.C.NextHand();
+            Assert.AreEqual(0, _rig.Ads.InterstitialsShown);
             _rig.C.NextHand();
-            Assert.AreSame(before, _rig.C.State, "taps are ignored meanwhile");
-
-            _rig.Ads.PendingClose();
-            Assert.IsFalse(_rig.C.State.AdBreakActive);
-            _rig.C.NextHand();
-            Assert.AreEqual(1, _rig.Ads.InterstitialsShown, "the Next Hand tap itself shows nothing");
+            Assert.AreEqual(1, _rig.Ads.InterstitialsShown, "shown in the same tap, as in 1.8.5");
         }
 
         [Test]
@@ -407,7 +374,6 @@ namespace Blackjack.Core.Tests
             _rig.Ads.InterstitialReady = true;
             _rig.C.Set(s => s with { TutorialDismissed = true });
             _rig.C.NextHand();
-            Assert.IsFalse(_rig.C.State.AdBreakActive);
         }
 
         [Test]
@@ -415,11 +381,10 @@ namespace Blackjack.Core.Tests
         {
             _rig = new Rig();
             _rig.C.Set(s => s with { TutorialDismissed = true });
-            for (var i = 0; i < AdPacing.HandsBetween; i++) NextHandAndLetAdPass();
+            for (var i = 0; i < AdPacing.HandsBetween; i++) _rig.C.NextHand();
             Assert.AreEqual(0, _rig.Ads.InterstitialsShown);
-            Assert.IsFalse(_rig.C.State.AdBreakActive, "no ad ready, so nothing waits");
             _rig.Ads.InterstitialReady = true;
-            NextHandAndLetAdPass();
+            _rig.C.NextHand();
             Assert.AreEqual(1, _rig.Ads.InterstitialsShown);
         }
 

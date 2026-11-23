@@ -113,7 +113,6 @@ namespace Blackjack.Game
 
         public void DealRound()
         {
-            if (State.AdBreakActive) return;
             if (!RoundEngine.CanDeal(Round)) return;
             var prev = Round;
             var next = RoundEngine.Deal(prev, _shoe, SeatNames());
@@ -448,7 +447,6 @@ namespace Blackjack.Game
                 MaybeAskForReview(big);
                 MaybeAskNotifPermission();
             }
-            MaybeShowBreakAd();
         }
 
         private void LogSettlementAnalytics(RoundState prev, RoundState next, bool heroTakesPot)
@@ -515,7 +513,6 @@ namespace Blackjack.Game
 
         public void NextHand()
         {
-            if (State.AdBreakActive) return;
             // The tutorial advances here rather than at settlement, so the last card of a hand is still the recap.
             var tutorialSeen = Math.Min(State.TutorialRoundsSeen + 1, Tutorial.Rounds);
             var tutorialAdvanced = tutorialSeen != State.TutorialRoundsSeen;
@@ -537,7 +534,7 @@ namespace Blackjack.Game
             });
             // Only the first few hands move this, so veterans pay no extra disk write.
             if (tutorialAdvanced) ScheduleSave();
-            MaybeOfferLowChips(false);
+            MaybeShowBreakAd();
         }
 
         public static readonly string[] ChatPool = { "Nice hand!", "GG", "So close!", "Let's go!", "Tough beat", "Wow, 21!" };
