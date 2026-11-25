@@ -95,6 +95,8 @@ namespace Blackjack.Game.Services
         public const string ReviewPrompted = "review_prompted";
         public const string AdRewardEarned = "ad_reward_earned";
         public const string BreakAdShown = "break_ad_shown";
+        /// <summary>One paid ad impression with its value. Not "ad_impression": Firebase logs that itself for linked AdMob apps.</summary>
+        public const string AdPaid = "ad_paid";
         /// <summary>GA4's recommended name for a completed sign-in.</summary>
         public const string Login = "login";
         public const string SignInFailed = "sign_in_failed";
@@ -128,6 +130,9 @@ namespace Blackjack.Game.Services
 
         /// <summary>Raised when <see cref="Consent"/> may have changed: after the launch check and after the privacy options form.</summary>
         event Action ConsentChanged;
+
+        /// <summary>Raised when an ad reports its paid value: format ("banner", "interstitial", "rewarded"), value in micros, ISO currency, precision.</summary>
+        event Action<string, long, string, string> AdPaid;
 
         /// <summary>Height in screen pixels of the banner docked at the bottom of the screen; 0 while none is showing.</summary>
         float BannerHeightPixels { get; }

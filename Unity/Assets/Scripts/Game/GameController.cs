@@ -72,7 +72,7 @@ namespace Blackjack.Game
             _now = now ?? _now;
             _rng = rng ?? _rng;
             _shoe = new Shoe(_rng);
-            if (_svc.Ads != null) _svc.Ads.ConsentChanged += OnConsentChanged;
+            if (_svc.Ads != null) { _svc.Ads.ConsentChanged += OnConsentChanged; _svc.Ads.AdPaid += OnAdPaid; }
             if (boot) Boot();
         }
 

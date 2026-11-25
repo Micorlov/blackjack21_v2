@@ -115,7 +115,7 @@ namespace Blackjack.Core.Tests
     {
         private Rig _rig;
 
-        [TearDown] public void TearDown() => _rig?.Dispose();
+        [TearDown] public void TearDown() { _rig?.Dispose(); _rig = null; }
 
         [Test]
         public void ANaturalPlaysTheTableOutAndTakesTheSweepPotThroughThePacedTurns()
@@ -257,7 +257,7 @@ namespace Blackjack.Core.Tests
     {
         private Rig _rig;
 
-        [TearDown] public void TearDown() => _rig?.Dispose();
+        [TearDown] public void TearDown() { _rig?.Dispose(); _rig = null; }
 
         [Test]
         public void DailyBonus_paysOncePerCooldown_andSchedulesTheNextReminder()
@@ -335,6 +335,17 @@ namespace Blackjack.Core.Tests
             _rig.C.WatchAdForChips();
             Assert.AreEqual(10, _rig.Round.Chips);
             Assert.IsNull(_rig.C.State.LastAdRewardAt, "an abandoned video must not start the cooldown");
+        }
+
+        [Test]
+        public void AdPaid_isLoggedWithItsValueInCurrencyUnits()
+        {
+            _rig = new Rig();
+            _rig.Ads.RaiseAdPaid("banner", 1500, "USD");
+            Assert.AreEqual(AnalyticsEvent.AdPaid, _rig.Analytics.Events[_rig.Analytics.Events.Count - 1]);
+            Assert.AreEqual(0.0015, (double)_rig.Analytics.LastParameters["value"], 1e-12);
+            Assert.AreEqual("USD", _rig.Analytics.LastParameters["currency"]);
+            Assert.AreEqual("banner", _rig.Analytics.LastParameters["ad_format"]);
         }
 
         [Test]
@@ -560,7 +571,7 @@ namespace Blackjack.Core.Tests
     {
         private Rig _rig;
 
-        [TearDown] public void TearDown() => _rig?.Dispose();
+        [TearDown] public void TearDown() { _rig?.Dispose(); _rig = null; }
 
         private void DealToTheHero(params string[] heroAndDealerAndDraws)
         {

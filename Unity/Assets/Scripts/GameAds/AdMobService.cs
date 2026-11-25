@@ -28,6 +28,9 @@ namespace Blackjack.Game.Ads
         private bool _consentChecked;
 
         public event Action ConsentChanged;
+        public event Action<string, long, string, string> AdPaid;
+
+        private void Paid(string format, AdValue v) => AdPaid?.Invoke(format, v.Value, v.CurrencyCode, v.Precision.ToString());
 
         /// <summary>
         /// Google consent mode from what UMP recorded: nothing to ask means everything is allowed; once answered, the IAB TCF
@@ -182,7 +185,7 @@ namespace Blackjack.Game.Ads
             {
                 _loadingRewarded = false;
                 if (error != null || ad == null) Debug.LogWarning("Rewarded ad did not load: " + error);
-                else _rewarded = ad;
+                else { _rewarded = ad; ad.OnAdPaid += v => Paid("rewarded", v); }
             });
         }
 
@@ -195,7 +198,7 @@ namespace Blackjack.Game.Ads
             {
                 _loadingInterstitial = false;
                 if (error != null || ad == null) Debug.LogWarning("Interstitial ad did not load: " + error);
-                else _interstitial = ad;
+                else { _interstitial = ad; ad.OnAdPaid += v => Paid("interstitial", v); }
             });
         }
 
@@ -216,6 +219,7 @@ namespace Blackjack.Game.Ads
             var banner = new BannerView(AdConfig.BannerUnit, size, AdPosition.Bottom);
             _banner = banner;
             banner.OnBannerAdLoaded += () => _bannerHeight = banner.GetHeightInPixels();
+            banner.OnAdPaid += v => Paid("banner", v);
             banner.OnBannerAdLoadFailed += error =>
             {
                 Debug.LogWarning("Banner ad did not load: " + error);

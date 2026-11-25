@@ -61,6 +61,17 @@ namespace Blackjack.Game
             });
         }
 
+        /// <summary>Counts every paid impression, banner included, with its value, so GA4 sees what AdMob served.</summary>
+        private void OnAdPaid(string format, long valueMicros, string currency, string precision) =>
+            _svc.Analytics.LogEvent(AnalyticsEvent.AdPaid, new Dictionary<string, object>
+            {
+                ["ad_platform"] = "AdMob",
+                ["ad_format"] = format,
+                ["value"] = valueMicros / 1_000_000.0,
+                ["currency"] = currency,
+                ["precision"] = precision,
+            });
+
         /// <summary>
         /// Called as a finished hand clears (the Next Hand tap). Nothing is dealt or timed at this point, so the ad interrupts nothing, and
         /// a hand counts towards the next one whether or not an ad is ready. The ad opens at once, as in 1.8.5.

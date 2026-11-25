@@ -23,7 +23,7 @@ A Unity (Android) blackjack game with a multi-seat table and a friends race. Fou
   so a player is never left without a way back. When the stack falls under **3 minimum bets** between hands, a dismissible sheet offers
   the same video once per dip ("No thanks" closes it; nothing plays unless tapped). **Banner:** one adaptive banner at the
   bottom of every screen; the layout reserves its height, so it never covers table buttons, room cards or Settings
-  switches. Consent comes first where the law requires it (Google's User Messaging Platform), the Teen ad treatment and
+  switches. Each paid impression is logged to Firebase as `ad_paid` with its value. Consent comes first where the law requires it (Google's User Messaging Platform), the Teen ad treatment and
   rating cap are unchanged, and Settings offers **Privacy choices**. The game simply carries on when no ad is loaded.
 - **Play now** — guest entry opens the coached Bronze table directly, with no bet placed.
   Google sign-in stays available.
@@ -565,6 +565,14 @@ A Core change is not done until the EditMode suite passes. Check on a device or 
 lines show the SDK initialising and the anonymous sign-in.
 
 ## Changelog
+
+### 2026-11-25
+- chore: **bumped to 1.8.10 (22).**
+- fix: **every paid ad impression is now counted in Firebase** as `ad_paid` (`ad_format`, `value` in currency units,
+  `currency`, `precision`, `ad_platform=AdMob`), from the banner, interstitial and rewarded `OnAdPaid` callbacks, through
+  the same switch and consent as every other event. Firebase's own `ad_impression` only started with the AdMob link on
+  Nov 20, and GA4 showed far fewer than AdMob served; the manual event is named `ad_paid` so it never double-counts
+  that one. Values arrive only once AdMob's impression-level ad revenue setting is on. No placement, cap or load change.
 
 ### 2026-11-23
 - chore: **bumped to 1.8.9 (21).**

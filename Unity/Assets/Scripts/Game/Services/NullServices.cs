@@ -25,6 +25,8 @@ namespace Blackjack.Game.Services
         public event Action ConsentChanged;
         public bool PrivacyOptionsShown;
         public void RaiseConsentChanged() => ConsentChanged?.Invoke();
+        public event Action<string, long, string, string> AdPaid;
+        public void RaiseAdPaid(string format, long micros, string currency) => AdPaid?.Invoke(format, micros, currency, "estimated");
 
         public void Init() { }
         public bool RewardedReady { get; set; }
@@ -95,7 +97,8 @@ namespace Blackjack.Game.Services
         public ConsentSignals? LastConsent;
         public void SetEnabled(bool enabled) => Enabled = enabled;
         public void SetConsent(ConsentSignals consent) => LastConsent = consent;
-        public void LogEvent(string name, IReadOnlyDictionary<string, object> parameters = null) => Events.Add(name);
+        public IReadOnlyDictionary<string, object> LastParameters;
+        public void LogEvent(string name, IReadOnlyDictionary<string, object> parameters = null) { Events.Add(name); LastParameters = parameters; }
         public void LogScreen(string screen) { }
     }
 

@@ -1,4 +1,5 @@
-What's new in 1.8.8
+What's new in 1.8.10
 
-- Out of chips? One tap on "Watch a video" puts 500 chips back in your stack.
-- Fixes.
+- A short welcome screen with the Terms and Privacy Policy, shown once.
+- Smoother play between hands.
+- Fixes and stability improvements.
