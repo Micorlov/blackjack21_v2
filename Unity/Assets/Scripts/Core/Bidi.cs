@@ -5,8 +5,8 @@ using System.Text;
 namespace Blackjack.Core
 {
     /// <summary>
-    /// A small bidirectional reorderer for right-to-left paragraphs (Hebrew, Arabic): turns text in logical order
-    /// into the order glyphs are laid out left to right. Hebrew/Arabic letters read right to left; Latin words and
+    /// A small bidirectional reorderer for right-to-left paragraphs (Arabic): turns text in logical order
+    /// into the order glyphs are laid out left to right. Arabic letters read right to left; Latin words and
     /// numbers (with their currency signs, separators and percent signs) keep their own left-to-right order.
     /// This is the subset of the Unicode bidi algorithm the game's strings need.
     /// </summary>

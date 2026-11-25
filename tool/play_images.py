@@ -13,7 +13,7 @@ Each image type is cleared before it is re-uploaded: Play appends otherwise,
 and the old four screenshots would sit behind the new eight.
 
 The icon and the feature graphic are stored *per locale*, so an upload that
-names only en-US leaves every other listing (iw-IL, ru-RU, ...) showing the
+names only en-US leaves every other listing (ar, ru-RU, ...) showing the
 previous artwork in Play search. Use --all-languages whenever the icon or the
 feature graphic changes.
 """

@@ -48,7 +48,7 @@ A Unity (Android) blackjack game with a multi-seat table and a friends race. Fou
   dealer alone with no sweep pot at all (no pill, no pot call-out, no pot line on the result sheet). The hero still acts
   last among the seats in every room that has any, then the dealer. A room is a `TableStake` with `Opponents` and
   `SweepPot`; the lobby only ever *recommends* from the classic three. All rooms are open from the start; the lobby cards
-  and a "Table types" section of How to play describe them in all ten languages. Only the classic rooms are reported as
+  and a "Table types" section of How to play describe them in all nine languages. Only the classic rooms are reported as
   friends' table presence (see the Firestore note in the changelog)
 - **Turn timer** — your turn stands automatically after 20 seconds, as at a casino table; a gold bar
   and the seconds left sit above the action buttons and turn red for the last five. Each split hand
@@ -212,7 +212,7 @@ A Unity (Android) blackjack game with a multi-seat table and a friends race. Fou
   survive relaunch. A failure does nothing: the store page never opens on its own.
 - **Evening gift at 8 PM** — a daily local notification at 20:00 on the device clock. Its text rotates through five
   play-money variants by local date ("Your free $500 chips are waiting!", "The dealer is on a losing streak", "The sweep pot is
-  up for grabs", "Keep your streak alive", "The table is open"), each localized in all ten languages. Tapping it opens the app and credits +500 play chips once per local calendar date, with a
+  up for grabs", "Keep your streak alive", "The table is open"), each localized in all nine languages. Tapping it opens the app and credits +500 play chips once per local calendar date, with a
   toast; a second tap the same day does nothing. It is separate from the daily-bonus ladder and the play
   streak (a tap never claims the ladder). Re-armed on launch, on every resume (so a new day or a time-zone
   change moves it to the next 20:00) and when the Settings → Daily reminder switch changes; off cancels it.
@@ -225,11 +225,11 @@ A Unity (Android) blackjack game with a multi-seat table and a friends race. Fou
   "Blackjack 21: Sweep the Pot" title, and a real description, instead of a generic placeholder
 - **Multi-language gameplay** — Settings, core table controls and labels, results, the three-hand
   coaching and reference rules support English, Spanish, French, German, Portuguese, Russian,
-  Chinese, Hebrew and Arabic (10 locales, `Unity/Assets/Resources/Locales/*.json`); Hebrew and
-  Arabic render right-to-left, with Arabic letter shaping. Native onboarding benefits and entry buttons
+  Chinese, Japanese and Arabic (9 locales, `Unity/Assets/Resources/Locales/*.json`); Arabic renders
+  right-to-left, with letter shaping. Native onboarding benefits and entry buttons
   are translated too. Lobby, social, legal documents and some accessibility copy remain English.
 - **"More games: Video Poker" link** — Settings → About has a row (card icon, "Free video poker,
-  no ads", translated into all 10 languages) that opens the developer's Video Poker game on
+  no ads", translated into all 9 languages) that opens the developer's Video Poker game on
   Google Play in the Play app, tagged `utm_source=blackjack21` so those installs can be traced
   back here. If nothing on the device can open the link, a SnackBar says so instead of the tap
   silently doing nothing
@@ -375,8 +375,8 @@ python3 tool/play_images.py --all-languages --only icon,featureGraphic
 
 The icon and the feature graphic are stored **per locale**, not once per app. A locale with no
 screenshots of its own falls back to the default listing, but a locale that already has an icon
-keeps showing that icon forever. So an upload naming only `--language en-US` leaves the Hebrew,
-Russian, Arabic and every other listing on the previous artwork — use `--all-languages` whenever
+keeps showing that icon forever. So an upload naming only `--language en-US` leaves the Russian,
+Arabic and every other listing on the previous artwork — use `--all-languages` whenever
 the icon or the feature graphic changes.
 
 Play rejects a screenshot whose long side is more than twice its short side, which is why the
@@ -548,7 +548,7 @@ BJ_SHOTS=/tmp/shots /Applications/Unity/Hub/Editor/6000.3.25f1/Unity.app/Content
 ```
 
 - `ScenarioShots` writes one PNG per entry of `Tests/PlayMode/Scenarios.cs` — every screen, the ten
-  Seat table states plus a long dealer bust, every dialog and sheet, and the Hebrew/Arabic views.
+  Seat table states plus a long dealer bust, every dialog and sheet, and the Arabic right-to-left views.
 - `RulesAudit` draws every scenario on four phone sizes (1080×2340, 720×1600, 1080×1920, 1600×2560) and
   checks the design rules in `CLAUDE.md`: no character under 12 units on screen (the felt's scale
   included), no tap target under 48×48, text at 4.5:1 and control outlines at 3:1 against the pixels
@@ -556,13 +556,19 @@ BJ_SHOTS=/tmp/shots /Applications/Unity/Hub/Editor/6000.3.25f1/Unity.app/Content
   the test, and so does a fixed one whose line is still there. `BJ_SHOTS/rules-report.txt` lists every
   violation with its worst value. `BJ_RULES_BASELINE=write` rewrites the baseline from a full run;
   `BJ_SCENARIO=seat_` narrows either test to matching scenario names. The baseline is empty: any violation
-  fails the test. The registry includes Hebrew and Arabic Seat states (`rtl_*`).
+  fails the test. The registry includes Arabic Seat states (`rtl_*`).
 
 A Core change is not done until the EditMode suite passes. Check on a device or emulator
 (`adb -s <serial> logcat --pid=$(adb -s <serial> shell pidof com.micorlov.blackjack21_v2)`): the Firebase
 lines show the SDK initialising and the anonymous sign-in.
 
 ## Changelog
+
+### 2026-11-25
+- chore: **Hebrew removed.** The language picker, the en-US listing text, device-language detection and font fallbacks drop Hebrew, and
+  `he.json` is gone; a player who had picked Hebrew opens in English. Arabic keeps its right-to-left layout, and the
+  Hebrew right-to-left PlayMode scenarios now run in Arabic. The listing text is only the local `tool/listing_en-US.json`; it reaches Play
+  on the next `tool/play_listing.py` run, and the live Hebrew (iw-IL) listing on Play is untouched.
 
 ### 2026-11-21
 - chore: **1.8.8 (20) sent to Play production** as a full rollout, signed with the upload key, replacing 1.8.7 (19) in

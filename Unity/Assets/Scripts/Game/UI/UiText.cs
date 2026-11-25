@@ -8,7 +8,7 @@ namespace Blackjack.Game.UI
 {
     /// <summary>
     /// A TextMeshPro label that reads right-to-left languages correctly. uGUI's TMP neither shapes Arabic nor
-    /// reorders bidirectional text, so in Hebrew/Arabic this shapes letters, breaks the paragraph into lines
+    /// reorders bidirectional text, so in Arabic this shapes letters, breaks the paragraph into lines
     /// itself (in reading order) and reorders each line for display. Everything else uses plain TMP.
     /// Assign <see cref="text"/> as usual — it holds the logical string.
     /// </summary>

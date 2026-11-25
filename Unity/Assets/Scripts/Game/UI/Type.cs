@@ -43,7 +43,7 @@ namespace Blackjack.Game.UI
 
         /// <summary>
         /// The print on the felt ("Blackjack pays 3 to 2"): Cinzel, tracked out, in Latin-script languages; Sora bold
-        /// elsewhere, since Cinzel has no Cyrillic, Hebrew, Arabic or CJK and a half-Cinzel line reads badly.
+        /// elsewhere, since Cinzel has no Cyrillic, Arabic or CJK and a half-Cinzel line reads badly.
         /// </summary>
         public static TextStyle FeltPrint => Loc.IsLatin
             ? new TextStyle(13, FontKind.Cinzel, 12f)

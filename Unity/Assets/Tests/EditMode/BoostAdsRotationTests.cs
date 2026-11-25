@@ -221,10 +221,10 @@ namespace Blackjack.Core.Tests
         }
     }
 
-    /// <summary>The rotating 8 PM text, one per day, and that every variant exists in all ten languages.</summary>
+    /// <summary>The rotating 8 PM text, one per day, and that every variant exists in all nine languages.</summary>
     public sealed class EveningGiftCopyTests
     {
-        private static readonly string[] Langs = { "en", "de", "es", "fr", "pt", "ru", "zh", "ja", "ar", "he" };
+        private static readonly string[] Langs = { "en", "de", "es", "fr", "pt", "ru", "zh", "ja", "ar" };
 
         private static Dictionary<string, string> Table(string code)
         {
