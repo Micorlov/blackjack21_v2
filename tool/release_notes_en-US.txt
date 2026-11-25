@@ -1,5 +1,3 @@
 What's new in 1.8.10
 
-- A short welcome screen with the Terms and Privacy Policy, shown once.
-- Smoother play between hands.
-- Fixes and stability improvements.
+- Bug fixes and stability improvements.
