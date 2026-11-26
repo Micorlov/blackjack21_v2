@@ -137,6 +137,7 @@ namespace Blackjack.Game
         public void QaMakeSeasoned()
         {
             Set(s => s with { FirstSeenAtMs = new DateTimeOffset(_now().AddDays(-3)).ToUnixTimeMilliseconds() });
+            _sessions = Math.Max(_sessions, ReviewPrompt.MinSessions);
             ScheduleSave();
             UnityEngine.Debug.Log("[QA] install treated as 3 days old");
         }

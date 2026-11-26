@@ -182,10 +182,12 @@ namespace Blackjack.Core
         /// <summary>A hand whose net win is at least this many times the stake is a "big win".</summary>
         public const int BigWinMultiple = 5;
         // Failure: the store was never asked (no Play, not Android), so nothing was shown and a retry may come sooner.
-        public static readonly TimeSpan FailureCooldown = TimeSpan.FromDays(7);
+        public static readonly TimeSpan FailureCooldown = TimeSpan.FromDays(14);
         public static readonly TimeSpan SuccessCooldown = TimeSpan.FromDays(30);
         /// <summary>Never in the first session: the player must have been around for a full day first.</summary>
         public static readonly TimeSpan MinAge = TimeSpan.FromHours(24);
+        /// <summary>App launches needed first, this one included, so the first session never asks.</summary>
+        public const int MinSessions = 2;
 
         /// <summary>
         /// A settled hand worth being happy about: the hero took the sweep pot, had a natural blackjack, or netted at least
@@ -201,13 +203,14 @@ namespace Blackjack.Core
         }
 
         /// <summary>
-        /// Ask after a big win, once the player is past their first day, at most once per 30 days after Play was asked and
-        /// three times in all. Only the official Play in-app review is ever used: no pre-question, no reward, no rating gate.
+        /// Ask after a big win, once the player is past their first day, at most once per 30 days after Play was asked (14 after a
+        /// failed launch) and three times in all, and only from the second app launch on. Only the official Play in-app review is ever used: no pre-question, no reward, no rating gate.
         /// </summary>
         public static bool ShouldPrompt(
-            bool bigWin, DateTime now, long firstSeenAtMs, long lastAttemptAtMs, int completedRequests, bool lastRequestSucceeded)
+            bool bigWin, DateTime now, long firstSeenAtMs, long lastAttemptAtMs, int completedRequests, bool lastRequestSucceeded,
+            int sessions)
         {
-            if (!bigWin || completedRequests >= MaxRequests) return false;
+            if (!bigWin || completedRequests >= MaxRequests || sessions < MinSessions) return false;
             if (firstSeenAtMs <= 0) return false;
             var first = DateTimeOffset.FromUnixTimeMilliseconds(firstSeenAtMs).LocalDateTime;
             if (now - first < MinAge) return false;

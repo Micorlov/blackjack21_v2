@@ -41,8 +41,10 @@ namespace Blackjack.Game
         {
             var now0 = _now();
             if (!AdReward.IsAvailable(State.LastAdRewardAt, State.AdRewardsToday, State.AdRewardsDayKey, now0) || !_svc.Ads.RewardedReady) return;
+            _fullscreenAd = true;
             _svc.Ads.ShowRewarded(earned =>
             {
+                _fullscreenAd = false;
                 if (!earned) return;
                 var at = _now();
                 var paid = AdReward.PaidToday(State.AdRewardsToday, State.AdRewardsDayKey, at) + 1;
@@ -81,7 +83,9 @@ namespace Blackjack.Game
             _handsSinceAd++;
             var now = _now();
             var tutorialDone = State.TutorialDismissed || State.TutorialRoundsSeen >= Tutorial.Rounds;
-            var shown = AdPacing.IsDue(_handsSinceAd, _lastBreakAdAt, now, tutorialDone) && _svc.Ads.ShowInterstitial();
+            _fullscreenAd = AdPacing.IsDue(_handsSinceAd, _lastBreakAdAt, now, tutorialDone);
+            var shown = _fullscreenAd && _svc.Ads.ShowInterstitial(() => _fullscreenAd = false);
+            if (!shown) _fullscreenAd = false;
             if (shown)
             {
                 _handsSinceAd = 0;

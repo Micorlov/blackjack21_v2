@@ -21,6 +21,8 @@ namespace Blackjack.Game
 
         private TimerHandle _npcTimer, _dealerTimer, _reviewTimer;
         private bool _reviewPending;
+        // True from a full-screen ad's show call until it closes: the review card must never land on top of an ad.
+        private bool _fullscreenAd;
         private IReadOnlyDictionary<string, bool> _flags = new Dictionary<string, bool>();
 
         private bool FlagEnabled(string flag) => !_flags.TryGetValue(flag, out var on) || on;
@@ -479,12 +481,12 @@ namespace Blackjack.Game
         {
             if (_reviewPending || !FlagEnabled(FeatureFlag.ReviewPrompt)) return;
             if (!ReviewPrompt.ShouldPrompt(bigWin, _now(), State.FirstSeenAtMs, State.ReviewLastAttemptAtMs,
-                    State.ReviewRequestCount, State.ReviewLastRequestSucceeded)) return;
+                    State.ReviewRequestCount, State.ReviewLastRequestSucceeded, _sessions)) return;
 
             _reviewPending = true;
             _reviewTimer = After(ReviewPromptDelay, () =>
             {
-                if (State.Screen != AppScreen.Table || Round.Phase != RoundPhase.Settlement) { _reviewPending = false; return; }
+                if (_fullscreenAd || State.Screen != AppScreen.Table || Round.Phase != RoundPhase.Settlement) { _reviewPending = false; return; }
                 Set(s => s with
                 {
                     ReviewLastAttemptAtMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),

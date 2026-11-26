@@ -275,20 +275,22 @@ namespace Blackjack.Core.Tests
             var now = new DateTime(2026, 8, 10, 12, 0, 0);
             var firstDayOld = Ms(now.AddHours(-23));
             var seasoned = Ms(now.AddDays(-2));
-            Assert.IsFalse(ReviewPrompt.ShouldPrompt(true, now, 0, 0, 0, false), "unknown first-open time");
-            Assert.IsFalse(ReviewPrompt.ShouldPrompt(true, now, firstDayOld, 0, 0, false), "first session / first day");
-            Assert.IsTrue(ReviewPrompt.ShouldPrompt(true, now, Ms(now.AddHours(-24)), 0, 0, false), "a full day in");
-            Assert.IsFalse(ReviewPrompt.ShouldPrompt(false, now, seasoned, 0, 0, false), "not a big win");
-            Assert.IsTrue(ReviewPrompt.ShouldPrompt(true, now, seasoned, 0, 0, false));
-            Assert.IsFalse(ReviewPrompt.ShouldPrompt(true, now, seasoned, 0, ReviewPrompt.MaxRequests, true), "request cap");
+            Assert.IsFalse(ReviewPrompt.ShouldPrompt(true, now, 0, 0, 0, false, 2), "unknown first-open time");
+            Assert.IsFalse(ReviewPrompt.ShouldPrompt(true, now, firstDayOld, 0, 0, false, 2), "first session / first day");
+            Assert.IsTrue(ReviewPrompt.ShouldPrompt(true, now, Ms(now.AddHours(-24)), 0, 0, false, 2), "a full day in");
+            Assert.IsFalse(ReviewPrompt.ShouldPrompt(false, now, seasoned, 0, 0, false, 2), "not a big win");
+            Assert.IsTrue(ReviewPrompt.ShouldPrompt(true, now, seasoned, 0, 0, false, 2));
+            Assert.IsFalse(ReviewPrompt.ShouldPrompt(true, now, seasoned, 0, 0, false, 1), "first app launch never asks");
+            Assert.IsFalse(ReviewPrompt.ShouldPrompt(true, now, seasoned, 0, ReviewPrompt.MaxRequests, true, 2), "request cap");
 
             var longAgo = Ms(now.AddDays(-90));
             var attempted = Ms(now.AddDays(-3));
-            Assert.IsFalse(ReviewPrompt.ShouldPrompt(true, now, longAgo, attempted, 1, false), "7-day failure cooldown");
-            var old = Ms(now.AddDays(-8));
-            Assert.IsTrue(ReviewPrompt.ShouldPrompt(true, now, longAgo, old, 1, false), "retry after a failed launch");
-            Assert.IsFalse(ReviewPrompt.ShouldPrompt(true, now, longAgo, old, 1, true), "30-day cooldown after an ask");
-            Assert.IsTrue(ReviewPrompt.ShouldPrompt(true, now, longAgo, Ms(now.AddDays(-31)), 1, true));
+            Assert.IsFalse(ReviewPrompt.ShouldPrompt(true, now, longAgo, attempted, 1, false, 2), "14-day failure cooldown");
+            var old = Ms(now.AddDays(-15));
+            Assert.IsFalse(ReviewPrompt.ShouldPrompt(true, now, longAgo, Ms(now.AddDays(-8)), 1, false, 2), "8 days after a failure is too soon");
+            Assert.IsTrue(ReviewPrompt.ShouldPrompt(true, now, longAgo, old, 1, false, 2), "retry after a failed launch");
+            Assert.IsFalse(ReviewPrompt.ShouldPrompt(true, now, longAgo, old, 1, true, 2), "30-day cooldown after an ask");
+            Assert.IsTrue(ReviewPrompt.ShouldPrompt(true, now, longAgo, Ms(now.AddDays(-31)), 1, true, 2));
         }
 
         [Test]
