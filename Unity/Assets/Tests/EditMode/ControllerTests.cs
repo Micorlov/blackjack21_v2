@@ -21,8 +21,9 @@ namespace Blackjack.Core.Tests
         public double Time;
         public DateTime Now = new DateTime(2026, 8, 10, 14, 0, 0);
 
-        public Rig(int seed = 1, bool boot = false)
+        public Rig(int seed = 1, bool boot = false, bool keepPrefs = false)
         {
+            if (!keepPrefs) PlayerPrefs.DeleteKey("bj_hands_since_ad");     // the break-ad count survives restarts; each rig starts fresh
             var go = new GameObject("TestController");
             C = go.AddComponent<GameController>();
             C.UseClock(() => Time);
@@ -364,6 +365,20 @@ namespace Blackjack.Core.Tests
             _rig.Now += AdPacing.MinGap;
             _rig.C.NextHand();
             Assert.AreEqual(2, _rig.Ads.InterstitialsShown);
+        }
+
+        [Test]
+        public void BreakAd_handCount_carriesOverToTheNextLaunch()
+        {
+            _rig = new Rig();
+            _rig.C.Set(s => s with { TutorialDismissed = true });
+            for (var i = 1; i < AdPacing.HandsBetween; i++) _rig.C.NextHand();
+            _rig.Dispose();
+            _rig = new Rig(boot: true, keepPrefs: true);
+            _rig.Ads.InterstitialReady = true;
+            _rig.C.Set(s => s with { TutorialDismissed = true });
+            _rig.C.NextHand();
+            Assert.AreEqual(1, _rig.Ads.InterstitialsShown, "hands from the last session count towards the next ad");
         }
 
         [Test]

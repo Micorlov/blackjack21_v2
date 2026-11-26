@@ -92,7 +92,7 @@ namespace Blackjack.Game.Ads
         }
 
         /// <summary>
-        /// Never set from the region: the game is for ages 13 and over, and the under-age tag would stop UMP from asking anyone.
+        /// Never set from the region: the game is for adults (18+), and the under-age tag would stop UMP from asking anyone.
         /// Only QA builds can set it, from a launch extra, to observe the SDK.
         /// </summary>
         private static bool UnderAgeOfConsent
@@ -118,7 +118,7 @@ namespace Blackjack.Game.Ads
             // Consent given on an earlier launch still counts, so ads need not wait for this launch's check.
             StartIfAllowed();
             // Google's consent platform decides from the device's location whether to ask (EEA, UK, Switzerland) and does nothing
-            // elsewhere. The game is for ages 13 and over, so it never sets the under-age tag, which would suppress the form.
+            // elsewhere. The game is for adults (18+), so it never sets the under-age tag, which would suppress the form.
             var parameters = new ConsentRequestParameters { TagForUnderAgeOfConsent = UnderAgeOfConsent };
 #if BJ_FIREBASE_EMULATOR
             // QA builds only: force a geography and flip the tag from launch extras to observe the SDK. Never in a release.
@@ -150,15 +150,14 @@ namespace Blackjack.Game.Ads
         {
             if (_started || !ConsentInformation.CanRequestAds()) return;
             _started = true;
-            // The game is for ages 13 and up, minors included, and has no age screen. Every ad request is age-restricted, and the
-            // treatment is Teen everywhere (Child only in a QA build that sets the under-age tag). Teen allows no
-            // personalised ads or remarketing. The rating cap asks for ads rated Teen or lower. Must precede MobileAds.Initialize.
+            // The game is for adults (18+): no age-restricted treatment, so ads may be personalised where the player's consent
+            // allows it (UMP above decides that in the EEA, UK and Switzerland). The rating cap allows ads rated up to Mature.
+            // Must precede MobileAds.Initialize.
             MobileAds.SetRequestConfiguration(new RequestConfiguration
             {
-                AgeRestrictedTreatment = UnderAgeOfConsent ? AgeRestrictedTreatment.Child : AgeRestrictedTreatment.Teen,
-                MaxAdContentRating = MaxAdContentRating.T,
+                MaxAdContentRating = MaxAdContentRating.MA,
             });
-            Debug.Log($"Ads: region={Region} ageTreatment={(UnderAgeOfConsent ? "Child" : "Teen")} maxRating=T canRequestAds={ConsentInformation.CanRequestAds()}");
+            Debug.Log($"Ads: region={Region} maxRating=MA canRequestAds={ConsentInformation.CanRequestAds()}");
             MobileAds.Initialize(_ =>
             {
                 LoadRewarded();

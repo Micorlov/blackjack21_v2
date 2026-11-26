@@ -279,6 +279,7 @@ namespace Blackjack.Game
             _sessions = UnityEngine.PlayerPrefs.GetInt(SessionsKey) + 1;
             UnityEngine.PlayerPrefs.SetInt(SessionsKey, _sessions);
             UnityEngine.PlayerPrefs.Save();
+            _handsSinceAd = UnityEngine.PlayerPrefs.GetInt(HandsSinceAdKey);
             Hydrate();
             // A new player has no save to hydrate from; reports and consent mode still need their first answer.
             ApplyAnalytics();

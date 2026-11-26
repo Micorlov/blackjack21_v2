@@ -8,6 +8,8 @@ namespace Blackjack.Game
     /// <summary>The two ads in the game: a video the player chooses to watch for chips, and a paced break between hands.</summary>
     public sealed partial class GameController
     {
+        // Persisted so a short session doesn't restart the 5-hand count (the 4-minute gap stays per session).
+        private const string HandsSinceAdKey = "bj_hands_since_ad";
         private int _handsSinceAd;
         private DateTime? _lastBreakAdAt;
 
@@ -92,6 +94,8 @@ namespace Blackjack.Game
                 _lastBreakAdAt = now;
                 _svc.Analytics.LogEvent(AnalyticsEvent.BreakAdShown);
             }
+            UnityEngine.PlayerPrefs.SetInt(HandsSinceAdKey, _handsSinceAd);
+            UnityEngine.PlayerPrefs.Save();
             MaybeOfferLowChips(shown);
         }
     }

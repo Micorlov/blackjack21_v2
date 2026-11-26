@@ -566,6 +566,15 @@ lines show the SDK initialising and the anonymous sign-in.
 
 ## Changelog
 
+### 2026-11-26
+- chore: **bumped to 1.8.12 (24).** Held, not uploaded, until Play's target audience is set to 18+.
+- feat: **ads are no longer age-restricted.** The owner moved the game to an 18+ audience, so `AdMobService` drops the
+  Teen ad treatment and raises the content cap from T to MA; ads may be personalised wherever the player's consent allows.
+  The UMP consent flow (EEA, UK, Switzerland) and the consent-mode signals are unchanged. The in-app privacy text in
+  `LegalContent.cs` still describes the 13+ / Teen setup and must be updated before this ships.
+- fix: **the between-hands ad count survives a restart** (PlayerPrefs `bj_hands_since_ad`), so short sessions no
+  longer reset the 5-hand count; the 4-minute gap is still per session.
+
 ### 2026-11-25
 - chore: **bumped to 1.8.10 (22).**
 - fix: **every paid ad impression is now counted in Firebase** as `ad_paid` (`ad_format`, `value` in currency units,
