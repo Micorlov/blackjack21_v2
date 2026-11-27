@@ -146,6 +146,31 @@ namespace Blackjack.Game.Ads
             });
         }
 
+        // Unity Ads (AdMob mediation source) gets the UMP answer as its own metadata before MobileAds starts the adapter, same mapping as
+        // Dirt Bike and Video Poker: gdpr.consent = TCF purposes 1, 3 and 4 (or no consent needed); privacy.consent = not opted out of sale.
+        private static void PassConsentToUnityAds()
+        {
+            if (Application.platform != RuntimePlatform.Android) return;
+            try
+            {
+                using var player = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
+                using var activity = player.GetStatic<AndroidJavaObject>("currentActivity");
+                using var prefs = activity.Call<AndroidJavaObject>("getSharedPreferences", activity.Call<string>("getPackageName") + "_preferences", 0);
+                string tcf = prefs.Call<string>("getString", "IABTCF_PurposeConsents", null);
+                string usp = prefs.Call<string>("getString", "IABUSPrivacy_String", null);
+                bool P(int n) => tcf != null && tcf.Length >= n && tcf[n - 1] == '1';
+                var status = ConsentInformation.ConsentStatus;
+                bool consent = status == ConsentStatus.NotRequired || (status == ConsentStatus.Obtained && P(1) && P(3) && P(4));
+                bool doNotSell = usp != null && usp.Length >= 3 && usp[2] == 'Y';
+                using var meta = new AndroidJavaObject("com.unity3d.ads.metadata.MetaData", activity);
+                meta.Call<bool>("set", "gdpr.consent", new AndroidJavaObject("java.lang.Boolean", consent));
+                meta.Call<bool>("set", "privacy.consent", new AndroidJavaObject("java.lang.Boolean", !doNotSell));
+                meta.Call("commit");
+                Debug.Log($"Ads: Unity Ads consent gdpr={consent} privacy={!doNotSell}");
+            }
+            catch (Exception e) { Debug.LogWarning("Unity Ads consent not set: " + e.Message); }
+        }
+
         private void StartIfAllowed()
         {
             if (_started || !ConsentInformation.CanRequestAds()) return;
@@ -157,6 +182,7 @@ namespace Blackjack.Game.Ads
             {
                 MaxAdContentRating = MaxAdContentRating.MA,
             });
+            PassConsentToUnityAds();
             Debug.Log($"Ads: region={Region} maxRating=MA canRequestAds={ConsentInformation.CanRequestAds()}");
             MobileAds.Initialize(_ =>
             {
