@@ -41,6 +41,8 @@
 "moreGamesVideoPokerLabel": "Другие игры: Видеопокер",
 "moreGamesVideoPokerSublabel": "Бесплатный видеопокер",
 "moreGamesOpenFailed": "Не удалось открыть Google Play",
+"moreGamesLabel": "Другие игры",
+"moreGamesSublabel": "Все наши бесплатные игры в Google Play",
 "versionLabel": "Версия",
 "languagePickerSublabel": "Меню и голос дилера следуют этому выбору",
 "languageSystemDefault": "Как в системе устройства",

@@ -41,6 +41,8 @@
 "moreGamesVideoPokerLabel": "More games: Video Poker",
 "moreGamesVideoPokerSublabel": "Free video poker",
 "moreGamesOpenFailed": "Could not open Google Play",
+"moreGamesLabel": "More games",
+"moreGamesSublabel": "All our free games on Google Play",
 "versionLabel": "Version",
 "languagePickerSublabel": "Menus and the dealer's voice both follow this",
 "languageSystemDefault": "Match device language",

@@ -41,6 +41,8 @@
 "moreGamesVideoPokerLabel": "Plus de jeux : Vidéo Poker",
 "moreGamesVideoPokerSublabel": "Vidéo poker gratuit",
 "moreGamesOpenFailed": "Impossible d'ouvrir Google Play",
+"moreGamesLabel": "Plus de jeux",
+"moreGamesSublabel": "Tous nos jeux gratuits sur Google Play",
 "versionLabel": "Version",
 "languagePickerSublabel": "Les menus et la voix du croupier suivent ce choix",
 "languageSystemDefault": "Suivre la langue de l'appareil",

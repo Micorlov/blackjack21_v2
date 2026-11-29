@@ -12,6 +12,7 @@ namespace Blackjack.Game.UI
     {
         private const string VideoPokerUrl =
             "https://play.google.com/store/apps/details?id=com.micorlov.videopoker&referrer=utm_source%3Dblackjack21";
+        private const string MoreGamesUrl = "https://play.google.com/store/apps/developer?id=Orlov+Games";
 
         private Dyn _body;
 
@@ -100,7 +101,8 @@ namespace Blackjack.Game.UI
             Links(host, (Loc.T("versionLabel"), Application.version),
                 (Loc.T("termsOfServiceLabel"), Loc.T("termsOfServiceSublabel"), null, (Action)(() => LegalPage.Show(Overlays, LegalContent.Terms))),
                 (Loc.T("privacyPolicyLabel"), Loc.T("privacyPolicySublabel"), null, (Action)(() => LegalPage.Show(Overlays, LegalContent.Privacy))),
-                (Loc.T("moreGamesVideoPokerLabel"), Loc.T("moreGamesVideoPokerSublabel"), "style", (Action)OpenVideoPoker));
+                (Loc.T("moreGamesVideoPokerLabel"), Loc.T("moreGamesVideoPokerSublabel"), "style", (Action)OpenVideoPoker),
+                (Loc.T("moreGamesLabel"), Loc.T("moreGamesSublabel"), "style", (Action)OpenMoreGames));
         }
 
         // The id the deletion-request page asks for when the game cannot be opened: the only thing that identifies this account.
@@ -112,6 +114,11 @@ namespace Blackjack.Game.UI
 
         private void ConfirmDeleteAccount() => ConfirmDialog.Show(Overlays, Loc.T("deleteAccountTitle"), Loc.T("deleteAccountBody"),
             Loc.T("deleteAccountConfirm"), () => G.DeleteAccountAndData(), null, true);
+
+        private void OpenMoreGames()
+        {
+            if (!G.Services.Platform.OpenUrl(MoreGamesUrl)) G.ShowToast(Loc.T("moreGamesOpenFailed"));
+        }
 
         private void OpenVideoPoker()
         {

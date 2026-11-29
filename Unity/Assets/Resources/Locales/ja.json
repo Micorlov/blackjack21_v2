@@ -41,6 +41,8 @@
 "moreGamesVideoPokerLabel": "他のゲーム：ビデオポーカー",
 "moreGamesVideoPokerSublabel": "無料のビデオポーカー",
 "moreGamesOpenFailed": "Google Play を開けませんでした",
+"moreGamesLabel": "他のゲーム",
+"moreGamesSublabel": "Google Play の無料ゲーム一覧",
 "versionLabel": "バージョン",
 "languagePickerSublabel": "メニューとディーラーの音声もこの設定に従います",
 "languageSystemDefault": "端末の言語に合わせる",

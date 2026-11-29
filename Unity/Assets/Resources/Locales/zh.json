@@ -41,6 +41,8 @@
 "moreGamesVideoPokerLabel": "更多游戏：视频扑克",
 "moreGamesVideoPokerSublabel": "免费视频扑克",
 "moreGamesOpenFailed": "无法打开 Google Play",
+"moreGamesLabel": "更多游戏",
+"moreGamesSublabel": "我们在 Google Play 上的全部免费游戏",
 "versionLabel": "版本",
 "languagePickerSublabel": "菜单和荷官语音都会跟随此设置",
 "languageSystemDefault": "跟随设备语言",
