@@ -12,6 +12,8 @@ namespace Blackjack.Game.UI
     {
         private const string VideoPokerUrl =
             "https://play.google.com/store/apps/details?id=com.micorlov.videopoker&referrer=utm_source%3Dblackjack21";
+        private const string OmahaUrl =
+            "https://play.google.com/store/apps/details?id=com.omaha.omaha_poker&referrer=utm_source%3Dblackjack21%26utm_medium%3Dcross_promo%26utm_campaign%3DOmahaPoker";
         private const string MoreGamesUrl = "https://play.google.com/store/apps/developer?id=Orlov+Games";
 
         private Dyn _body;
@@ -102,6 +104,7 @@ namespace Blackjack.Game.UI
                 (Loc.T("termsOfServiceLabel"), Loc.T("termsOfServiceSublabel"), null, (Action)(() => LegalPage.Show(Overlays, LegalContent.Terms))),
                 (Loc.T("privacyPolicyLabel"), Loc.T("privacyPolicySublabel"), null, (Action)(() => LegalPage.Show(Overlays, LegalContent.Privacy))),
                 (Loc.T("moreGamesVideoPokerLabel"), Loc.T("moreGamesVideoPokerSublabel"), "style", (Action)OpenVideoPoker),
+                (Loc.T("moreGamesOmahaLabel"), Loc.T("moreGamesOmahaSublabel"), "style", (Action)OpenOmaha),
                 (Loc.T("moreGamesLabel"), Loc.T("moreGamesSublabel"), "style", (Action)OpenMoreGames));
         }
 
@@ -123,6 +126,11 @@ namespace Blackjack.Game.UI
         private void OpenVideoPoker()
         {
             if (!G.Services.Platform.OpenUrl(VideoPokerUrl)) G.ShowToast(Loc.T("moreGamesOpenFailed"));
+        }
+
+        private void OpenOmaha()
+        {
+            if (!G.Services.Platform.OpenUrl(OmahaUrl)) G.ShowToast(Loc.T("moreGamesOpenFailed"));
         }
 
         private void Account(RectTransform host, AppState s)
