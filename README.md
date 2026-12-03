@@ -615,6 +615,8 @@ lines show the SDK initialising and the anonymous sign-in.
 ## Changelog
 
 ### 2026-12-03
+- fix: **a long dealer hand no longer covers the table-limits placard**; the dealer's cards keep clear of it, as they do of
+  the dealer's total box, and tighten their overlap when room runs out.
 - fix: **a dealer bust is called a bust** in the panel under the felt ("Dealer busts with 22."); it said "Dealer stands on 22."
 - fix: **the table-limits placard's two lines no longer overlap** on a small felt. `TextFloor` raised a one-line label's font
   but not its fixed line box; it now grows the box with the font.

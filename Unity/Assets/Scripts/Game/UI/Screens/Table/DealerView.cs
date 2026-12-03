@@ -54,15 +54,20 @@ namespace Blackjack.Game.UI
             LayoutRebuilder.ForceRebuildLayoutImmediate(_boxHost);
             var boxWidth = _boxHost.childCount > 0 ? LayoutUtility.GetPreferredWidth((RectTransform)_boxHost.GetChild(_boxHost.childCount - 1)) : 0f;
 
+            // A squeezed felt closes the gaps, never the one under the tray: the cards stay clear of the chips.
+            var top = Mathf.Max(m.Y(FeltMetrics.DealerTop), FeltView.TrayBottom + Theme.Xs);
+            // The cards keep clear of the limits placard on their left when they share its rows, as of the box on their right.
+            var left = m.Inset + Theme.Xs;
+            if (placard.width > 0f && placard.yMax > top && placard.yMin < top + FeltMetrics.CardHeight)
+                left = Mathf.Max(left, placard.xMax + Theme.Xs);
+            var right = m.Inset + m.ContentWidth - Theme.Xs - boxWidth - BoxGap;
             // The box is measured first so a long hand tightens its overlap instead of pushing the box off the felt.
-            var rowRoom = Mathf.Min(m.ContentWidth - 2 * Theme.Xxxl, m.ContentWidth - 2 * Theme.Xs - boxWidth - BoxGap);
+            var rowRoom = Mathf.Min(m.ContentWidth - 2 * Theme.Xxxl, right - left);
             var step = FeltMetrics.DealerCardStep(count, rowRoom);
             var rowWidth = FeltMetrics.CardWidth + Mathf.Max(0, count - 1) * step;
             // Centred under the tray; a long hand with a wide box slides left so the box never covers a card.
-            var cardsX = Mathf.Min(m.CentreX - rowWidth / 2f, m.Inset + m.ContentWidth - Theme.Xs - boxWidth - BoxGap - rowWidth);
-            cardsX = Mathf.Max(cardsX, m.Inset + Theme.Xs);
-            // A squeezed felt closes the gaps, never the one under the tray: the cards stay clear of the chips.
-            var top = Mathf.Max(m.Y(FeltMetrics.DealerTop), FeltView.TrayBottom + Theme.Xs);
+            var cardsX = Mathf.Min(m.CentreX - rowWidth / 2f, right - rowWidth);
+            cardsX = Mathf.Max(cardsX, left);
             _cards.At(cardsX, top, new Vector2(0, 1));
             _cards.sizeDelta = new Vector2(rowWidth, FeltMetrics.CardHeight);
             RefreshCards(r, step);
