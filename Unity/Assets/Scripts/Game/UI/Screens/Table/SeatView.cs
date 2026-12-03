@@ -20,6 +20,9 @@ namespace Blackjack.Game.UI
         /// <summary>Room left at the top of the column for the pill, which is drawn on its own layer above.</summary>
         private const float PillRoom = 36f;
 
+        /// <summary>How far a fan turned toward the dealer drops at its far end (a three-card hand at the outer seats' tilt).</summary>
+        private const float TiltDrop = 12f;
+
         private static readonly Color RingColour = Theme.Gold.WithAlpha(0.55f);
         private static readonly Color ActingGlow = Theme.GoldLight.WithAlpha(0.22f);
         private static readonly Color ActingNote = Theme.Hex(0xFF5A4210);
@@ -65,7 +68,8 @@ namespace Blackjack.Game.UI
             if (!seated) return;
             _slot = FeltMetrics.CurveIndex(_index, seatCount);
             var place = m.SeatSlot(_index, seatCount);
-            _root.At(place.X, place.Y);
+            var y = TopOf(place, m, seatCount);
+            _root.At(place.X, y);
 
             var npc = _index < r.NpcSeats.Count ? r.NpcSeats[_index] : null;
             var cards = npc?.Cards ?? System.Array.Empty<PlayingCard>();
@@ -98,8 +102,20 @@ namespace Blackjack.Game.UI
             var widest = Mathf.Max(UnityEngine.UI.LayoutUtility.GetPreferredWidth(_root), UnityEngine.UI.LayoutUtility.GetPreferredWidth(_pillHost),
                 width + CardH * Mathf.Abs(Mathf.Sin(place.Tilt * Mathf.Deg2Rad)));
             var x = Mathf.Clamp(place.X, m.Inset + widest / 2f + Theme.Xs, m.Inset + m.ContentWidth - widest / 2f - Theme.Xs);
-            _root.At(x, place.Y);
-            _pillHost.At(x, place.Y);
+            _root.At(x, y);
+            _pillHost.At(x, y);
+        }
+
+        /// <summary>
+        /// An upper seat sits high enough that its cards end above the name pill of the seat below it, however much the
+        /// felt is squeezed. Fixed per room, so a seat never moves as its cards arrive.
+        /// </summary>
+        private float TopOf(SeatPlace place, FeltMetrics m, int seatCount)
+        {
+            if (Lower || seatCount < TableCatalog.OpponentSeats) return place.Y;
+            var below = m.SeatSlot(_slot == 0 ? 1 : 2, seatCount).Y;
+            var column = PillRoom + Theme.Xs + FeltMetrics.SeatCardHeight + TiltDrop + Theme.Xs;
+            return Mathf.Min(place.Y, below - column);
         }
 
         private enum Tone { Plain, Good, Bad }

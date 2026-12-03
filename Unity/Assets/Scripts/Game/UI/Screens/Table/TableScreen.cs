@@ -24,6 +24,15 @@ namespace Blackjack.Game.UI
         private TablePanels _panels;
         private RectTransform _content;
         private float _availableHeight;
+        private LayoutElement _reserve;
+        private float _betPeak, _handPeak, _shownHeight = -1f, _lastPreferred = -1f;
+        private RoundPhase _lastPhase;
+        private int _steadyFrames;
+        /// <summary>Frames a phase and its controls' height must hold before that height is trusted.</summary>
+        private const int SteadyFrames = 3;
+        private string _peakKey;
+        /// <summary>How fast the controls' room eases to a new height (per second): a gentle zoom, not a snap.</summary>
+        private const float PanelEase = 10f;
         private AppState _state;
 
         public TableScreen(GameController g, Overlays o) : base(g, o) { }
@@ -52,6 +61,10 @@ namespace Blackjack.Game.UI
             _coach = new Dyn(_coachHost);
             var phaseHost = Ui.VStack(_panelHost, 0, null, TextAnchor.UpperLeft, true, "Phase");
             _panels = new TablePanels(G, Overlays, phaseHost);
+            // Holds the controls' room while the result sheet lies over the felt, so the table never grows and shrinks back.
+            _reserve = Ui.Node("PanelReserve", _content).Ensure<LayoutElement>();
+            _reserve.flexibleHeight = 0;
+            _reserve.preferredHeight = 0;
 
             _menuHost = Ui.Node("Menu", Root).Fill();
             _menu = new Dyn(_menuHost);
@@ -90,13 +103,44 @@ namespace Blackjack.Game.UI
                 _nextAdCheck = Time.unscaledTime + 5f;
                 _panels.Refresh(_state);
             }
-            // The controls are capped at a share of the screen and scroll from the bottom if they ever outgrow it.
+            // The controls are capped at a share of the screen and scroll from the bottom if they ever outgrow it. Their
+            // room is held per stretch of play: one height while betting and one for the whole hand (the tallest each has
+            // needed at this table and coach), so the felt never rescales mid-hand. Between the two it eases rather than
+            // snaps, a slow zoom in as the cards come out and back out for the next bet.
             var total = _content.rect.height;
-            var settled = _state.Round.Phase == RoundPhase.Settlement;
-            var height = Mathf.Min(LayoutUtility.GetPreferredHeight(_panelScrollRect.content), total * (settled ? SheetShare : PanelShare));
+            var phase = _state.Round.Phase;
+            var settled = phase == RoundPhase.Settlement;
+            var betting = phase == RoundPhase.Betting;
+            var preferred = LayoutUtility.GetPreferredHeight(_panelScrollRect.content);
+            var coached = !_state.TutorialDismissed && _state.TutorialRoundsSeen < Tutorial.Rounds;
+            var key = $"{_state.Round.Stake?.Key}|{coached}|{total:0}";
+            if (key != _peakKey) { _peakKey = key; _betPeak = _handPeak = 0f; _shownHeight = _lastPreferred = -1f; _steadyFrames = 0; }
+            // Right after a phase change the layout still reports the old controls, and replaced controls are destroyed only
+            // at the end of the frame, so a height only counts once the phase and the height have held for a few frames.
+            _steadyFrames = phase == _lastPhase && Mathf.Approximately(preferred, _lastPreferred) ? _steadyFrames + 1 : 0;
+            _lastPhase = phase;
+            _lastPreferred = preferred;
+            var steady = _steadyFrames >= SteadyFrames;
+            if (steady && betting) _betPeak = Mathf.Max(_betPeak, preferred);
+            else if (steady && !settled) _handPeak = Mathf.Max(_handPeak, preferred);
+            var cap = total * PanelShare;
+            var held = betting ? _betPeak : _handPeak;
+            var target = Mathf.Min(held > 0f ? held : preferred, cap);
+            _shownHeight = _shownHeight < 0f ? target : Mathf.Lerp(_shownHeight, target, 1f - Mathf.Exp(-PanelEase * Time.unscaledDeltaTime));
+            if (Mathf.Abs(_shownHeight - target) < 0.5f) _shownHeight = target;
+            // While it eases taller the controls (anchored to the bottom) are revealed from the top for a moment.
+            var room = _shownHeight;
             var layout = _panelScroll.Ensure<LayoutElement>();
-            layout.preferredHeight = height;
-            // The result sheet lies over the felt, as on the design: the table keeps its full size behind it.
+            layout.preferredHeight = settled ? Mathf.Min(preferred, total * SheetShare) : room;
+            var height = layout.preferredHeight;
+            // Holds the hand's room while the result sheet lies over the felt.
+            var reserve = settled ? _shownHeight : 0f;
+            if (!Mathf.Approximately(_reserve.preferredHeight, reserve))
+            {
+                _reserve.preferredHeight = reserve;
+                LayoutRebuilder.MarkLayoutForRebuild(_content);
+            }
+            // The result sheet lies over the felt, as on the design: the table keeps its size behind it.
             if (layout.ignoreLayout != settled)
             {
                 layout.ignoreLayout = settled;
