@@ -615,6 +615,7 @@ lines show the SDK initialising and the anonymous sign-in.
 ## Changelog
 
 ### 2026-12-03
+- chore: **bumped to 1.8.14 (26)** for Play: Rewards, tournaments, side bets, Hint, skip-to-turn, deal again, court art.
 - fix: **no empty strip between the tab bar and the banner after a cold start.** The banner's room was sized on the first
   frame, while the canvas scale was still 1, and refitted only when the banner's height changed, so on a phone whose ad
   filled at the reserved height the room stayed ~2.8x the banner (`AppRoot.Update` now refits when the scale changes too).

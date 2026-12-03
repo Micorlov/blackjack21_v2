@@ -1,3 +1,7 @@
-What's new in 1.8.10
+What's new in 1.8.14
 
-- Bug fixes and stability improvements.
+- New Rewards tab: daily missions, levels, a VIP club, achievements, a season track and card backs.
+- Tournaments: 10 hands on a fresh 1,000-chip stack, prizes for the top three.
+- Side bets (Perfect Pairs, 21+3) and a Hint button.
+- Skip to my turn, and deal the same bet again in one tap.
+- Court cards with art, and a steadier, cleaner table.
