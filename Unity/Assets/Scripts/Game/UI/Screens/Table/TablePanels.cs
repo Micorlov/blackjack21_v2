@@ -78,6 +78,10 @@ namespace Blackjack.Game.UI
             return $"bet{r.Bet}|{r.Chips}|{r.Stake?.Key}|{r.LastBet}|{s.FriendsAreLive}|{rebuyReady}|{video}|{Loc.Code}";
         }
 
+        /// <summary>The last stake can go on again: there is one, the stack covers it, and it is inside this table's limits.</summary>
+        private static bool CanRebet(RoundState r) =>
+            r.LastBet > 0 && r.LastBet <= r.Chips && r.LastBet >= (r.Stake?.Min ?? 0) && (r.Stake?.Max == null || r.LastBet <= r.Stake.Max);
+
         private void Betting(RectTransform host, AppState s)
         {
             var r = s.Round;
@@ -87,8 +91,7 @@ namespace Blackjack.Game.UI
             var belowMin = r.Bet < tableMin;
             var dealDisabled = !(r.Bet > 0 && r.Bet <= r.Chips) || belowMin;
             var canAllIn = r.Chips >= tableMin && r.Bet < r.Chips && (tableMax == null || r.Bet < tableMax);
-            var canRebet = r.Bet == 0 && r.LastBet > 0 && r.LastBet <= r.Chips && r.LastBet >= tableMin
-                           && (tableMax == null || r.LastBet <= tableMax);
+            var canRebet = r.Bet == 0 && CanRebet(r);
 
             var col = Column(host, "Betting");
             var line = Ui.HStack(col, Theme.Sm, null, TextAnchor.MiddleLeft, false, "BetLine");
@@ -336,7 +339,15 @@ namespace Blackjack.Game.UI
             // The coached lesson rides on the sheet rather than floating above it, where it lay over the seats.
             CoachCard.Build(sheet, s, _g, _overlays, onSheet: true);
             Ui.Spacer(sheet, Theme.Sm);
-            W.SeatButton(sheet, Loc.T("gameNextHand"), null, W.Finish.Gold, _g.NextHand, true, W.SeatButtonShort + Theme.Xs);
+            // Past the coached hands the same stake goes straight back on in one tap; "Change bet" is the old way, to betting.
+            var coachDone = s.TutorialDismissed || s.TutorialRoundsSeen >= Tutorial.Rounds;
+            if (coachDone && CanRebet(r))
+            {
+                W.SeatButton(sheet, Loc.T("gameRebet", ("amount", Money(r.LastBet))), null, W.Finish.Gold, Debounced(_g.NextHandAndRebet),
+                    true, W.SeatButtonShort + Theme.Xs);
+                W.TextLink(sheet, Loc.Or("changeBet", "Change bet"), Debounced(_g.NextHand), Theme.Gold, 15);
+            }
+            else W.SeatButton(sheet, Loc.T("gameNextHand"), null, W.Finish.Gold, _g.NextHand, true, W.SeatButtonShort + Theme.Xs);
         }
 
         private static void Line(RectTransform parent, string label, string value, Color valueColour, Color? labelColour, bool last = false)

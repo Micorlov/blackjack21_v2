@@ -167,6 +167,50 @@ namespace Blackjack.Core.Tests
             Assert.IsTrue(_rig.AdvanceUntil(() => _rig.Round.Phase == RoundPhase.Settlement));
         }
 
+        private static void PlayOneHandToTheResult(Rig rig, int bet)
+        {
+            rig.C.PlaceBet(bet);
+            rig.C.DealRound();
+            Assert.IsTrue(rig.AdvanceUntil(() => rig.Round.Phase is RoundPhase.Playing or RoundPhase.Settlement));
+            if (rig.Round.Phase == RoundPhase.Playing) rig.C.PlayerStand();
+            Assert.IsTrue(rig.AdvanceUntil(() => rig.Round.Phase == RoundPhase.Settlement));
+        }
+
+        [Test]
+        public void DealAgainOnTheResult_dealsTheSameStakeInOneTap()
+        {
+            _rig = new Rig(seed: 6);
+            var c = _rig.C;
+            c.Set(s => s with { TutorialDismissed = true });
+            c.EnterTable(T.Bronze);
+            PlayOneHandToTheResult(_rig, 50);
+            var played = _rig.Round.Stats.HandsPlayed;
+
+            c.NextHandAndRebet();
+            Assert.AreNotEqual(RoundPhase.Betting, _rig.Round.Phase, "dealt at once");
+            Assert.AreEqual(50, _rig.Round.LastBet);
+            Assert.IsTrue(_rig.AdvanceUntil(() => _rig.Round.Phase is RoundPhase.Playing or RoundPhase.Settlement));
+            if (_rig.Round.Phase == RoundPhase.Playing) c.PlayerStand();
+            Assert.IsTrue(_rig.AdvanceUntil(() => _rig.Round.Phase == RoundPhase.Settlement));
+            Assert.AreEqual(played + 1, _rig.Round.Stats.HandsPlayed);
+        }
+
+        [Test]
+        public void DealAgainOnTheResult_stillShowsADueBreakAd_andThenDealsNothing()
+        {
+            _rig = new Rig(seed: 7);
+            var c = _rig.C;
+            _rig.Ads.InterstitialReady = true;
+            c.Set(s => s with { TutorialDismissed = true });
+            c.EnterTable(T.Bronze);
+            for (var i = 1; i < AdPacing.HandsBetween; i++) c.NextHand();
+            PlayOneHandToTheResult(_rig, 25);
+
+            c.NextHandAndRebet();
+            Assert.AreEqual(1, _rig.Ads.InterstitialsShown, "the ad comes on this tap, as on Next Hand");
+            Assert.AreEqual(RoundPhase.Betting, _rig.Round.Phase, "no hand is dealt under the ad");
+        }
+
         [Test]
         public void TheDealerRevealsAndDrawsOnItsOwnBeat_notAllAtOnce()
         {
