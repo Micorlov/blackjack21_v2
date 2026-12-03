@@ -209,6 +209,7 @@ namespace Blackjack.Game
                 FirstSeenAtMs = s.FirstSeenAtMs,
                 EveningGiftKey = s.EveningGiftKey,
                 NotifPermissionAsked = s.NotifPermissionAsked,
+                Meta = s.Meta,
             };
         }
 
@@ -262,7 +263,11 @@ namespace Blackjack.Game
                 FirstSeenAtMs = saved.FirstSeenAtMs != 0 ? saved.FirstSeenAtMs : 1,
                 EveningGiftKey = saved.EveningGiftKey,
                 NotifPermissionAsked = saved.NotifPermissionAsked,
+                Meta = MetaOnLoad(saved),
             });
+            // A tournament cut short by the app closing is forfeited: the bankroll set aside for it comes back.
+            if (saved.Meta?.Tournament != null)
+                Set(s => s with { Round = s.Round with { Chips = saved.Meta.Tournament.BankrollAside } });
             Loc.Use(saved.LanguageOverride);
             ApplyAnalytics();
             if (legacyReview) _svc.Store.Save(Snapshot());
@@ -322,6 +327,7 @@ namespace Blackjack.Game
         public void OnAppPaused()
         {
             _appInBackground = true;
+            ApplyPendingMeta();
             PauseTurnClock();
             FlushSave();
             _playTime.Pause();
@@ -333,6 +339,7 @@ namespace Blackjack.Game
         public void GoLobby() => Navigate(AppScreen.Lobby);
         public void GoStats() => Navigate(AppScreen.Stats);
         public void GoSettings() => Navigate(AppScreen.Settings);
+        public void GoRewards() => Navigate(AppScreen.Rewards);
 
         public void GoFriends()
         {
@@ -359,6 +366,7 @@ namespace Blackjack.Game
                 case AppScreen.Table: ExitTable(); return true;
                 case AppScreen.Stats:
                 case AppScreen.Friends:
+                case AppScreen.Rewards:
                 case AppScreen.Settings: GoLobby(); return true;
                 default: return false;
             }
@@ -368,11 +376,28 @@ namespace Blackjack.Game
 
         private TimerHandle _toastTimer, _reactTimer;
 
+        // A hand can earn several things at once (a mission, an achievement, a level); each gets its own turn on screen.
+        private readonly Queue<string> _toastQueue = new Queue<string>();
+        private const int ToastQueueLimit = 4;
+
+        /// <summary>A reward toast: waits for the one on screen to finish rather than replacing it.</summary>
+        public void QueueToast(string text)
+        {
+            if (_toastTimer == null || !_toastTimer.Active) { ShowToast(text); return; }
+            if (_toastQueue.Count < ToastQueueLimit && !_toastQueue.Contains(text) && State.Toast != text) _toastQueue.Enqueue(text);
+        }
+
+        /// <summary>Feedback on what the player just did: shown at once. Queued reward toasts follow it.</summary>
         public void ShowToast(string text)
         {
-            Set(s => s with { Toast = text });
             Cancel(ref _toastTimer);
-            _toastTimer = After(ToastSeconds, () => Set(s => s with { Toast = "" }));
+            Set(s => s with { Toast = text });
+            _toastTimer = After(ToastSeconds, () =>
+            {
+                _toastTimer = null;
+                Set(s => s with { Toast = "" });
+                if (_toastQueue.Count > 0) ShowToast(_toastQueue.Dequeue());
+            });
         }
 
         public void SendReaction(string label)

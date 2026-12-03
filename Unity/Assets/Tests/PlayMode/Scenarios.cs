@@ -43,6 +43,19 @@ namespace Blackjack.PlayTests
             TutorialDismissed = tutorialDone,
         };
 
+        /// <summary>A level-4 player partway through the day: one mission ready to claim, one claimed, a card back bought.</summary>
+        private static MetaProgress Progress()
+        {
+            var day = Points.DayKeyOf(DateTime.Now);
+            var target = Missions.ForDay(day)[0].Target;
+            return new MetaProgress
+            {
+                Xp = 720, LevelPaid = 4, MissionDay = day, MissionProgress = new[] { target, 1, 0 }, MissionClaimed = new[] { false, false, false },
+                Achievements = new[] { "hands10", "bj1" }, SeasonIndex = Season.IndexOf(DateTime.Now), SeasonPoints = 520, SeasonTierPaid = 3,
+                OwnedBacks = new[] { "blue" }, CardBack = "blue", WeekKey = WeeklyGoal.KeyOf(DateTime.Now), WeekHands = 64,
+            };
+        }
+
         private static RoundState History() => new RoundState
         {
             Chips = 1475,
@@ -166,6 +179,9 @@ namespace Blackjack.PlayTests
                 Friends = new[] { new Friend("u1", "Maya T.", 2000, true, 120, 20), new Friend("u2", "Sam R.", 900, false, -30, 5) },
                 LeaderboardPeriod = LeaderboardPeriod.Daily, HeroDailyPoints = 75, HeroDayKey = Points.DayKeyOf(DateTime.Now),
             }),
+            new Scenario("rewards", () => new AppState { Screen = AppScreen.Rewards, Round = History(), Meta = Progress() }),
+            new Scenario("rewards_middle", () => new AppState { Screen = AppScreen.Rewards, Round = History(), Meta = Progress() }, (g, o) => ScrollToEnd.Start(0.5f)),
+            new Scenario("rewards_bottom", () => new AppState { Screen = AppScreen.Rewards, Round = History(), Meta = Progress() }, (g, o) => ScrollToEnd.Start()),
             new Scenario("settings", () => new AppState { Screen = AppScreen.Settings, Round = History() }),
             // The rules hold below the fold too: the audit only reads what is on screen, so scroll there.
             new Scenario("settings_bottom", () => new AppState { Screen = AppScreen.Settings, Round = History() }, (g, o) => ScrollToEnd.Start()),

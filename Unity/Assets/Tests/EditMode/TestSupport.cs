@@ -11,6 +11,13 @@ namespace Blackjack.Core.Tests
 
         public static PlayingCard C(string rank, string suit = "♠") => new PlayingCard(rank, suit);
 
+        /// <summary>A player past the tutorial and past a new player's ad-free first hands, so break ads are paced normally.</summary>
+        public static Blackjack.Game.AppState Veteran(Blackjack.Game.AppState s) => s with
+        {
+            TutorialDismissed = true,
+            Round = s.Round with { Stats = s.Round.Stats with { HandsPlayed = AdPacing.FirstAfterHands } },
+        };
+
         public static PlayingCard[] Cards(params string[] ranks) => ranks.Select(r => C(r)).ToArray();
 
         /// <summary>A shoe whose draws come out in the order given (first listed is dealt first).</summary>

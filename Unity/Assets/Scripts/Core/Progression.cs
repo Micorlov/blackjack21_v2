@@ -114,15 +114,25 @@ namespace Blackjack.Core
             Countdown.Label(lastRewardAt.Add(Cooldown) - now);
     }
 
-    /// <summary>When a full-screen ad may break between hands: never during the tutorial, and capped by hands and by time.</summary>
+    /// <summary>
+    /// When a full-screen ad may break between hands: never during the tutorial, never before a new player's
+    /// <see cref="FirstAfterHands"/>th hand, and capped by hands and by time.
+    /// </summary>
     public static class AdPacing
     {
         /// <summary>Hands that must be finished since the last full-screen ad. Both limits apply: this many hands AND <see cref="MinGap"/>.</summary>
         public const int HandsBetween = 5;
         public static readonly TimeSpan MinGap = TimeSpan.FromMinutes(4);
 
-        public static bool IsDue(int handsSinceAd, DateTime? lastAdAt, DateTime now, bool tutorialDone) =>
-            tutorialDone && handsSinceAd >= HandsBetween && (lastAdAt == null || now - lastAdAt.Value >= MinGap);
+        /// <summary>
+        /// Lifetime hands before the first break ad. Analytics (Nov 2026) showed half of new players gone between hand 1 and hand 10,
+        /// so the first ad waits until past that point.
+        /// </summary>
+        public const int FirstAfterHands = 15;
+
+        public static bool IsDue(int handsSinceAd, DateTime? lastAdAt, DateTime now, bool tutorialDone, int handsPlayed) =>
+            tutorialDone && handsPlayed >= FirstAfterHands && handsSinceAd >= HandsBetween
+            && (lastAdAt == null || now - lastAdAt.Value >= MinGap);
     }
 
     public static class Countdown
@@ -224,12 +234,12 @@ namespace Blackjack.Core
     {
         public const int HandsOfHeadroom = 4;
 
-        /// <summary>The highest table whose minimum the stack covers at least four times over.</summary>
-        public static TableStake For(int chips)
+        /// <summary>The highest open table whose minimum the stack covers at least four times over.</summary>
+        public static TableStake For(int chips, int level = int.MaxValue)
         {
             var best = TableCatalog.Tables[0];
             foreach (var t in TableCatalog.Tables)
-                if (TableCatalog.IsClassic(t) && chips >= t.Min * HandsOfHeadroom) best = t;
+                if (TableCatalog.IsClassic(t) && chips >= t.Min * HandsOfHeadroom && Levels.IsUnlocked(t.Key, level)) best = t;
             return best;
         }
     }

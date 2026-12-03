@@ -20,11 +20,19 @@ namespace Blackjack.Core.Tests
         public void AdPacing_needsTheTutorialDone_enoughHands_andTheGap()
         {
             var hands = AdPacing.HandsBetween;
-            Assert.IsTrue(AdPacing.IsDue(hands, null, At, true));
-            Assert.IsFalse(AdPacing.IsDue(hands, null, At, false));
-            Assert.IsFalse(AdPacing.IsDue(hands - 1, null, At, true));
-            Assert.IsFalse(AdPacing.IsDue(hands, At, At + AdPacing.MinGap - TimeSpan.FromSeconds(1), true));
-            Assert.IsTrue(AdPacing.IsDue(hands, At, At + AdPacing.MinGap, true));
+            var veteran = AdPacing.FirstAfterHands;
+            Assert.IsTrue(AdPacing.IsDue(hands, null, At, true, veteran));
+            Assert.IsFalse(AdPacing.IsDue(hands, null, At, false, veteran));
+            Assert.IsFalse(AdPacing.IsDue(hands - 1, null, At, true, veteran));
+            Assert.IsFalse(AdPacing.IsDue(hands, At, At + AdPacing.MinGap - TimeSpan.FromSeconds(1), true, veteran));
+            Assert.IsTrue(AdPacing.IsDue(hands, At, At + AdPacing.MinGap, true, veteran));
+        }
+
+        [Test]
+        public void AdPacing_leavesANewPlayersFirstHandsAlone()
+        {
+            Assert.IsFalse(AdPacing.IsDue(AdPacing.HandsBetween, null, At, true, AdPacing.FirstAfterHands - 1));
+            Assert.IsTrue(AdPacing.IsDue(AdPacing.HandsBetween, null, At, true, AdPacing.FirstAfterHands));
         }
     }
 

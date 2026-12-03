@@ -75,7 +75,9 @@ namespace Blackjack.Game.UI
             var rebuyReady = Core.Rebuy.IsReady(s.LastRebuyAt, DateTime.Now);
             // Only when short does the video decide the button; a video finishing its load must redraw it then.
             var video = r.Chips < (r.Stake?.Min ?? TableCatalog.StartingChips) && g.RewardedOfferAvailable;
-            return $"bet{r.Bet}|{r.Chips}|{r.Stake?.Key}|{r.LastBet}|{s.FriendsAreLive}|{rebuyReady}|{video}|{Loc.Code}";
+            var t = s.Meta.Tournament;
+            return $"bet{r.Bet}|{r.Chips}|{r.Stake?.Key}|{r.LastBet}|{s.FriendsAreLive}|{rebuyReady}|{video}|{s.Meta.SideBetsOn}"
+                   + $"|{t?.HandsLeft}|{(t == null ? "" : string.Join(",", t.BotStacks))}|{Loc.Code}";
         }
 
         private void Betting(RectTransform host, AppState s)
@@ -110,6 +112,8 @@ namespace Blackjack.Game.UI
             }
             Ui.Spacer(chips, 0, 1);
 
+            SideBetSwitch(col, s);
+
             var buttons = Pair(col);
             W.SeatButton(buttons, Loc.T("gameClear"), null, W.Finish.Leather, _g.ClearBet).FlexW();
             var deal = canRebet
@@ -117,8 +121,10 @@ namespace Blackjack.Game.UI
                 : W.SeatButton(buttons, Loc.T("gameDeal"), null, W.Finish.Gold, _g.DealRound, !dealDisabled);
             deal.FlexW();
 
+            // In a tournament its standing takes the practice line's place, so the felt keeps its room.
+            if (s.Meta.Tournament is { } run) TournamentLine(col, run, r.Chips);
             // Practice bots fill the empty seats; say so once, quietly.
-            if (!s.FriendsAreLive && TableCatalog.OpponentsFor(stake?.Key) > 0)
+            else if (!s.FriendsAreLive && TableCatalog.OpponentsFor(stake?.Key) > 0)
             {
                 var wrap = Ui.HStack(col, Theme.Sm, null, TextAnchor.MiddleCenter, false, "Practice");
                 Ui.Text(wrap, Loc.T("gamePracticeBots"), Type.BodySm, Theme.TextBody, TextAlignmentOptions.Center, false);
@@ -138,6 +144,22 @@ namespace Blackjack.Game.UI
             W.SeatButton(col, ready ? Loc.T("rebuyButtonLabel", ("chips", 1000)) : Loc.T("gameChipOptions"), null, W.Finish.Gold,
                 ready ? (Action)_g.Rebuy : () => OutOfChipsSheet.Show(_g, _overlays), true, W.SeatButtonShort);
             W.TextLink(col, Loc.T("gameChipOptions"), () => OutOfChipsSheet.Show(_g, _overlays), Theme.Gold, 15);
+        }
+
+        /// <summary>Perfect Pairs and 21+3 together, each at the table minimum, settled on the deal. Off until the player turns it on.</summary>
+        private void SideBetSwitch(RectTransform col, AppState s)
+        {
+            var on = s.Meta.SideBetsOn;
+            var label = on ? Loc.T("sideBetsOn", ("amount", Money(_g.SideBetStake))) : Loc.T("sideBetsOff");
+            W.OutlineChip(col, label, _g.ToggleSideBets, on ? Theme.Gold : ChipBorder, on ? Theme.Gold.WithAlpha(0.14f) : Color.white.WithAlpha(0.06f),
+                on ? Theme.Gold : Theme.Ivory, 14, FontKind.SoraSemiBold);
+        }
+
+        /// <summary>Hands left in the tournament and where the hero stands against the seats' stacks.</summary>
+        private static void TournamentLine(RectTransform col, TournamentRun run, int stack)
+        {
+            Ui.Text(col, Loc.T("tournamentStatus", ("hand", Tournament.Hands - run.HandsLeft + 1), ("hands", Tournament.Hands),
+                ("place", Tournament.Place(stack, run.BotStacks))), Type.Body, Theme.Gold, TextAlignmentOptions.Center);
         }
 
         // ---- insurance ------------------------------------------------------------------------------
@@ -191,6 +213,9 @@ namespace Blackjack.Game.UI
             var buttons = Pair(col);
             W.SeatButton(buttons, Loc.T("gameStand"), null, W.Finish.Leather, Debounced(_g.PlayerStand)).FlexW();
             W.SeatButton(buttons, Loc.T("gameHit"), null, W.Finish.Gold, Debounced(_g.PlayerHit)).FlexW();
+
+            // Basic strategy on request: the hint only ever names a move, it never makes one.
+            W.OutlineChip(col, Loc.T("hintButton"), _g.ShowHint, ChipBorder, Color.white.WithAlpha(0.06f), Theme.Ivory, 14, FontKind.SoraSemiBold);
         }
 
         // ---- waiting --------------------------------------------------------------------------------
@@ -221,6 +246,8 @@ namespace Blackjack.Game.UI
             else TurnTimerView.Build(col, _g, Loc.T("gameSeatPlaying", ("name", ActingName(s))),
                 r.Phase == RoundPhase.Npcs ? Loc.T("turnYouPlayLast") : "");
             TurnOrder(col, s);
+            if (r.Phase == RoundPhase.Npcs && r.NpcSeats.Count > 0)
+                W.OutlinePill(col, Loc.Or("skipToMyTurn", "SKIP TO MY TURN"), Debounced(_g.SkipToMyTurn), 14, 17);
             QuickChat(col);
             if (s.FriendsAreLive) Standings(col, s);
         }

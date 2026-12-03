@@ -78,6 +78,13 @@ namespace Blackjack.Game.Services
     public static class AnalyticsEvent
     {
         public const string EntrySelected = "onboarding_entry_selected";
+        public const string LevelUp = "level_up";
+        public const string MissionClaimed = "mission_claimed";
+        public const string SideBetWon = "side_bet_won";
+        public const string HintShown = "hint_shown";
+        public const string TournamentStarted = "tournament_started";
+        public const string TournamentFinished = "tournament_finished";
+        public const string CardBackChosen = "card_back_chosen";
         public const string OnboardingComplete = "onboarding_complete";
         public const string FirstHand = "first_hand_completed";
         public const string TenHands = "ten_hands_completed";
@@ -95,6 +102,8 @@ namespace Blackjack.Game.Services
         public const string ReviewPrompted = "review_prompted";
         public const string AdRewardEarned = "ad_reward_earned";
         public const string BreakAdShown = "break_ad_shown";
+        /// <summary>The player tapped "Skip to my turn" while the seats before them were playing.</summary>
+        public const string SeatsSkipped = "seats_skipped";
         /// <summary>One paid ad impression with its value. Not "ad_impression": Firebase logs that itself for linked AdMob apps.</summary>
         public const string AdPaid = "ad_paid";
         /// <summary>GA4's recommended name for a completed sign-in.</summary>

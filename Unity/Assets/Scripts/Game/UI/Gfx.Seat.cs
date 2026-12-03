@@ -56,7 +56,10 @@ namespace Blackjack.Game.UI
         });
 
         /// <summary>The back: a white border round a red field cross-hatched with fine white lines.</summary>
-        public static Sprite CardBack() => Bake("seatCardBack", CardW, CardH, (px, py) =>
+        public static Sprite CardBack() => CardBack(CardBackRed);
+
+        /// <summary>The same back in another field colour (the card backs the player picks); each colour is baked once.</summary>
+        public static Sprite CardBack(Color colour) => Bake("seatCardBack" + ColorUtility.ToHtmlStringRGB(colour), CardW, CardH, (px, py) =>
         {
             var cover = RoundRectCoverage(px, py, CardW, CardH, CardRadius);
             if (cover <= 0f) return Color.clear;
@@ -65,7 +68,7 @@ namespace Blackjack.Game.UI
             const float period = 17f, line = 4.3f;
             var a = Mathf.Repeat(px + py, period) < line ? 1f : 0f;
             var b = Mathf.Repeat(px - py, period) < line ? 1f : 0f;
-            var red = Mix(CardBackRed, Color.white, Mathf.Max(a, b) * 0.32f);
+            var red = Mix(colour, Color.white, Mathf.Max(a, b) * 0.32f);
             var c = Color.Lerp(CardTop, red, field);
             var edge = RoundRectCoverage(px - 2f, py - 2f, CardW - 4f, CardH - 4f, CardRadius - 2f);
             c = Color.Lerp(new Color(0.42f, 0.38f, 0.32f), c, Mathf.Lerp(0.28f, 1f, edge));

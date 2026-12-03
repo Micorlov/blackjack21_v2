@@ -56,6 +56,7 @@ namespace Blackjack.Game.UI
             _g.OverlayBack = () => _accept != null || _overlays.CloseTop(); // Back cannot skip the ACCEPT screen
             _g.Changed += OnState;
             _g.LowChipsOffer += OnLowChipsOffer;
+            _g.TournamentFinished += OnTournamentFinished;
             Loc.Changed += OnLanguageChanged;
             OnState(_g.State);
         }
@@ -77,12 +78,14 @@ namespace Blackjack.Game.UI
             AppScreen.Stats => new StatsScreen(_g, _overlays),
             AppScreen.Friends => new FriendsScreen(_g, _overlays),
             AppScreen.Settings => new SettingsScreen(_g, _overlays),
+            AppScreen.Rewards => new RewardsScreen(_g, _overlays),
             _ => throw new ArgumentOutOfRangeException(nameof(screen)),
         };
 
         private void OnState(AppState s)
         {
             _state = s;
+            CardViews.BackColour = Theme.Hex(CardBacks.ById(s.Meta.CardBack).Argb);
             if (_shown != s.Screen)
             {
                 if (_shown.HasValue && _screens.TryGetValue(_shown.Value, out var old)) old.Root.gameObject.SetActive(false);
@@ -117,6 +120,7 @@ namespace Blackjack.Game.UI
             line.rectTransform.PinTop(1);
             var row = Blackjack.Game.UI.Ui.HStack(bar, 0, null, TextAnchor.MiddleCenter, true);
             NavItem(row, AppScreen.Lobby, "home", Loc.Or("navHome", "Home"), current, _g.GoLobby);
+            NavItem(row, AppScreen.Rewards, "gift", Loc.T("navRewards"), current, _g.GoRewards);
             NavItem(row, AppScreen.Stats, "bar_chart", Loc.Or("navStats", "Stats"), current, _g.GoStats);
             NavItem(row, AppScreen.Friends, "people", Loc.Or("navFriends", "Friends"), current, _g.GoFriends);
             NavItem(row, AppScreen.Settings, "settings", Loc.Or("navSettings", "Settings"), current, _g.GoSettings);
@@ -171,9 +175,11 @@ namespace Blackjack.Game.UI
 
         private void OnLowChipsOffer() => RewardedOfferSheet.Show(_g, _overlays);
 
+        private void OnTournamentFinished(int place, int prize) => TournamentResultDialog.Show(_overlays, place, prize);
+
         private void OnDestroy()
         {
-            if (_g != null) _g.LowChipsOffer -= OnLowChipsOffer;
+            if (_g != null) { _g.LowChipsOffer -= OnLowChipsOffer; _g.TournamentFinished -= OnTournamentFinished; }
             Loc.Changed -= OnLanguageChanged;
             if (_g != null) { _g.Changed -= OnState; _g.OverlayBack = null; }
         }

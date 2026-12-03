@@ -34,7 +34,7 @@ namespace Blackjack.Game
             var unlockAt = last.Value.Add(DailyBonus.Cooldown);
             var dayAtUnlock = DailyBonus.NextStreakDay(State.DailyBonusStreakDay, last, unlockAt);
             _svc.Notifier.ScheduleDailyBonusReminder(unlockAt - now,
-                DailyBonus.RewardForDay(dayAtUnlock) + PlayStreakBonusAt(unlockAt));
+                WithVip(DailyBonus.RewardForDay(dayAtUnlock)) + PlayStreakBonusAt(unlockAt));
         }
 
         /// <summary>At most one pending "streak ends tonight" notification; shares the Daily reminder toggle.</summary>
@@ -96,9 +96,8 @@ namespace Blackjack.Game
             }
             UnityEngine.Debug.Log("[Notif] evening gift credited +" + EveningGift.Chips + " for " + EveningGift.KeyOf(now)
                 + " (balance " + State.Round.Chips + " -> " + (State.Round.Chips + EveningGift.Chips) + ")");
-            Set(s => s with
+            Set(s => Credit(s, EveningGift.Chips) with
             {
-                Round = s.Round with { Chips = s.Round.Chips + EveningGift.Chips },
                 EveningGiftKey = EveningGift.KeyOf(now),
             });
             ScheduleSave();
@@ -149,11 +148,10 @@ namespace Blackjack.Game
             if (!DailyBonus.IsReady(State.LastDailyBonusClaimAt, now)) return;
             var day = DailyBonus.NextStreakDay(State.DailyBonusStreakDay, State.LastDailyBonusClaimAt, now);
             var streakBonus = PlayStreakBonusAt(now);
-            var reward = DailyBonus.RewardForDay(day) + streakBonus;
+            var reward = WithVip(DailyBonus.RewardForDay(day)) + streakBonus;
 
-            Set(s => s with
+            Set(s => Credit(s, reward) with
             {
-                Round = s.Round with { Chips = s.Round.Chips + reward },
                 LastDailyBonusClaimAt = now,
                 DailyBonusStreakDay = day,
             });

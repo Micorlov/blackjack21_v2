@@ -7,9 +7,10 @@ using UnityEngine.EventSystems;
 namespace Blackjack.Game.UI
 {
     /// <summary>
-    /// The one-time ACCEPT screen (Terms of Service and Privacy Policy), shown worldwide before anything else. Nothing behind it
-    /// starts until it is accepted: <see cref="AppRoot.ShowAccept"/> holds back the ad and consent SDK (and so Google's consent form
-    /// in the EEA, UK and Switzerland) until ACCEPT is tapped. Accepted once is accepted for good (PlayerPrefs).
+    /// The one-time acceptance of the Terms of Service and Privacy Policy, worldwide. A fresh install accepts on the welcome screen
+    /// (<see cref="AcceptOnEntry"/>); a player who is already past that screen without having accepted gets the ACCEPT screen
+    /// (<see cref="AppRoot.ShowAccept"/>). Either way the ad and consent SDK (and so Google's consent form in the EEA, UK and
+    /// Switzerland) waits for the acceptance. Accepted once is accepted for good (PlayerPrefs).
     /// </summary>
     public static class AcceptScreen
     {
@@ -20,6 +21,25 @@ namespace Blackjack.Game.UI
         public const string PrivacyUrl = "https://blackjack21-v2.web.app/privacy-policy.html";
 
         public static bool Required => PlayerPrefs.GetInt(Pref, 0) == 0;
+
+        private static Action _onEntry;
+
+        /// <summary>
+        /// A fresh install skips this screen: the welcome screen's consent line sits under Play now and Continue with Google,
+        /// so tapping either is the acceptance (<see cref="AcceptNow"/>). <paramref name="accepted"/> runs on that tap.
+        /// </summary>
+        public static void AcceptOnEntry(Action accepted) => _onEntry = accepted;
+
+        /// <summary>Records the acceptance made on the welcome screen and starts what was waiting for it; once only.</summary>
+        public static void AcceptNow()
+        {
+            if (_onEntry == null) return;
+            PlayerPrefs.SetInt(Pref, 1);
+            PlayerPrefs.Save();
+            var accepted = _onEntry;
+            _onEntry = null;
+            accepted();
+        }
 
         public static void Build(RectTransform parent, GameController g, Action accepted)
         {

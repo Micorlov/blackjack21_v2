@@ -111,9 +111,8 @@ namespace Blackjack.Game
             if (unpaid.Count > 0)
             {
                 var chips = unpaid.Count * Referrals.JoinChips;
-                Set(s => s with
+                Set(s => Credit(s, chips) with
                 {
-                    Round = s.Round with { Chips = s.Round.Chips + chips },
                     RewardedReferralIds = s.RewardedReferralIds.Concat(unpaid.Select(f => f.Id)).ToList(),
                 });
                 ScheduleSave();
@@ -166,10 +165,10 @@ namespace Blackjack.Game
         private void ReportScore()
         {
             if (!State.SocialReady) return;
-            _svc.Social.ReportScore(State.GroupCode, PlayerName, State.Round.Chips, State.HeroHourlyPoints, State.HeroDailyPoints,
+            _svc.Social.ReportScore(State.GroupCode, PlayerName, Bankroll, State.HeroHourlyPoints, State.HeroDailyPoints,
                 State.HeroHourKey, State.HeroDayKey,
-                // Every room is reported as presence; firestore.rules accepts the classic keys and trio / headsup.
-                State.Screen == AppScreen.Table && Round.Stake != null ? Round.Stake.Key : "",
+                // Every room is reported as presence; firestore.rules accepts the classic keys and trio / headsup (a tournament is no room).
+                State.Screen == AppScreen.Table && Round.Stake != null && !InTournament ? Round.Stake.Key : "",
                 _svc.Platform.AppVersion, _svc.Platform.PlatformName, _svc.Platform.CountryCode,
                 _playTime.TakeSeconds());
         }
@@ -277,12 +276,11 @@ namespace Blackjack.Game
                         break;
                     case JoinResult.Joined:
                         // Referral credit for the inviter flows through OnGroupUpdate once the stream delivers this row.
-                        Set(s => s with
+                        Set(s => Credit(s, Referrals.WelcomeChips) with
                         {
                             FriendCodeInput = "",
                             PendingJoinCode = null,
                             JoinedViaLink = viaLink || s.JoinedViaLink,
-                            Round = s.Round with { Chips = s.Round.Chips + Referrals.WelcomeChips },
                         });
                         SubscribeGroup(code);
                         ReportScore();

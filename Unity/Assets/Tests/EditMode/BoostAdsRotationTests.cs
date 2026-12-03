@@ -112,9 +112,9 @@ namespace Blackjack.Core.Tests
         public void Interstitial_needsBothTheHandsAndTheGap()
         {
             var t0 = new DateTime(2026, 8, 10, 14, 0, 0);
-            Assert.IsFalse(AdPacing.IsDue(AdPacing.HandsBetween, t0, t0.AddSeconds(239), true));
-            Assert.IsFalse(AdPacing.IsDue(AdPacing.HandsBetween - 1, t0, t0.AddMinutes(10), true));
-            Assert.IsTrue(AdPacing.IsDue(AdPacing.HandsBetween, t0, t0.AddMinutes(4), true));
+            Assert.IsFalse(AdPacing.IsDue(AdPacing.HandsBetween, t0, t0.AddSeconds(239), true, AdPacing.FirstAfterHands));
+            Assert.IsFalse(AdPacing.IsDue(AdPacing.HandsBetween - 1, t0, t0.AddMinutes(10), true, AdPacing.FirstAfterHands));
+            Assert.IsTrue(AdPacing.IsDue(AdPacing.HandsBetween, t0, t0.AddMinutes(4), true, AdPacing.FirstAfterHands));
         }
 
         [Test]
@@ -122,7 +122,7 @@ namespace Blackjack.Core.Tests
         {
             _rig = new Rig();
             _rig.Ads.InterstitialReady = true;
-            _rig.C.Set(s => s with { TutorialDismissed = true });
+            _rig.C.Set(T.Veteran);
             _rig.C.EnterTable(T.Bronze);
             _rig.Advance(2);
             _rig.C.PlaceBet(25);
@@ -196,7 +196,7 @@ namespace Blackjack.Core.Tests
             _rig = new Rig();
             _rig.Ads.RewardedReady = true;
             _rig.Ads.InterstitialReady = true;
-            _rig.C.Set(s => s with { TutorialDismissed = true, Round = s.Round with { Stake = T.Bronze, Chips = 20 } });
+            _rig.C.Set(s => T.Veteran(s) with { Round = T.Veteran(s).Round with { Stake = T.Bronze, Chips = 20 } });
             var offers = 0;
             _rig.C.LowChipsOffer += () => offers++;
             for (var i = 1; i < AdPacing.HandsBetween; i++) _rig.C.NextHand();

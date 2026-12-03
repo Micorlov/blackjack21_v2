@@ -56,6 +56,8 @@ namespace Blackjack.Core
         public string EveningGiftKey { get; init; } = "";
         /// <summary>The notification-permission dialog is only ever offered once.</summary>
         public bool NotifPermissionAsked { get; init; }
+        /// <summary>Missions, XP, achievements, the season, card backs, side bets and a tournament in progress. Null in older saves.</summary>
+        public MetaProgress Meta { get; init; }
 
         /// <summary>The newest <see cref="HistoryLimit"/> results; older ones are dropped on save.</summary>
         public IReadOnlyList<RoundResult> TrimmedHistory =>
