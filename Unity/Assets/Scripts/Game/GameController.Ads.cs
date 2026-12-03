@@ -31,7 +31,7 @@ namespace Blackjack.Game
             var stake = State.Round.Stake;
             var minBet = stake?.Min ?? TableCatalog.ChipDenoms[0];
             var low = State.Round.Chips < minBet * AdReward.LowChipsBets;
-            if (!low) { _lowChipsOffered = false; return; }
+            if (!low || InTournament) { _lowChipsOffered = false; return; }
             if (_lowChipsOffered || adBreakScheduled || State.Round.Phase != RoundPhase.Betting) return;
             if (!RewardedOfferAvailable) return;
             _lowChipsOffered = true;
@@ -50,9 +50,8 @@ namespace Blackjack.Game
                 if (!earned) return;
                 var at = _now();
                 var paid = AdReward.PaidToday(State.AdRewardsToday, State.AdRewardsDayKey, at) + 1;
-                Set(s => s with
+                Set(s => Credit(s, AdReward.Chips) with
                 {
-                    Round = s.Round with { Chips = s.Round.Chips + AdReward.Chips },
                     LastAdRewardAt = at,
                     AdRewardsToday = paid,
                     AdRewardsDayKey = Points.DayKeyOf(at),

@@ -17,7 +17,7 @@ namespace Blackjack.Game.UI
             var now = DateTime.Now;
             var ready = DailyBonus.IsReady(s.LastDailyBonusClaimAt, now);
             var day = DailyBonus.NextStreakDay(s.DailyBonusStreakDay, s.LastDailyBonusClaimAt, now);
-            var reward = DailyBonus.RewardForDay(day);
+            var reward = g.WithVip(DailyBonus.RewardForDay(day));
 
             overlays.Dialog((card, close) =>
             {
@@ -40,7 +40,7 @@ namespace Blackjack.Game.UI
                 Ui.Spacer(col, 8);
                 var day7 = Ui.HStack(col, 4, null, TextAnchor.MiddleCenter, false);
                 Ui.Text(day7, Loc.Or("bonusDay7", "Day 7 pays"), 13, Theme.TextFaint, FontKind.Sora, TextAlignmentOptions.Center, false);
-                Ui.Text(day7, "+" + DailyBonus.Day7Chips, 13, Theme.Gold, FontKind.SoraBold, TextAlignmentOptions.Center, false);
+                Ui.Text(day7, "+" + g.WithVip(DailyBonus.Day7Chips), 13, Theme.Gold, FontKind.SoraBold, TextAlignmentOptions.Center, false);
                 Ui.Spacer(col, 18);
                 W.GoldButton(col, Loc.Or("bonusClaim", "Claim {chips} chips", ("chips", reward)), () => { g.ClaimDailyBonus(); close(); },
                     16, 0, 17, ready);
@@ -160,6 +160,29 @@ namespace Blackjack.Game.UI
                 Ui.Spacer(col, Theme.Sm);
                 W.OutlinePill(col, Loc.T("rewardNoThanks"), close);
             });
+        }
+    }
+
+    /// <summary>How a tournament ended: the place and prize, or that it was left early.</summary>
+    public static class TournamentResultDialog
+    {
+        public static void Show(Overlays overlays, int place, int prize)
+        {
+            overlays.Dialog((card, close) =>
+            {
+                var col = Ui.VStack(card, 0, null, TextAnchor.UpperCenter, true, "TournamentResult");
+                Ui.Text(col, Loc.T("tournamentTitle"), Type.H1, Theme.TextPrimary, TextAlignmentOptions.Center, false);
+                Ui.Spacer(col, Theme.Sm);
+                var line = place == 0 ? Loc.T("tournamentLeft") : Loc.T("tournamentPlace", ("place", place), ("of", TableCatalog.OpponentSeats + 1));
+                Ui.Text(col, line, Type.Body, Theme.TextMuted, TextAlignmentOptions.Center, true);
+                if (prize > 0)
+                {
+                    Ui.Spacer(col, Theme.Sm);
+                    Ui.Text(col, "+" + TableCatalog.FormatChips(prize), Type.Numeral(40), Theme.Gold, TextAlignmentOptions.Center, false);
+                }
+                Ui.Spacer(col, Theme.Lg);
+                W.GoldButton(col, Loc.T("tournamentOk"), close, 16, 0, 17);
+            }, Theme.Gold, 0.6f);
         }
     }
 

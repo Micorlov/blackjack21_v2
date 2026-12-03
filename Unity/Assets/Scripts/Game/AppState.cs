@@ -97,6 +97,7 @@ namespace Blackjack.Game
         public long FirstSeenAtMs { get; init; }
         public string EveningGiftKey { get; init; } = "";
         public bool NotifPermissionAsked { get; init; }
+        public MetaProgress Meta { get; init; } = new MetaProgress();
 
         public int Chips => Round.Chips;
     }

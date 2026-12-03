@@ -134,6 +134,9 @@ namespace Blackjack.Game.UI
             suit.rectTransform.Pin(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, h * 0.05f), new Vector2(w * 0.22f, w * 0.22f));
         }
 
+        /// <summary>The field colour of the player's chosen card back; set from the state by <see cref="AppRoot"/>.</summary>
+        public static Color BackColour = Theme.Hex(0xFFA8202A);
+
         public static RectTransform Back(Transform parent, float width, float height, bool shadow = true)
         {
             var root = Ui.Node("CardBack", parent);
@@ -142,7 +145,7 @@ namespace Blackjack.Game.UI
             var scale = width / 58f;
             if (shadow) AddShadow(anim, width, height, scale, 0.5f, CardShadowBlur, CardShadowDrop);
             var back = Ui.Box(anim, Color.white, 0, "Back");
-            back.sprite = Gfx.CardBack();
+            back.sprite = Gfx.CardBack(BackColour);
             back.type = Image.Type.Simple;
             back.rectTransform.Fill();
             return root;
