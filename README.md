@@ -611,6 +611,18 @@ lines show the SDK initialising and the anonymous sign-in.
 ## Changelog
 
 ### 2026-12-03
+- fix: **a dealer bust is called a bust** in the panel under the felt ("Dealer busts with 22."); it said "Dealer stands on 22."
+- fix: **the table-limits placard's two lines no longer overlap** on a small felt. `TextFloor` raised a one-line label's font
+  but not its fixed line box; it now grows the box with the font.
+- fix: **the felt keeps its size from the first hand on.** The player's own turn (the tallest controls) is measured off
+  screen as soon as a hand is dealt, and the room learned is kept across tables (`TableScreen.MeasureOwnTurn`), so the
+  felt no longer shrinks when your first turn arrives or on the first hand at each new table or tournament.
+- fix: **losing side bets are announced** ("Side bets: no win · -$50"); the stakes used to leave the balance unexplained,
+  since the result sheet counts only the main bet. Side-bet toasts show "$" like every other amount.
+- fix: **the result sheet no longer cuts the felt's balance line in half**; the line steps aside while the sheet (which
+  shows the balance) is up.
+- fix: **Settings' avatar colours fit narrow phones.** Six 48-unit swatches with fixed 12-unit gaps were wider than a
+  ~407-unit screen and pushed every Settings card past the right margin; the gaps are now flexible.
 - feat: **Skip to my turn.** A button during the opponents' turns plays the seats before you at once and gives you the
   turn; Firebase showed half of new players leaving between hand 1 and hand 10, with ~6-15 s of waiting per hand.
 - feat: **one tap from install to the table.** On a fresh install the separate ACCEPT screen is gone: Play now / Continue

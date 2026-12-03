@@ -259,6 +259,7 @@ namespace Blackjack.Game.UI
             var total = BlackjackRules.HandValue(r.DealerHand);
             var line = !r.HoleRevealed ? Loc.T("gameDealerPlaying")
                 : RoundEngine.DealerShouldHit(r.DealerHand) ? Loc.T("dealerMustDraw", ("total", total))
+                : total > 21 ? Loc.T("dealerBusts", ("total", total))
                 : Loc.T("dealerStandsOn", ("total", total));
             Ui.Text(info, line, Type.Body, Theme.Ivory, TextAlignmentOptions.Center);
             Ui.Text(info, Loc.T("dealerRule"), Type.Caption.WithFont(FontKind.Sora), Theme.TextBody, TextAlignmentOptions.Center);

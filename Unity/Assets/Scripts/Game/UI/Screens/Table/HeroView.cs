@@ -45,7 +45,7 @@ namespace Blackjack.Game.UI
             public RawImage Glow;
         }
 
-        private RectTransform _canvas, _badgeHost, _labelsHost, _betsHost, _rail;
+        private RectTransform _canvas, _badgeHost, _labelsHost, _betsHost, _rail, _railBalance;
         private Dyn _badge, _labels, _bets;
         private readonly List<HandSlot> _hands = new List<HandSlot>();
         private CountUpText _balance;
@@ -74,6 +74,7 @@ namespace Blackjack.Game.UI
             var line = Ui.HStack(_rail, Theme.Xs, null, TextAnchor.MiddleLeft, false, "Balance");
             line.FitContent(true, true);
             line.At(-Theme.Xl, Theme.Xs, new Vector2(0, 1));
+            _railBalance = line;
             Ui.Text(line, Loc.T("railBalance"), Type.Caption.WithFont(FontKind.Sora), Theme.TextBody, TextAlignmentOptions.Left, false);
             var figure = Ui.Text(line, "", Type.Numeral(14), Theme.Ivory, TextAlignmentOptions.Left, false);
             _balance = CountUpText.Make(figure, 0, "$");
@@ -83,6 +84,8 @@ namespace Blackjack.Game.UI
         {
             var r = s.Round;
             var split = r.Hands.Count > 1;
+            // The result sheet's top edge lands across this line and it shows the balance itself.
+            _railBalance.gameObject.SetActive(r.Phase != RoundPhase.Settlement);
             while (_hands.Count > r.Hands.Count) { Object.Destroy(_hands[_hands.Count - 1].Root.gameObject); _hands.RemoveAt(_hands.Count - 1); }
             while (_hands.Count < r.Hands.Count) _hands.Add(NewHand(_hands.Count));
 

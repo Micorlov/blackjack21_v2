@@ -148,11 +148,13 @@ namespace Blackjack.Game.UI
         private void AvatarColors(RectTransform host, AppState s)
         {
             var panel = W.Panel(host, Ui.Pad(16), 0);
-            var row = Ui.HStack(panel, 12, null, TextAnchor.MiddleLeft, false);
+            // Flexible gaps instead of a fixed 12: six 48-unit targets plus fixed gaps were wider than a 400-unit-wide phone.
+            var row = Ui.HStack(panel, 0, null, TextAnchor.MiddleLeft, false);
             var selected = Theme.AvatarColorOf(s.AvatarColor);
             foreach (var color in Theme.AvatarSwatches)
             {
                 var c = color;
+                if (row.childCount > 0) Ui.Spacer(row, 0, 1);
                 var isSelected = Mathf.Approximately(c.r, selected.r) && Mathf.Approximately(c.g, selected.g) && Mathf.Approximately(c.b, selected.b);
                 var ring = W.Dot(row, Theme.MinTarget, isSelected ? Theme.TextPrimary : Color.clear);
                 var swatch = W.Dot(ring.transform, Theme.MinTarget - (isSelected ? 6 : 0), c);

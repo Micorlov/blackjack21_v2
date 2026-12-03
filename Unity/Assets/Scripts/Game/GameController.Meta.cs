@@ -177,9 +177,11 @@ namespace Blackjack.Game
             if (pays > 0)
             {
                 _sideBetWonThisHand = true;
-                ShowToast(Loc.T("toastSideBet", ("hand", Loc.T("side_" + best)), ("chips", TableCatalog.FormatChips(SideBetStake * pays))));
+                ShowToast(Loc.T("toastSideBet", ("hand", Loc.T("side_" + best)), ("chips", "$" + TableCatalog.FormatChips(SideBetStake * pays))));
                 _svc.Analytics.LogEvent(AnalyticsEvent.SideBetWon, new Dictionary<string, object> { ["hand"] = best.ToString(), ["pays"] = pays });
             }
+            // A loss is said too: the result sheet counts only the main bet, so the stakes would otherwise vanish unexplained.
+            else ShowToast(Loc.T("toastSideBetLost", ("chips", "$" + TableCatalog.FormatChips(-net))));
             return dealt with { Chips = dealt.Chips + net };
         }
 

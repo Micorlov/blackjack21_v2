@@ -31,6 +31,10 @@ namespace Blackjack.Game.UI
         /// <summary>Frames a phase and its controls' height must hold before that height is trusted.</summary>
         private const int SteadyFrames = 3;
         private string _peakKey;
+
+        // The hand's room outlives the screen (the betting controls differ by table, the hand's do not), so a table entered
+        // later starts from the room a hand has already needed instead of shrinking the felt when the player's turn arrives.
+        private static readonly Dictionary<string, float> HandPeaks = new Dictionary<string, float>();
         /// <summary>How fast the controls' room eases to a new height (per second): a gentle zoom, not a snap.</summary>
         private const float PanelEase = 10f;
         private AppState _state;
@@ -105,7 +109,7 @@ namespace Blackjack.Game.UI
             }
             // The controls are capped at a share of the screen and scroll from the bottom if they ever outgrow it. Their
             // room is held per stretch of play: one height while betting and one for the whole hand (the tallest each has
-            // needed at this table and coach), so the felt never rescales mid-hand. Between the two it eases rather than
+            // needed: the hand's with this coach state at any table), so the felt never rescales mid-hand. Between the two it eases rather than
             // snaps, a slow zoom in as the cards come out and back out for the next bet.
             var total = _content.rect.height;
             var phase = _state.Round.Phase;
@@ -113,16 +117,29 @@ namespace Blackjack.Game.UI
             var betting = phase == RoundPhase.Betting;
             var preferred = LayoutUtility.GetPreferredHeight(_panelScrollRect.content);
             var coached = !_state.TutorialDismissed && _state.TutorialRoundsSeen < Tutorial.Rounds;
-            var key = $"{_state.Round.Stake?.Key}|{coached}|{total:0}";
-            if (key != _peakKey) { _peakKey = key; _betPeak = _handPeak = 0f; _shownHeight = _lastPreferred = -1f; _steadyFrames = 0; }
+            var handKey = $"{coached}|{total:0}";
+            var key = $"{_state.Round.Stake?.Key}|{handKey}";
+            if (key != _peakKey)
+            {
+                _peakKey = key;
+                _betPeak = 0f;
+                _handPeak = HandPeaks.TryGetValue(handKey, out var known) ? known : 0f;
+                _shownHeight = _lastPreferred = -1f;
+                _steadyFrames = 0;
+            }
             // Right after a phase change the layout still reports the old controls, and replaced controls are destroyed only
             // at the end of the frame, so a height only counts once the phase and the height have held for a few frames.
             _steadyFrames = phase == _lastPhase && Mathf.Approximately(preferred, _lastPreferred) ? _steadyFrames + 1 : 0;
             _lastPhase = phase;
             _lastPreferred = preferred;
             var steady = _steadyFrames >= SteadyFrames;
+            // The player's own turn comes after the seats' and is the tallest, so the first hand measures it up front
+            // instead of the felt shrinking when that turn arrives.
+            if (!betting && !settled && _handPeak <= 0f && _state.Round.Hands.Count > 0 && _state.Round.DealerHand.Count > 0)
+                _handPeak = MeasureOwnTurn(_state);
             if (steady && betting) _betPeak = Mathf.Max(_betPeak, preferred);
             else if (steady && !settled) _handPeak = Mathf.Max(_handPeak, preferred);
+            HandPeaks[handKey] = _handPeak;
             var cap = total * PanelShare;
             var held = betting ? _betPeak : _handPeak;
             var target = Mathf.Min(held > 0f ? held : preferred, cap);
@@ -152,6 +169,23 @@ namespace Blackjack.Game.UI
             _panelScroll.pivot = new Vector2(0.5f, 0);
             _panelScroll.anchoredPosition = Vector2.zero;
             _panelScroll.sizeDelta = new Vector2(0, height);
+        }
+
+        /// <summary>How tall the controls are on the player's own turn, built once out of sight and thrown away.</summary>
+        private float MeasureOwnTurn(AppState s)
+        {
+            var own = s with { Round = s.Round with { Phase = RoundPhase.Playing } };
+            var probe = Ui.VStack(_panelScrollRect.content.parent, 0, Ui.Pad(14, 8, 14, 12), TextAnchor.UpperCenter, true, "TurnProbe");
+            probe.gameObject.AddComponent<CanvasGroup>().alpha = 0f;
+            probe.anchorMin = probe.anchorMax = new Vector2(0, 1);
+            probe.pivot = new Vector2(0, 1);
+            probe.sizeDelta = new Vector2(_panelScrollRect.content.rect.width, 0);
+            CoachCard.Build(Ui.VStack(probe, 0, null, TextAnchor.UpperLeft, true, "Coach"), own, G, Overlays);
+            new TablePanels(G, Overlays, Ui.VStack(probe, 0, null, TextAnchor.UpperLeft, true, "Phase")).Refresh(own);
+            LayoutRebuilder.ForceRebuildLayoutImmediate(probe);
+            var height = LayoutUtility.GetPreferredHeight(probe);
+            Object.Destroy(probe.gameObject);
+            return height;
         }
 
         // ---- header ---------------------------------------------------------------------------------
