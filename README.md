@@ -615,6 +615,10 @@ lines show the SDK initialising and the anonymous sign-in.
 ## Changelog
 
 ### 2026-12-03
+- fix: **no empty strip between the tab bar and the banner after a cold start.** The banner's room was sized on the first
+  frame, while the canvas scale was still 1, and refitted only when the banner's height changed, so on a phone whose ad
+  filled at the reserved height the room stayed ~2.8x the banner (`AppRoot.Update` now refits when the scale changes too).
+  The Friends tab's "Group code" box, seen drawn apart on its first open after such a launch, no longer is.
 - fix: **a long dealer hand no longer covers the table-limits placard**; the dealer's cards keep clear of it, as they do of
   the dealer's total box, and tighten their overlap when room runs out.
 - fix: **a dealer bust is called a bust** in the panel under the felt ("Dealer busts with 22."); it said "Dealer stands on 22."

@@ -18,7 +18,7 @@ namespace Blackjack.Game.UI
         private ToastLayer _toasts;
         private RectTransform _screenHost, _navHost;
         private LayoutElement _bannerSpace;
-        private float _bannerPx;
+        private float _bannerPx, _bannerScale;
         private Dyn _nav;
         private readonly Dictionary<AppScreen, ScreenView> _screens = new Dictionary<AppScreen, ScreenView>();
         private AppScreen? _shown;
@@ -158,7 +158,9 @@ namespace Blackjack.Game.UI
             if (_shown.HasValue && _screens.TryGetValue(_shown.Value, out var view)) view.Tick();
             _toasts?.Tick();
             var bannerPx = _g.Services.Ads.BannerHeightPixels;
-            if (bannerPx != _bannerPx) FitBanner(bannerPx);
+            // The canvas scale is still 1 on the first frame, so the room is refitted when the scale settles too, not only
+            // when the banner's height changes; otherwise a cold start leaves the banner ~2.8x its height in room.
+            if (bannerPx != _bannerPx || !Mathf.Approximately(_ui.Canvas.scaleFactor, _bannerScale)) FitBanner(bannerPx);
             // Android's back button arrives as Escape. At the lobby there is nothing left to close: leave the app.
             if (Input.GetKeyDown(KeyCode.Escape) && !_g.HandleBack()) Application.Quit();
         }
@@ -167,6 +169,7 @@ namespace Blackjack.Game.UI
         {
             _bannerPx = px;
             var scale = _ui.Canvas.scaleFactor;
+            _bannerScale = scale;
             _bannerSpace.preferredHeight = px / scale;
             // Sheets, dialogs and toasts are laid out from the very bottom of the screen, so they also clear the gesture bar
             // in case the banner sits above it.
