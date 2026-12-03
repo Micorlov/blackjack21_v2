@@ -615,6 +615,7 @@ lines show the SDK initialising and the anonymous sign-in.
 ## Changelog
 
 ### 2026-12-03
+- docs: **1.8.14 (26) sent to Play production** (full rollout, en-US release notes; managed publishing off, so it goes live on approval).
 - chore: **bumped to 1.8.14 (26)** for Play: Rewards, tournaments, side bets, Hint, skip-to-turn, deal again, court art.
 - fix: **no empty strip between the tab bar and the banner after a cold start.** The banner's room was sized on the first
   frame, while the canvas scale was still 1, and refitted only when the banner's height changed, so on a phone whose ad
