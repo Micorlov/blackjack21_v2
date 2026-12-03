@@ -87,6 +87,7 @@
 "gamePracticeBots": "Partie avec des bots d’entraînement",
 "gameInvite": "Inviter des amis",
 "gameNextHand": "MAIN SUIVANTE",
+"changeBet": "Changer la mise",
 "gameInsure": "ASSURER",
 "gameNoThanks": "NON MERCI",
 "gameInsuranceOffer": "Le croupier montre un as. Assurance pour {amount} ? Gain de 2:1.",

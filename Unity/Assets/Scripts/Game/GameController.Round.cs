@@ -564,6 +564,17 @@ namespace Blackjack.Game
             MaybeShowBreakAd();
         }
 
+        /// <summary>
+        /// The result sheet's "Deal $X again": Next Hand, then the same stake dealt, in one tap. The break ad and the low-chips
+        /// offer come on this tap exactly as on Next Hand; when either opens, nothing is dealt and the player is left at betting.
+        /// </summary>
+        public void NextHandAndRebet()
+        {
+            NextHand();
+            if (_fullscreenAd || _lowChipsOffered) return;
+            RebetAndDeal();
+        }
+
         public static readonly string[] ChatPool = { "Nice hand!", "GG", "So close!", "Let's go!", "Tough beat", "Wow, 21!" };
 
         public void SkipTutorial()

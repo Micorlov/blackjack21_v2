@@ -52,6 +52,10 @@ A Unity (Android) blackjack game with a multi-seat table and a friends race. Fou
   surrender or natural on your side goes straight to the dealer; the seats have already played and their
   forfeited bets reach the sweep pot. A dealer natural still ends the hand before anyone acts. The seats
   keep the casino layout (first base on the right of the felt)
+- **Deal again from the result** — past the three coached hands, the result sheet's button is **DEAL $X AGAIN**: one tap
+  starts the next hand at the same stake (Next Hand, then rebet and deal). A **Change bet** link under it goes to betting
+  as before. The between-hands ad and the low-chips offer still come on that tap exactly as on Next Hand; when either
+  opens, nothing is dealt. When the stake no longer fits (stack or table limits) the sheet shows READY FOR NEXT HAND
 - **Skip to my turn** — while the seats before you are playing, a **SKIP TO MY TURN** button under the turn order plays
   them out at once (same shoe, same hit-below-17 rule as the paced turns, so only the waiting changes) and hands you the
   turn. The paced turns stay the default; each tap is logged as `seats_skipped`
@@ -628,6 +632,8 @@ lines show the SDK initialising and the anonymous sign-in.
 - feat: **one tap from install to the table.** On a fresh install the separate ACCEPT screen is gone: Play now / Continue
   with Google on the welcome screen is the acceptance (the consent line and links were already there). Only 53% of
   first opens reached that choice in Nov 2026. Updaters who never accepted still get the ACCEPT screen.
+- feat: **one tap between hands.** After the coached hands the result sheet deals the same stake again directly
+  (was READY FOR NEXT HAND, then DEAL AGAIN); "Change bet" keeps the old route. Break ads are unchanged.
 - fix: the Settings "More games" row had no Hebrew text (`moreGamesLabel`, `moreGamesSublabel`); it is translated now.
 - fix: **sizes meet Android's guidelines on narrow phones too.** The canvas scaled by screen pixels from a 412×892
   reference, so on a 360 dp phone one unit was only 0.89 dp: 48-unit targets were 42.5 dp and 12-unit text 10.6 sp.
