@@ -13,7 +13,7 @@ namespace Blackjack.Game.UI
         private TextMeshProUGUI _name;
         private CountUpText _balance;
         private RectTransform _avatarHost;
-        private Dyn _avatar, _bonus, _reward, _tables;
+        private Dyn _avatar, _bonus, _reward, _tables, _progress;
         private AppState _state;
         private float _nextMinuteCheck;
         private string _bonusLabel = "";
@@ -39,7 +39,9 @@ namespace Blackjack.Game.UI
             var bal = Ui.Text(header, "0", 18, Theme.TextPrimary, FontKind.MonoBold, TextAlignmentOptions.Right, false);
             _balance = CountUpText.Make(bal, 0);
 
-            Ui.Spacer(content, 24);
+            Ui.Spacer(content, 16);
+            _progress = new Dyn(Ui.VStack(content, 0, null, TextAnchor.UpperLeft, true, "Progress"));
+            Ui.Spacer(content, 16);
             _bonus = new Dyn(Ui.VStack(content, 0, null, TextAnchor.UpperLeft, true, "Bonus"));
             _reward = new Dyn(Ui.VStack(content, 0, null, TextAnchor.UpperLeft, true, "Reward"));
             Ui.Spacer(content, 24);
@@ -70,9 +72,15 @@ namespace Blackjack.Game.UI
                 if (showReward) BuildReward(host, rewardReady, rewardLeft, rewardWait);
             });
 
+            var meta = G.CurrentMeta();
+            var today = Missions.ForDay(meta.MissionDay);
+            var missionsReady = Enumerable.Range(0, today.Count).Count(i => !meta.MissionClaimed[i] && meta.MissionProgress[i] >= today[i].Target);
+            _progress.Update($"{meta.Xp}|{missionsReady}|{Loc.Code}", host => BuildProgress(host, meta, missionsReady));
+
             var here = s.FriendsAreLive ? s.Friends : new Friend[0];
-            var recommended = TableRecommendation.For(s.Round.Chips).Key;
-            var sig = $"{recommended}|{Loc.Code}|" + string.Join(",", TableCatalog.Tables.Select(t => Roster.AtTable(here, t.Key).Count));
+            var level = meta.Level;
+            var recommended = TableRecommendation.For(s.Round.Chips, level).Key;
+            var sig = $"{recommended}|{level}|{Loc.Code}|" + string.Join(",", TableCatalog.Tables.Select(t => Roster.AtTable(here, t.Key).Count));
             _tables.Update(sig, host =>
             {
                 foreach (var table in TableCatalog.Tables)
@@ -101,11 +109,29 @@ namespace Blackjack.Game.UI
             if (ready) W.GoldButton(row, "+" + TableCatalog.FormatChips(AdReward.Chips), G.WatchAdForChips, 12, 18, 15);
         }
 
+        /// <summary>Level, XP to the next one, and how many missions wait to be claimed; the whole card opens Rewards.</summary>
+        private void BuildProgress(RectTransform host, MetaProgress m, int missionsReady)
+        {
+            var level = m.Level;
+            var card = W.Panel(host, Ui.Pad(16, 12), Theme.Xs);
+            var shell = (RectTransform)card.parent;
+            var row = Ui.HStack(card, Theme.Md, null, TextAnchor.MiddleLeft, false);
+            Ui.Text(row, Loc.T("levelN", ("level", level)), Type.Title, Theme.TextPrimary, TextAlignmentOptions.Left, false);
+            var note = Ui.Text(row, missionsReady > 0 ? Loc.T("missionsReady", ("n", missionsReady)) : Loc.T("vip_" + Levels.TierOf(level)),
+                Type.BodySm, missionsReady > 0 ? Theme.Gold : Theme.TextMuted, TextAlignmentOptions.Right, false);
+            note.rectTransform.FlexW();
+            W.Icon(row, "chevron_right", 24, Theme.TextFaint);
+            var from = Levels.XpToReach(level);
+            RewardsScreen.Bar(card, (m.Xp - from) / (float)(Levels.XpToReach(level + 1) - from));
+            shell.MakePressable(G.GoRewards);
+            shell.GetComponent<Image>().raycastTarget = true;
+        }
+
         private void BuildBonus(RectTransform host, AppState s, bool ready)
         {
             var now = DateTime.Now;
             var claimDay = DailyBonus.NextStreakDay(s.DailyBonusStreakDay, s.LastDailyBonusClaimAt, now);
-            var reward = DailyBonus.RewardForDay(claimDay);
+            var reward = G.WithVip(DailyBonus.RewardForDay(claimDay));
             string sub;
             if (ready)
                 sub = s.DailyBonusStreakDay > 0
@@ -132,6 +158,8 @@ namespace Blackjack.Game.UI
         private void BuildTable(RectTransform host, TableStake table, System.Collections.Generic.IReadOnlyList<Friend> here, bool recommended)
         {
             var label = Roster.PresenceLabel(here);
+            var locked = !Levels.IsUnlocked(table.Key, G.Level);
+            if (locked) label = Loc.T("tableOpensAt", ("level", Levels.UnlockLevel(table.Key)));
             var card = Ui.Card(host, Theme.Panel, Theme.RadiusLg, recommended ? Theme.BorderStrong : Theme.Border, 1, Ui.Pad(14), 0, true, "Table_" + table.Key);
             var shell = (RectTransform)card.parent;
             var row = Ui.HStack(card, 14, null, TextAnchor.MiddleLeft, false);
@@ -158,8 +186,9 @@ namespace Blackjack.Game.UI
                 foreach (var f in here.Take(3)) W.Avatar(faces, f.Initial, Theme.Gold, 28);
             }
             var tap = (Action)(() => G.EnterTable(table));
-            if (recommended) W.GoldButton(row, Loc.Or("play", "Play"), tap, 10, 20, 14);
-            else W.Icon(row, "chevron_right", 24, Theme.TextFaint);
+            // A locked room has no Play button; tapping it says which level opens it.
+            if (recommended && !locked) W.GoldButton(row, Loc.Or("play", "Play"), tap, 10, 20, 14);
+            else if (!locked) W.Icon(row, "chevron_right", 24, Theme.TextFaint);
             shell.MakePressable(tap);
             shell.GetComponent<Image>().raycastTarget = true;
         }

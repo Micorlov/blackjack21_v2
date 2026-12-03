@@ -34,6 +34,11 @@ namespace Blackjack.Game
 
         public void EnterTable(TableStake stake)
         {
+            if (!Levels.IsUnlocked(stake.Key, Level))
+            {
+                ShowToast(Loc.T("toastTableLocked", ("level", Levels.UnlockLevel(stake.Key))));
+                return;
+            }
             // A dealer beat left over from leaving mid-turn must never draw into the new round.
             Cancel(ref _dealerTimer);
             Cancel(ref _dealerTotalTimer);
@@ -50,6 +55,8 @@ namespace Blackjack.Game
         public void ExitTable()
         {
             Cancel(ref _npcTimer);
+            // Leaving a tournament ends it: paid if its last hand has settled, forfeited otherwise.
+            if (EndTournamentIfDue(leaving: true)) { Cancel(ref _dealerTimer); Cancel(ref _dealerTotalTimer); return; }
             var phase = Round.Phase;
             Set(s => s with { Screen = AppScreen.Lobby, Round = RoundEngine.SetActingSeat(s.Round, null) });
             // The hero's bet is already decided: play the seats after them and the dealer out now, so it settles.
@@ -117,7 +124,8 @@ namespace Blackjack.Game
         {
             if (!RoundEngine.CanDeal(Round)) return;
             var prev = Round;
-            var next = RoundEngine.Deal(prev, _shoe, SeatNames());
+            var sideBets = SideBetsActive;
+            var next = ApplySideBets(RoundEngine.Deal(prev, _shoe, SeatNames()), sideBets);
             PlaySfx(GameSfx.Deal);
             HapticMedium();
             Transition(prev, next, holeJustRevealed: true);
@@ -432,8 +440,10 @@ namespace Blackjack.Game
             var now = _now();
             var hourKey = Points.HourKeyOf(now);
             var dayKey = Points.DayKeyOf(now);
-            var heroHourly = Points.Rolled(State.HeroHourlyPoints, State.HeroHourKey, hourKey) + next.RoundNet;
-            var heroDaily = Points.Rolled(State.HeroDailyPoints, State.HeroDayKey, dayKey) + next.RoundNet;
+            // Tournament chips are not the player's own, so they never reach the friends' race.
+            var raceNet = InTournament ? 0 : next.RoundNet;
+            var heroHourly = Points.Rolled(State.HeroHourlyPoints, State.HeroHourKey, hourKey) + raceNet;
+            var heroDaily = Points.Rolled(State.HeroDailyPoints, State.HeroDayKey, dayKey) + raceNet;
             var advanced = PlayStreak.Advance(State.PlayDayStreak, State.LastPlayDayKey, now);
             var streakExtended = advanced.Streak != State.PlayDayStreak;
 
@@ -450,6 +460,7 @@ namespace Blackjack.Game
                 ShowToast(Loc.Or("toastPlayStreak", "Day {days} play streak", ("days", advanced.Streak)));
             if (streakExtended) SyncStreakReminder();
 
+            OnMetaSettled(prev, next);
             ReportScore();
             ScheduleSave();
             LogSettlementAnalytics(prev, next, heroTakesPot);
@@ -528,6 +539,7 @@ namespace Blackjack.Game
 
         public void NextHand()
         {
+            if (EndTournamentIfDue(leaving: false)) return;
             // The tutorial advances here rather than at settlement, so the last card of a hand is still the recap.
             var tutorialSeen = Math.Min(State.TutorialRoundsSeen + 1, Tutorial.Rounds);
             var tutorialAdvanced = tutorialSeen != State.TutorialRoundsSeen;

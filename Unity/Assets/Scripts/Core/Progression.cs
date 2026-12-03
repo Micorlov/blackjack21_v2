@@ -224,12 +224,12 @@ namespace Blackjack.Core
     {
         public const int HandsOfHeadroom = 4;
 
-        /// <summary>The highest table whose minimum the stack covers at least four times over.</summary>
-        public static TableStake For(int chips)
+        /// <summary>The highest open table whose minimum the stack covers at least four times over.</summary>
+        public static TableStake For(int chips, int level = int.MaxValue)
         {
             var best = TableCatalog.Tables[0];
             foreach (var t in TableCatalog.Tables)
-                if (TableCatalog.IsClassic(t) && chips >= t.Min * HandsOfHeadroom) best = t;
+                if (TableCatalog.IsClassic(t) && chips >= t.Min * HandsOfHeadroom && Levels.IsUnlocked(t.Key, level)) best = t;
             return best;
         }
     }

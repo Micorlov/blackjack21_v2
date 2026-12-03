@@ -64,6 +64,7 @@ namespace Blackjack.Game.Services
                 ["eveningGiftKey"] = g.EveningGiftKey,
                 ["notifPermissionAsked"] = g.NotifPermissionAsked,
             };
+            if (g.Meta != null) o["meta"] = MetaToJson(g.Meta);
             return o.ToString(Newtonsoft.Json.Formatting.None);
         }
 
@@ -124,8 +125,86 @@ namespace Blackjack.Game.Services
                 FirstSeenAtMs = Long(o["firstSeenAtMs"], 0),
                 EveningGiftKey = Str(o["eveningGiftKey"], ""),
                 NotifPermissionAsked = Bool(o["notifPermissionAsked"], false),
+                Meta = o["meta"] is JObject meta ? MetaFromJson(meta) : null,
             };
         }
+
+        private static JObject MetaToJson(MetaProgress m)
+        {
+            var o = new JObject
+            {
+                ["xp"] = m.Xp,
+                ["levelPaid"] = m.LevelPaid,
+                ["missionDay"] = m.MissionDay,
+                ["missionProgress"] = new JArray(m.MissionProgress.Cast<object>()),
+                ["missionClaimed"] = new JArray(m.MissionClaimed.Cast<object>()),
+                ["missionsDone"] = m.MissionsDone,
+                ["pots"] = m.Pots,
+                ["sideBetWins"] = m.SideBetWins,
+                ["tournamentsPlayed"] = m.TournamentsPlayed,
+                ["tournamentsWon"] = m.TournamentsWon,
+                ["achievements"] = new JArray(m.Achievements.Cast<object>()),
+                ["seasonIndex"] = m.SeasonIndex,
+                ["seasonPoints"] = m.SeasonPoints,
+                ["seasonTierPaid"] = m.SeasonTierPaid,
+                ["cardBack"] = m.CardBack,
+                ["ownedBacks"] = new JArray(m.OwnedBacks.Cast<object>()),
+                ["sideBetsOn"] = m.SideBetsOn,
+                ["tournamentDay"] = m.TournamentDay,
+                ["tournamentsToday"] = m.TournamentsToday,
+                ["weekKey"] = m.WeekKey,
+                ["weekHands"] = m.WeekHands,
+                ["weekPaid"] = m.WeekPaid,
+            };
+            if (m.Tournament != null)
+                o["tournament"] = new JObject
+                {
+                    ["handsLeft"] = m.Tournament.HandsLeft,
+                    ["bankrollAside"] = m.Tournament.BankrollAside,
+                    ["botStacks"] = new JArray(m.Tournament.BotStacks.Cast<object>()),
+                };
+            return o;
+        }
+
+        private static MetaProgress MetaFromJson(JObject o)
+        {
+            var d = new MetaProgress();
+            var progress = Ints(o["missionProgress"]);
+            var claimed = o["missionClaimed"] is JArray c ? c.Select(e => e.Type == JTokenType.Boolean && (bool)e).ToList() : new List<bool>();
+            TournamentRun run = null;
+            if (o["tournament"] is JObject t)
+                run = new TournamentRun(Int(t["handsLeft"], 0), Int(t["bankrollAside"], 0), Ints(t["botStacks"]));
+            return new MetaProgress
+            {
+                Xp = Int(o["xp"], 0),
+                LevelPaid = Int(o["levelPaid"], 1),
+                // A list of the wrong length (a hand-edited or future blob) restarts the day rather than misaligning missions.
+                MissionDay = progress.Count == Missions.PerDay && claimed.Count == Missions.PerDay ? Str(o["missionDay"], "") : "",
+                MissionProgress = progress.Count == Missions.PerDay ? progress : d.MissionProgress,
+                MissionClaimed = claimed.Count == Missions.PerDay ? claimed : d.MissionClaimed,
+                MissionsDone = Int(o["missionsDone"], 0),
+                Pots = Int(o["pots"], 0),
+                SideBetWins = Int(o["sideBetWins"], 0),
+                TournamentsPlayed = Int(o["tournamentsPlayed"], 0),
+                TournamentsWon = Int(o["tournamentsWon"], 0),
+                Achievements = Strings(o["achievements"]),
+                SeasonIndex = Int(o["seasonIndex"], -1),
+                SeasonPoints = Int(o["seasonPoints"], 0),
+                SeasonTierPaid = Int(o["seasonTierPaid"], 0),
+                CardBack = Str(o["cardBack"], d.CardBack),
+                OwnedBacks = Strings(o["ownedBacks"]),
+                SideBetsOn = Bool(o["sideBetsOn"], false),
+                TournamentDay = Str(o["tournamentDay"], ""),
+                TournamentsToday = Int(o["tournamentsToday"], 0),
+                Tournament = run,
+                WeekKey = Str(o["weekKey"], ""),
+                WeekHands = Int(o["weekHands"], 0),
+                WeekPaid = Bool(o["weekPaid"], false),
+            };
+        }
+
+        private static IReadOnlyList<int> Ints(JToken t) =>
+            t is JArray a ? a.Where(e => e.Type == JTokenType.Integer).Select(e => (int)(long)e).ToList() : new List<int>();
 
         private static int Int(JToken t, int fallback) =>
             t != null && (t.Type == JTokenType.Integer) ? (int)(long)t : fallback;

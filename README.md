@@ -247,6 +247,39 @@ A Unity (Android) blackjack game with a multi-seat table and a friends race. Fou
 - **Admin panel: time played per player** — `admin.html` shows each player's total time in the
   game (Overview leaderboard, and a sortable column on the Players tab), from foreground time the
   app reports to `leaderboard/{uid}.playSeconds`
+- **Rewards tab** (`RewardsScreen`, a fifth bottom tab, and a level strip at the top of the lobby that opens it). The rules
+  are plain C# in `Core/Meta.cs` and `Core/Strategy.cs`; `GameController.Meta.cs` pays the chips and shows the toasts.
+  Everything is saved in the `meta` block of the save blob; a save from before it starts with XP for the hands already
+  played (15 per hand), without paying those levels in one go.
+  - **Daily missions** — three a day, one easy, one medium and one harder, drawn from the local date so they stay the same
+    across launches: play, win, double, make 21, take the sweep pot, split, win chips, play tournament hands, get a blackjack,
+    a 3-win streak, hands at Silver or VIP, win a side bet. A finished mission waits for a tap to claim its chips (200–700)
+    plus 40 XP; a new day starts them over.
+  - **Weekly goal** — 150 hands Monday to Sunday pays 2,000 chips once, automatically.
+  - **XP and levels** — 10 XP a hand, +10 for a win, +15 for a blackjack, +10 for the sweep pot. Level *L* needs 50·L·(L−1)
+    XP in total and pays 100·L chips. **Silver opens at level 3 and VIP at level 6** (the other rooms are open from the
+    start); a locked room shows "Opens at level N" and the lobby never recommends it. The card says what the next unlock is.
+  - **VIP club** — from the level: Bronze (1–4), Silver (5–9), Gold (10–19, daily bonus +25%), Platinum (20–29, +50%),
+    Diamond (30+, +100%); Silver adds 10%. The daily bonus, its lobby card and its reminder all quote the boosted amount.
+  - **Achievements** — 20, from hands played, wins, blackjacks, sweep pots, win streaks, level, missions, tournaments won
+    and side bets won; each pays 100–3,000 chips once, with a toast, and the tab lists them with progress.
+  - **Season track** — four-week seasons (counted from 5 Jan 2026): every XP point also moves a 15-tier track that pays
+    150–850 chips a tier; the last tier also gives the gold card back. The track restarts with each season.
+  - **Store** — chips are never sold for money. The store's chip row is the rewarded video (+500 chips, the same 30-minute
+    cooldown and 5-a-day cap as the lobby card). **Card backs** (blue and green 2,000 chips, black and purple 5,000; emerald
+    at level 10; gold from the season) recolour every card back dealt.
+  - **Tournaments** — up to 3 a day: 10 hands against the four practice seats at a $25–$500 table, everyone on a fresh
+    1,000-chip stack while the player's own bankroll waits aside (chips earned meanwhile go to it). Each seat's stack moves
+    by its own hands against the dealer; a stack under the minimum ends the run early. 1st/2nd/3rd pay 2,000/750/250.
+    Leaving the table, or the app closing mid-run, forfeits the prize and returns the bankroll. Tournament chips never reach
+    the friends' race, and the room is reported to Firestore as no room.
+- **Side bets** (betting panel switch, off by default) — Perfect Pairs (mixed 6:1, coloured 12:1, perfect 25:1) and 21+3
+  (flush 5, straight 10, three of a kind 30, straight flush 40, suited three of a kind 100), each staked at the table
+  minimum and settled the moment the cards are dealt, with a toast for a win. They sit out a hand the stack cannot cover.
+- **Hint button** — on the player's turn, "Hint" names the basic-strategy move for this table's rules (multi-deck, dealer
+  stands on all 17s, double after split, late surrender) in a toast. It never plays the move.
+- **Toasts queue** — several rewards from one hand each get their own toast in turn (up to four waiting) instead of
+  replacing each other.
 
 ## Getting Started
 
@@ -304,7 +337,8 @@ its `assets/` and `android/` output paths; point them at `Unity/Assets/Resources
 
 - `Unity/Assets/Scripts/Core/` — the rules engine as plain C# (`Blackjack.Core` assembly, no Unity
   references). Every step is a pure function from one immutable `RoundState` to the next; timing is left
-  to the caller (`GameController`).
+  to the caller (`GameController`). `Meta.cs` holds missions, levels, achievements, the season, card backs and
+  tournaments; `Strategy.cs` the basic-strategy hint and the side bets.
 - `Unity/Assets/Tests/EditMode/` — 232 NUnit tests (rules, betting, settlement, progression, controller,
   RTL, contrast, turn order, turn timer). `Unity/Assets/Tests/PlayMode/` holds the scenario registry (`Scenarios.cs`), the
   screenshot test (`ScenarioShots`) and the design-rules audit (`RulesAudit` + `rules-baseline.txt`).
@@ -616,6 +650,13 @@ lines show the SDK initialising and the anonymous sign-in.
   coloured dot, the balance wears a gold chip, and the ranges use thousands separators ("$100 – $1,000").
 - fix: **the welcome screen's faint spade and diamond are drawn whole**, inside the screen, instead of cut off at the
   edges where they read as stray shapes.
+- feat: **Rewards tab** with daily missions, a weekly goal (150 hands, 2,000 chips), XP and levels (Silver opens at level 3,
+  VIP at 6), a VIP club that raises the daily bonus, 20 achievements, a four-week season track, and a store whose chips
+  come only from a rewarded video, plus card backs bought with chips or earned (`Core/Meta.cs`, `RewardsScreen`).
+- feat: **tournaments** against the practice seats, 10 hands on a fresh 1,000-chip stack, up to 3 a day, prizes 2,000 /
+  750 / 250; the bankroll waits aside and comes back, with the prize, when the run ends.
+- feat: **side bets** (Perfect Pairs and 21+3), off by default, and a **Hint** button that names the basic-strategy move.
+- feat: toasts queue instead of replacing each other.
 
 ### 2026-11-26
 - chore: **bumped to 1.8.12 (24).** Held, not uploaded, until Play's target audience is set to 18+.
