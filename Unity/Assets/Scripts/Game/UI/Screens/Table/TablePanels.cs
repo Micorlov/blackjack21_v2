@@ -221,6 +221,8 @@ namespace Blackjack.Game.UI
             else TurnTimerView.Build(col, _g, Loc.T("gameSeatPlaying", ("name", ActingName(s))),
                 r.Phase == RoundPhase.Npcs ? Loc.T("turnYouPlayLast") : "");
             TurnOrder(col, s);
+            if (r.Phase == RoundPhase.Npcs && r.NpcSeats.Count > 0)
+                W.OutlinePill(col, Loc.Or("skipToMyTurn", "SKIP TO MY TURN"), Debounced(_g.SkipToMyTurn), 14, 17);
             QuickChat(col);
             if (s.FriendsAreLive) Standings(col, s);
         }

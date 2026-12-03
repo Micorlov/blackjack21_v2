@@ -95,6 +95,8 @@ namespace Blackjack.Game.Services
         public const string ReviewPrompted = "review_prompted";
         public const string AdRewardEarned = "ad_reward_earned";
         public const string BreakAdShown = "break_ad_shown";
+        /// <summary>The player tapped "Skip to my turn" while the seats before them were playing.</summary>
+        public const string SeatsSkipped = "seats_skipped";
         /// <summary>One paid ad impression with its value. Not "ad_impression": Firebase logs that itself for linked AdMob apps.</summary>
         public const string AdPaid = "ad_paid";
         /// <summary>GA4's recommended name for a completed sign-in.</summary>

@@ -68,7 +68,7 @@ namespace Blackjack.Game.UI
             benefit.rectTransform.Size(280);
             Ui.Spacer(host, 40);
 
-            var playNow = W.GoldButton(host, Loc.T("playNow"), G.PlayNow);
+            var playNow = W.GoldButton(host, Loc.T("playNow"), () => { AcceptScreen.AcceptNow(); G.PlayNow(); });
             playNow.Size(300);
             Ui.Spacer(host, 12);
             GoogleButton(host).Size(300);
@@ -94,7 +94,7 @@ namespace Blackjack.Game.UI
             g.rectTransform.Size(20, 20);
             Ui.Text(g.transform, "G", 15, Theme.GoogleBlue, FontKind.SoraBold, TextAlignmentOptions.Center, false).rectTransform.Fill();
             Ui.Text(row, Loc.T("continueGoogle"), 17, Theme.PillInk, FontKind.SoraBold, TextAlignmentOptions.Center, false);
-            card.MakePressable(G.SignInGoogle);
+            card.MakePressable(() => { AcceptScreen.AcceptNow(); G.SignInGoogle(); });
             card.GetComponent<Image>().raycastTarget = true;
             return card;
         }

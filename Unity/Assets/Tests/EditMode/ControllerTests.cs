@@ -146,6 +146,28 @@ namespace Blackjack.Core.Tests
         }
 
         [Test]
+        public void SkipToMyTurn_playsTheSeatsAtOnce_andHandsTheHeroTheTurn()
+        {
+            _rig = new Rig(seed: 5);
+            var c = _rig.C;
+            c.EnterTable(T.Bronze);
+            // Every seat holds 16 and must hit once (to 18-21); hero 10+7, dealer 10+7.
+            c.UseShoe(T.Stacked("10", "6", "10", "6", "10", "6", "10", "6", "10", "7", "10", "7", "2", "3", "4", "5"));
+            c.PlaceBet(25);
+            c.DealRound();
+            Assert.AreEqual(RoundPhase.Npcs, _rig.Round.Phase);
+
+            c.SkipToMyTurn();
+            Assert.AreEqual(RoundPhase.Playing, _rig.Round.Phase, "no waiting: the hero acts next");
+            Assert.IsTrue(_rig.Round.NpcSeats.All(s => s.Done && s.Cards.Count == 3), "each seat played its turn out by the usual rule");
+
+            c.SkipToMyTurn(); // a second tap after the hand-over changes nothing
+            Assert.AreEqual(RoundPhase.Playing, _rig.Round.Phase);
+            c.PlayerStand();
+            Assert.IsTrue(_rig.AdvanceUntil(() => _rig.Round.Phase == RoundPhase.Settlement));
+        }
+
+        [Test]
         public void TheDealerRevealsAndDrawsOnItsOwnBeat_notAllAtOnce()
         {
             _rig = new Rig(seed: 4);

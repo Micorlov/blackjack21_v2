@@ -7,11 +7,15 @@ A Unity (Android) blackjack game with a multi-seat table and a friends race. Fou
 
 ## Features
 
-- **First-launch ACCEPT screen** (`AcceptScreen`, worldwide, once): "READY TO PLAY?" over the dimmed table, with the Terms of
-  Service and Privacy Policy as red underlined links that open `https://blackjack21-v2.web.app/privacy-policy.html` (the
-  site has no separate Terms page, so both links use it; the in-app Terms page still exists in Settings). The game, the ad
-  SDK and therefore Google's consent form (EEA, UK, Switzerland only) wait until ACCEPT is tapped; acceptance is kept in
-  PlayerPrefs (`termsAcceptedV1`), so players who update from an older version see it once too.
+- **Terms acceptance, once, worldwide** (`AcceptScreen`). On a fresh install it is the welcome screen itself: the line
+  "By continuing you agree to the Terms & Privacy Policy." with its Terms and Privacy links sits under **Play now** and
+  **Continue with Google**, and tapping either is the acceptance — there is no separate screen before the welcome screen.
+  A player who is already past the welcome screen without having accepted (an update from before 1.8.9) gets the ACCEPT
+  screen instead: "READY TO PLAY?" over the dimmed table, with the Terms of Service and Privacy Policy as red underlined links
+  that open `https://blackjack21-v2.web.app/privacy-policy.html` (the site has no separate Terms page, so both links use it;
+  the in-app Terms page still exists in Settings). Either way the ad SDK and therefore Google's consent form (EEA, UK,
+  Switzerland only) wait for the acceptance, so the welcome screen shows no banner; it is kept in PlayerPrefs
+  (`termsAcceptedV1`).
 - **Ads through Google AdMob** — every ad is between hands or chosen by the player, never mid-hand, on app open or on exit.
   **Between-hands ad:** when a finished hand clears, never in the coached first hands, once at least **5 hands** have
   passed **and** at least **4 minutes** since the last one (both limits apply; constants in `AdPacing`). As in 1.8.5, the
@@ -48,6 +52,9 @@ A Unity (Android) blackjack game with a multi-seat table and a friends race. Fou
   surrender or natural on your side goes straight to the dealer; the seats have already played and their
   forfeited bets reach the sweep pot. A dealer natural still ends the hand before anyone acts. The seats
   keep the casino layout (first base on the right of the felt)
+- **Skip to my turn** — while the seats before you are playing, a **SKIP TO MY TURN** button under the turn order plays
+  them out at once (same shoe, same hit-below-17 rule as the paced turns, so only the waiting changes) and hands you the
+  turn. The paced turns stay the default; each tap is logged as `seats_skipped`
 - **Five tables, three seatings** — the lobby lists Bronze ($25-$500), Silver ($100-$1,000) and VIP ($500-$5,000), the
   classic 5-seat rooms (you plus four opponents, sweep pot), then two smaller rooms: **Trio Table** ($50-$1,000), you plus
   two opponents (Maya and Jordan, first and third base) with the sweep pot, and **Heads-Up** ($100-$2,000), you against the
@@ -570,6 +577,12 @@ lines show the SDK initialising and the anonymous sign-in.
 ## Changelog
 
 ### 2026-12-03
+- feat: **Skip to my turn.** A button during the opponents' turns plays the seats before you at once and gives you the
+  turn; Firebase showed half of new players leaving between hand 1 and hand 10, with ~6-15 s of waiting per hand.
+- feat: **one tap from install to the table.** On a fresh install the separate ACCEPT screen is gone: Play now / Continue
+  with Google on the welcome screen is the acceptance (the consent line and links were already there). Only 53% of
+  first opens reached that choice in Nov 2026. Updaters who never accepted still get the ACCEPT screen.
+- fix: the Settings "More games" row had no Hebrew text (`moreGamesLabel`, `moreGamesSublabel`); it is translated now.
 - fix: **sizes meet Android's guidelines on narrow phones too.** The canvas scaled by screen pixels from a 412×892
   reference, so on a 360 dp phone one unit was only 0.89 dp: 48-unit targets were 42.5 dp and 12-unit text 10.6 sp.
   `DensityFloorScaler` keeps the same scale but never below the display density, so a unit is always at least one dp and

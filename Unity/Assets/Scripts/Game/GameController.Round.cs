@@ -236,6 +236,19 @@ namespace Blackjack.Game
             StepNpc(seats, 0);
         }
 
+        /// <summary>
+        /// "Skip to my turn": the seats still to act before the hero play out at once, from the same shoe and by the same rule
+        /// as the paced turns, so only the waiting changes.
+        /// </summary>
+        public void SkipToMyTurn()
+        {
+            if (Round.Phase != RoundPhase.Npcs) return;
+            Cancel(ref _npcTimer);
+            SetRound(r => RoundEngine.PlaySeats(r, _shoe, RoundPhase.Npcs));
+            _svc.Analytics.LogEvent(AnalyticsEvent.SeatsSkipped);
+            HandOverAfterSeats();
+        }
+
         private void StepNpc(IReadOnlyList<int> seats, int k)
         {
             if (State.Screen != AppScreen.Table) return;
