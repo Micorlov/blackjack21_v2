@@ -17,13 +17,19 @@ namespace Blackjack.Game.UI
         private const float PrintLineGap = 24f;
         private const float PrintRadius = 357f;
         private const float PrintHeight = 22f;
+        /// <summary>Once cards are out the print recedes, so the hands and pills in front of it read cleanly.</summary>
+        private const float PrintInPlayAlpha = 0.4f;
+
+        /// <summary>The chip tray's top and bottom edge in canvas units: the dealer's cards always start below it.</summary>
+        public static float TrayTop => FeltMetrics.WoodEdge + Theme.Xs + Theme.Xxs;
+        public static float TrayBottom => TrayTop + Gfx.TraySize.y;
 
         private readonly GameController _g;
         private RectTransform _host, _canvas, _tray, _discard, _shoe, _placard, _print, _note;
         private RawImage _feltImage;
         private Material _feltMaterial;
         private Dyn _placardText;
-        private CanvasGroup _printGroup;
+        private CanvasGroup _printGroup, _noteGroup;
         private DealerView _dealer;
         private readonly SeatView[] _seats = new SeatView[TableCatalog.OpponentSeats];
         private HeroView _hero;
@@ -103,6 +109,7 @@ namespace Blackjack.Game.UI
             _printGroup = _print.gameObject.AddComponent<CanvasGroup>();
             _note = Ui.Text(_canvas, Loc.T("feltDealerStands"), Type.FeltNote, Theme.Ivory, TextAlignmentOptions.Center, false, 0, "Note").rectTransform;
             ArcText.Apply(_note.GetComponent<TMP_Text>(), PrintRadius);
+            _noteGroup = _note.gameObject.AddComponent<CanvasGroup>();
         }
 
         public void Refresh(AppState state)
@@ -115,10 +122,15 @@ namespace Blackjack.Game.UI
         {
             if (_host == null) return;
             if (_host.rect.size != _lastSize) Relayout();
-            _dealer.Tick();
+            _dealer.Tick(_effects.RibbonShowing);
             _effects.Tick();
-            // A ribbon is pinned over the first line of print; the print steps aside rather than show through.
-            _printGroup.alpha = _effects.RibbonShowing ? 0f : 1f;
+            // A ribbon is pinned over the first line of print; the print steps aside rather than show through. While a
+            // hand is out the print is felt decoration, not something to read, and fades back behind the play.
+            var inPlay = _state != null && _state.Round.DealerHand.Count > 0;
+            var print = _effects.RibbonShowing ? 0f : inPlay ? PrintInPlayAlpha : 1f;
+            _printGroup.alpha = print;
+            _noteGroup.alpha = inPlay ? PrintInPlayAlpha : 1f;
+            _printGroup.interactable = _noteGroup.interactable = !inPlay;
         }
 
         /// <summary>The felt's material is made per view; a language change rebuilds the view, so it is freed here.</summary>
@@ -153,7 +165,12 @@ namespace Blackjack.Game.UI
             _note.At(m.CentreX, m.Y(FeltMetrics.PrintTop) + PrintLineGap);
             _note.sizeDelta = new Vector2(printWidth, PrintHeight);
 
-            _dealer.Refresh(_state, m);
+            // On a small felt the 12-unit floor grows the placard's text; the dealer's call steps below it rather than under it.
+            LayoutRebuilder.ForceRebuildLayoutImmediate(_placard);
+            var placard = _placard.gameObject.activeSelf
+                ? new Rect(m.Inset + FixtureInset - Theme.Xs, m.Y(FeltMetrics.PlacardTop), _placard.rect.width, _placard.rect.height)
+                : Rect.zero;
+            _dealer.Refresh(_state, m, placard);
             var friends = Roster.TableSeats(_state.Friends, r.Stake?.Key);
             var seatCount = System.Math.Min(TableCatalog.OpponentsFor(r.Stake?.Key), _seats.Length);
             for (var i = 0; i < _seats.Length; i++) _seats[i].Refresh(_state, m, i < seatCount && i < friends.Count ? friends[i] : null, seatCount);
@@ -165,7 +182,7 @@ namespace Blackjack.Game.UI
         {
             var left = m.Inset + FixtureInset;
             var right = m.Inset + m.ContentWidth - FixtureInset;
-            _tray.At(m.CentreX, FeltMetrics.WoodEdge + Theme.Xs + Theme.Xxs);
+            _tray.At(m.CentreX, TrayTop);
             _discard.At(left + Theme.Xs, FeltMetrics.WoodEdge - Theme.Xxs, new Vector2(0, 1));
             _shoe.At(right, FeltMetrics.FixturesTop, new Vector2(1, 1));
             _placard.At(left - Theme.Xs, m.Y(FeltMetrics.PlacardTop), new Vector2(0, 1));

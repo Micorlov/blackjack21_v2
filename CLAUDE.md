@@ -86,7 +86,8 @@ the generated Gradle templates — `.gitignore` covers them.
 ## Design rules (enforced by RulesAudit)
 
 The UI follows "The Seat" (`docs/design-concepts/the-seat/`). These rules are checked by
-`Unity/Assets/Tests/PlayMode/RulesAudit.cs` on every scenario in `Scenarios.cs` at four phone sizes; known
+`Unity/Assets/Tests/PlayMode/RulesAudit.cs` on every scenario in `Scenarios.cs` at five phone sizes (one a 360 dp phone at its
+real density); known
 violations sit in `rules-baseline.txt`, which is now **empty** and may only stay that way: a change that
 breaks a rule is fixed, never added to the baseline.
 
@@ -101,6 +102,9 @@ breaks a rule is fixed, never added to the baseline.
 | Labels | sentence case as in `en.json`; button captions stay in caps as `en.json` has them |
 | Cards | dealer 66×96 · hero 88 wide (≤ 1.4×) · other seats ≥ 42×60 · rank text ≥ 12 |
 | Felt | `Theme.Felt #175943`; text on felt uses the `…OnFelt` tokens |
+
+A unit is never smaller than one dp (`DensityFloorScaler` in `UiRoot.cs`), so the unit rules above are also Android's
+48 dp targets and 12 sp text; never replace it with the stock `CanvasScaler`.
 
 New UI code uses `Type.*` styles and `Theme` tokens, never raw sizes or hex values. Labels on a scaled
 canvas (the felt) get `TextFloor.Apply`.

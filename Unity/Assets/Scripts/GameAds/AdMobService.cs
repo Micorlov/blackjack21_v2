@@ -20,6 +20,7 @@ namespace Blackjack.Game.Ads
         private RewardedAd _rewarded;
         private BannerView _banner;
         private float _bannerHeight;
+        private bool _bannerFailed;
         private DateTime _bannerRetryAt;
         private InterstitialAd _interstitial;
         private bool _loadingRewarded;
@@ -115,6 +116,9 @@ namespace Blackjack.Game.Ads
             // Main-thread callbacks wait for this object, which the SDK only makes when first used. Consent has to answer
             // before that on a fresh install, so without this its callback never arrives and ads never start.
             MobileAdsEventExecutor.Initialize();
+            // The banner's room is held from here on, so a first launch does not jump up when consent answers and the ad fills.
+            // Nothing is requested yet: the size is computed on the device. If consent ends without ads, the room is let go.
+            ReserveBanner();
             // Consent given on an earlier launch still counts, so ads need not wait for this launch's check.
             StartIfAllowed();
             // Google's consent platform decides from the device's location whether to ask (EEA, UK, Switzerland) and does nothing
@@ -131,6 +135,7 @@ namespace Blackjack.Game.Ads
                 if (updateError != null)
                 {
                     Debug.LogWarning("Ad consent check failed: " + updateError.Message);
+                    if (!_started) _bannerHeight = 0;
                     ConsentChanged?.Invoke();
                     return;
                 }
@@ -141,6 +146,7 @@ namespace Blackjack.Game.Ads
                     if (formError != null) Debug.LogWarning("Ad consent form failed: " + formError.Message);
                     Debug.Log($"UMP: form step finished, status={ConsentInformation.ConsentStatus} canRequestAds={ConsentInformation.CanRequestAds()} privacyOptions={ConsentInformation.PrivacyOptionsRequirementStatus}");
                     StartIfAllowed();
+                    if (!_started) _bannerHeight = 0;
                     ConsentChanged?.Invoke();
                 });
             });
@@ -237,12 +243,37 @@ namespace Blackjack.Game.Ads
             }
         }
 
+        private static AdSize BannerSize() => AdSize.GetCurrentOrientationAnchoredAdaptiveBannerAdSizeWithWidth(AdSize.FullWidth);
+
+        /// <summary>
+        /// Holds the banner's room before it fills. The plugin's adaptive size has no height until the native side
+        /// computes it, so the height comes from Android's own AdSize for the full screen width (nothing is requested).
+        /// </summary>
+        private void ReserveBanner()
+        {
+            if (Application.platform != RuntimePlatform.Android) return;
+            try
+            {
+                using var player = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
+                using var activity = player.GetStatic<AndroidJavaObject>("currentActivity");
+                using var resources = activity.Call<AndroidJavaObject>("getResources");
+                using var metrics = resources.Call<AndroidJavaObject>("getDisplayMetrics");
+                var widthDp = (int)(metrics.Get<int>("widthPixels") / metrics.Get<float>("density"));
+                using var adSize = new AndroidJavaClass("com.google.android.gms.ads.AdSize");
+                using var size = adSize.CallStatic<AndroidJavaObject>("getCurrentOrientationAnchoredAdaptiveBannerAdSize", activity, widthDp);
+                _bannerHeight = size.Call<int>("getHeightInPixels", activity);
+            }
+            catch (Exception e) { Debug.LogWarning("Banner room not reserved: " + e.Message); }
+        }
+
         private void LoadBanner()
         {
             if (!_started || _banner != null || DateTime.UtcNow < _bannerRetryAt) return;
-            var size = AdSize.GetCurrentOrientationAnchoredAdaptiveBannerAdSizeWithWidth(AdSize.FullWidth);
+            var size = BannerSize();
             var banner = new BannerView(AdConfig.BannerUnit, size, AdPosition.Bottom);
             _banner = banner;
+            // After a failed fill (offline) the room comes back only with an ad, so a retry every 30 seconds never bounces the screen.
+            if (!_bannerFailed && _bannerHeight <= 0) ReserveBanner();
             banner.OnBannerAdLoaded += () => _bannerHeight = banner.GetHeightInPixels();
             banner.OnAdPaid += v => Paid("banner", v);
             banner.OnBannerAdLoadFailed += error =>
@@ -251,6 +282,7 @@ namespace Blackjack.Game.Ads
                 banner.Destroy();
                 _banner = null;
                 _bannerHeight = 0;
+                _bannerFailed = true;
                 _bannerRetryAt = DateTime.UtcNow + BannerRetry;
             };
             banner.LoadAd(new AdRequest());

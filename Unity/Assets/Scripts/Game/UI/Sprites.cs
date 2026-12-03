@@ -161,19 +161,28 @@ namespace Blackjack.Game.UI
         }
 
         /// <summary>A white suit silhouette ("♠", "♥", "♦", "♣"); tint with Image.color.</summary>
-        public static Sprite Suit(string suit)
+        public static Sprite Suit(string suit) => Silhouette("suit" + suit, suit switch
         {
-            if (Suits.TryGetValue(suit, out var cached)) return cached;
+            "♥" => Heart,
+            "♦" => Diamond,
+            "♠" => Spade,
+            _ => Club,
+        });
+
+        /// <summary>A court card's emblem, white to be tinted: a crown for "K", a tiara for "Q", a plumed cap for "J".</summary>
+        public static Sprite Court(string rank) => Silhouette("court" + rank, rank switch
+        {
+            "K" => Crown,
+            "Q" => Tiara,
+            _ => Cap,
+        });
+
+        private static Sprite Silhouette(string key, Func<float, float, bool> inside)
+        {
+            if (Suits.TryGetValue(key, out var cached)) return cached;
             const int size = 128;
             var tex = NewTexture(size, size);
             var pixels = new Color32[size * size];
-            Func<float, float, bool> inside = suit switch
-            {
-                "♥" => Heart,
-                "♦" => Diamond,
-                "♠" => Spade,
-                _ => Club,
-            };
             const int samples = 3;
             for (var y = 0; y < size; y++)
             for (var x = 0; x < size; x++)
@@ -191,8 +200,66 @@ namespace Blackjack.Game.UI
             tex.SetPixels32(pixels);
             tex.Apply();
             var sprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
-            Suits[suit] = sprite;
+            Suits[key] = sprite;
             return sprite;
+        }
+
+        private static bool Disc(float u, float v, float cx, float cy, float r) => (u - cx) * (u - cx) + (v - cy) * (v - cy) <= r * r;
+
+        private static bool Rhomb(float u, float v, float cx, float cy, float rx, float ry) => Mathf.Abs(u - cx) / rx + Mathf.Abs(v - cy) / ry <= 1f;
+
+        /// <summary>Piecewise-linear height through (x, y) points sorted by x.</summary>
+        private static float Profile(float u, float[] xs, float[] ys)
+        {
+            for (var i = 1; i < xs.Length; i++)
+                if (u <= xs[i]) return Mathf.Lerp(ys[i - 1], ys[i], (u - xs[i - 1]) / (xs[i] - xs[i - 1]));
+            return ys[ys.Length - 1];
+        }
+
+        private static readonly float[] CrownXs = { -0.8f, -0.6f, -0.4f, -0.2f, 0f, 0.2f, 0.4f, 0.6f, 0.8f };
+        private static readonly float[] CrownYs = { 0.28f, -0.1f, 0.38f, -0.1f, 0.48f, -0.1f, 0.38f, -0.1f, 0.28f };
+
+        // A five-pointed crown: jewelled band, a pearl on every point, a cross on the tallest.
+        private static bool Crown(float u, float v)
+        {
+            if (Mathf.Abs(u) <= 0.8f && v >= -0.64f && v <= -0.36f)
+                return !(Rhomb(u, v, 0f, -0.5f, 0.09f, 0.08f) || Disc(u, v, -0.46f, -0.5f, 0.06f) || Disc(u, v, 0.46f, -0.5f, 0.06f));
+            if (Mathf.Abs(u) <= 0.8f && v > -0.36f && v <= Profile(u, CrownXs, CrownYs)) return true;
+            if (Disc(u, v, -0.8f, 0.34f, 0.09f) || Disc(u, v, 0.8f, 0.34f, 0.09f)) return true;
+            if (Disc(u, v, -0.4f, 0.45f, 0.09f) || Disc(u, v, 0.4f, 0.45f, 0.09f)) return true;
+            if (Mathf.Abs(u) <= 0.045f && v >= 0.44f && v <= 0.86f) return true;
+            return Mathf.Abs(u) <= 0.15f && Mathf.Abs(v - 0.72f) <= 0.045f;
+        }
+
+        // A tiara: a domed, open-worked band with pearls along its rim and a jewel at the peak.
+        private static bool Tiara(float u, float v)
+        {
+            if (Mathf.Abs(u) <= 0.74f && v >= -0.62f && v <= -0.44f) return !Disc(u, v, 0f, -0.53f, 0.055f);
+            var top = -0.44f + 0.72f * (1f - (u / 0.74f) * (u / 0.74f));
+            if (Mathf.Abs(u) <= 0.74f && v > -0.44f && v <= top)
+            {
+                var hole = Disc(u * 1.4f, v, 0f, -0.08f, 0.15f)
+                           || Disc((u - 0.4f) * 1.5f, v, 0f, -0.2f, 0.12f) || Disc((u + 0.4f) * 1.5f, v, 0f, -0.2f, 0.12f);
+                return !hole;
+            }
+            foreach (var x in new[] { -0.62f, -0.32f, 0.32f, 0.62f })
+                if (Disc(u, v, x, -0.44f + 0.72f * (1f - (x / 0.74f) * (x / 0.74f)) + 0.04f, 0.075f)) return true;
+            return Rhomb(u, v, 0f, 0.44f, 0.13f, 0.2f);
+        }
+
+        // A jack's cap: a soft crown on a wide brim, a band round it, and a feather swept back.
+        private static bool Cap(float u, float v)
+        {
+            if (Disc(u / 0.84f, (v + 0.46f) / 0.15f, 0f, 0f, 1f)) return true;
+            var crown = v >= -0.46f && Disc((u + 0.06f) / 0.6f, (v + 0.4f) / 0.62f, 0f, 0f, 1f);
+            if (crown) return !(v >= -0.3f && v <= -0.22f);
+            // The feather: an ellipse rising from the crown and swept back to the right, its quill split down the middle.
+            const float angle = 0.5f;
+            var cx = u - 0.44f;
+            var cy = v - 0.39f;
+            var fx = cx * Mathf.Cos(angle) - cy * Mathf.Sin(angle);
+            var fy = cx * Mathf.Sin(angle) + cy * Mathf.Cos(angle);
+            return Disc(fx / 0.15f, fy / 0.5f, 0f, 0f, 1f) && Mathf.Abs(fx) > 0.018f;
         }
 
         // Shapes live in -1..1, y up.

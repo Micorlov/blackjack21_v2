@@ -320,11 +320,11 @@ namespace Blackjack.PlayTests
         private static Overlays OverlaysOf(AppRoot app) =>
             (Overlays)typeof(AppRoot).GetField("_overlays", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(app);
 
-        public static ScenarioRun Start(Scenario scenario, int width = Shots.Width, int height = Shots.Height)
+        public static ScenarioRun Start(Scenario scenario, int width = Shots.Width, int height = Shots.Height, float density = 0f)
         {
             // The language is chosen before the UI exists, so nothing is built twice.
             Loc.Use(scenario.Locale);
-            var run = new ScenarioRun { Stage = Shots.Create(width, height) };
+            var run = new ScenarioRun { Stage = Shots.Create(width, height, density) };
             var go = new GameObject("Controller");
             run.Controller = go.AddComponent<GameController>();
             run.Controller.Init(new GameServices(), null, new System.Random(1), boot: false);

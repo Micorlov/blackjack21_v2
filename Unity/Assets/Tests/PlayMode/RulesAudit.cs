@@ -15,7 +15,7 @@ using UnityEngine.UI;
 namespace Blackjack.PlayTests
 {
     /// <summary>
-    /// Holds every scenario, on four phone sizes, to the design rules (CLAUDE.md, "Design rules"):
+    /// Holds every scenario, on five phone sizes (one of them a 360 dp phone at its real density), to the design rules (CLAUDE.md, "Design rules"):
     /// <list type="bullet">
     /// <item>text: every character at least <see cref="Blackjack.Game.UI.Type.Floor"/> units on screen, felt scale included;</item>
     /// <item>on screen: no glyph cut off by the screen edge (text a scroll view clips away does not count);</item>
@@ -30,6 +30,16 @@ namespace Blackjack.PlayTests
         private static readonly Vector2Int[] Phones =
         {
             new Vector2Int(1080, 2340), new Vector2Int(720, 1600), new Vector2Int(1080, 1920), new Vector2Int(1600, 2560),
+            new Vector2Int(1080, 2400),
+        };
+
+        /// <summary>
+        /// Phones drawn at a real density: 1080x2400 at 3.0 is a 360x800 dp phone, the narrowest common size, where the
+        /// density floor (<see cref="DensityFloorScaler"/>) gives the UI only 360 units of width.
+        /// </summary>
+        private static readonly Dictionary<Vector2Int, float> Densities = new Dictionary<Vector2Int, float>
+        {
+            [new Vector2Int(1080, 2400)] = 3f,
         };
 
         private const float SizeTolerance = 0.05f;
@@ -55,7 +65,7 @@ namespace Blackjack.PlayTests
             foreach (var phone in Phones)
             foreach (var scenario in Scenarios.All)
             {
-                var run = ScenarioRun.Start(scenario, phone.x, phone.y);
+                var run = ScenarioRun.Start(scenario, phone.x, phone.y, Densities.TryGetValue(phone, out var density) ? density : 0f);
                 try
                 {
                     yield return Shots.Settle(4, CelebrationSeconds);

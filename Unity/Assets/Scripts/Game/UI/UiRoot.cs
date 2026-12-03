@@ -20,7 +20,8 @@ namespace Blackjack.Game.UI
 
         /// <param name="offscreenSize">When rendering to a texture (screenshots) the real screen size is unknown to
         /// Unity, so the scale that <see cref="CanvasScaler"/> would pick is computed here instead.</param>
-        public static UiRoot Create(Camera renderCamera = null, Rect? safeArea = null, Vector2? offscreenSize = null)
+        /// <param name="density">Offscreen only: the screen density (px per dp) to stand in for, so a test can draw a narrow phone.</param>
+        public static UiRoot Create(Camera renderCamera = null, Rect? safeArea = null, Vector2? offscreenSize = null, float density = 0f)
         {
             var go = new GameObject("UiRoot", typeof(RectTransform));
             var root = go.AddComponent<UiRoot>();
@@ -37,14 +38,16 @@ namespace Blackjack.Game.UI
                 root.Canvas.planeDistance = 1f;
             }
 
-            var scaler = go.AddComponent<CanvasScaler>();
             if (offscreenSize.HasValue)
             {
-                scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
-                scaler.scaleFactor = ScaleFor(offscreenSize.Value);
+                var fixedScaler = go.AddComponent<CanvasScaler>();
+                fixedScaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
+                fixedScaler.scaleFactor = Mathf.Max(ScaleFor(offscreenSize.Value), density);
             }
             else
             {
+                var scaler = go.AddComponent<DensityFloorScaler>();
+                scaler.Density = DeviceDensity();
                 scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
                 scaler.referenceResolution = new Vector2(ReferenceWidth, ReferenceHeight);
                 scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
@@ -68,9 +71,44 @@ namespace Blackjack.Game.UI
             return root;
         }
 
+        /// <summary>Android's display density (px per dp), or 0 where there is none to honour (the editor, tests).</summary>
+        private static float DeviceDensity()
+        {
+            if (Application.platform != RuntimePlatform.Android) return 0f;
+            try
+            {
+                using var player = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
+                using var activity = player.GetStatic<AndroidJavaObject>("currentActivity");
+                using var resources = activity.Call<AndroidJavaObject>("getResources");
+                using var metrics = resources.Call<AndroidJavaObject>("getDisplayMetrics");
+                return metrics.Get<float>("density");
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogWarning("Display density unknown: " + e.Message);
+                return 0f;
+            }
+        }
+
         /// <summary>The scale <see cref="CanvasScaler"/> picks for MatchWidthOrHeight at 0.5 (log-space blend).</summary>
         public static float ScaleFor(Vector2 screen) =>
             Mathf.Pow(2f, Mathf.Lerp(Mathf.Log(screen.x / ReferenceWidth, 2f), Mathf.Log(screen.y / ReferenceHeight, 2f), 0.5f));
+    }
+
+    /// <summary>
+    /// Scales from the 412x892 reference like the stock scaler, but never below the screen's density: one unit is always at
+    /// least one dp. On a narrow phone (360 dp wide, where the reference scale would make a unit 0.89 dp) the whole UI is drawn
+    /// a little larger, so the design rules' 48-unit targets and 12-unit text meet Android's 48 dp and 12 sp everywhere.
+    /// </summary>
+    public sealed class DensityFloorScaler : CanvasScaler
+    {
+        public float Density;
+
+        protected override void HandleScaleWithScreenSize()
+        {
+            base.HandleScaleWithScreenSize();
+            if (Density > 0f && scaleFactor < Density) SetScaleFactor(Density);
+        }
     }
 
     /// <summary>Insets a node to the screen's safe area (cutouts, gesture bar) and tracks changes.</summary>

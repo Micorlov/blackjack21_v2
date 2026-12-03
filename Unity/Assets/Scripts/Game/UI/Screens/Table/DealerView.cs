@@ -12,8 +12,8 @@ namespace Blackjack.Game.UI
     {
         private const float BoxGap = Theme.Sm;
         private const float CallGap = Theme.Xs;
-        private const float PotChip = 22f;
-        private const float PotChipOverlap = -10f;
+        private const float PotChip = 18f;
+        private const float PotChipOverlap = -8f;
         private const float RevealWait = 0.5f;
 
         private static readonly Color BoxBorder = Theme.Gold.WithAlpha(0.5f);
@@ -25,6 +25,7 @@ namespace Blackjack.Game.UI
         private RoundState _round;
         private bool _potWaitsForFlip;
         private FlipCard _hole;
+        private RectTransform _lead;
         private float _flipStart = -1f;
 
         public void Build(RectTransform canvas)
@@ -42,7 +43,8 @@ namespace Blackjack.Game.UI
             _pot = new Dyn(_potHost);
         }
 
-        public void Refresh(AppState s, FeltMetrics m)
+        /// <param name="placard">The table-limits placard in canvas units (x right, y down), or empty when there is none.</param>
+        public void Refresh(AppState s, FeltMetrics m, Rect placard)
         {
             var r = s.Round;
             var count = r.DealerHand.Count;
@@ -59,23 +61,34 @@ namespace Blackjack.Game.UI
             // Centred under the tray; a long hand with a wide box slides left so the box never covers a card.
             var cardsX = Mathf.Min(m.CentreX - rowWidth / 2f, m.Inset + m.ContentWidth - Theme.Xs - boxWidth - BoxGap - rowWidth);
             cardsX = Mathf.Max(cardsX, m.Inset + Theme.Xs);
-            _cards.At(cardsX, m.Y(FeltMetrics.DealerTop), new Vector2(0, 1));
+            // A squeezed felt closes the gaps, never the one under the tray: the cards stay clear of the chips.
+            var top = Mathf.Max(m.Y(FeltMetrics.DealerTop), FeltView.TrayBottom + Theme.Xs);
+            _cards.At(cardsX, top, new Vector2(0, 1));
             _cards.sizeDelta = new Vector2(rowWidth, FeltMetrics.CardHeight);
             RefreshCards(r, step);
-            _boxHost.At(cardsX + rowWidth + BoxGap, m.Y(FeltMetrics.DealerTop) + Theme.Sm, new Vector2(0, 1));
+            _boxHost.At(cardsX + rowWidth + BoxGap, top + Theme.Sm, new Vector2(0, 1));
 
-            _callHost.At(m.CentreX, m.Y(FeltMetrics.CallTop));
             var callSig = count == 0 && r.Phase == RoundPhase.Betting ? "call" + Loc.Code : "";
             _call.Update(callSig, host => { if (callSig.Length > 0) BuildCall(host); });
+            LayoutRebuilder.ForceRebuildLayoutImmediate(_callHost);
+            var callTop = m.Y(FeltMetrics.CallTop);
+            if (placard.width > 0f && placard.xMax + Theme.Xs > m.CentreX - _callHost.rect.width / 2f)
+                callTop = Mathf.Max(callTop, placard.yMax + Theme.Xs);
+            _callHost.At(m.CentreX, callTop);
 
-            _potHost.At(m.CentreX, m.Y(FeltMetrics.PotTop));
+            // The pot pill sits under the dealer's cards, never over them.
+            _potHost.At(m.CentreX, Mathf.Max(m.Y(FeltMetrics.PotTop), top + FeltMetrics.CardHeight + Theme.Xs));
             _round = r;
             RefreshPot(r);
         }
 
-        /// <summary>The settled pot waits for the hole card to finish turning, so the result is not told before it is shown.</summary>
-        public void Tick()
+        /// <summary>
+        /// The settled pot waits for the hole card to finish turning, so the result is not told before it is shown. "You lead"
+        /// steps aside while a ribbon is pinned over the print below the pot, rather than peek out from behind it.
+        /// </summary>
+        public void Tick(bool ribbonShowing)
         {
+            if (_lead != null) _lead.gameObject.SetActive(!ribbonShowing);
             if (_potWaitsForFlip && !Flipping) RefreshPot(_round);
         }
 
@@ -117,15 +130,23 @@ namespace Blackjack.Game.UI
             _pot.Update(sig, host =>
             {
                 if (!show) return;
-                var chips = Ui.HStack(host, PotChipOverlap, null, TextAnchor.MiddleCenter, false, "Chips");
+                // "You lead" sits on its own line under the pill: one wide row would reach into the upper seats' name pills.
+                var col = Ui.VStack(host, Theme.Xxs, null, TextAnchor.UpperCenter, false, "PotColumn");
+                col.FitContent(true, true);
+                var line = Ui.HStack(col, Theme.Sm, null, TextAnchor.MiddleCenter, false, "PotLine");
+                line.FitContent(true, true);
+                var chips = Ui.HStack(line, PotChipOverlap, null, TextAnchor.MiddleCenter, false, "Chips");
                 foreach (var colour in PotChips) W.ChipDisc(chips, colour, PotChip);
                 var swept = settled && r.SweepInfo != null;
-                var row = FeltBits.Pill(host, swept ? Theme.Gold : Color.black.WithAlpha(0.55f), out _, null, "PotPill", Theme.Md);
+                var row = FeltBits.Pill(line, swept ? Theme.Gold : Color.black.WithAlpha(0.55f), out _, null, "PotPill", Theme.Md);
                 var ink = swept ? Theme.PillInk : Theme.Gold;
                 Ui.Text(row, settled ? pot.PotLabelText : Loc.T("gameSweepPot"), Type.Caption, ink, TMPro.TextAlignmentOptions.Left, false);
                 Ui.Text(row, pot.PotValueLabel, Type.Numeral(15), swept ? Theme.PillInk : Theme.Ivory, TMPro.TextAlignmentOptions.Left, false);
                 if (pot.HeroLeads && !settled)
-                    Ui.Text(row, "· " + Loc.T("gameYouLead"), Type.Caption, Theme.Gold, TMPro.TextAlignmentOptions.Left, false);
+                {
+                    var lead = FeltBits.Pill(col, FeltBits.PillFill, out _lead, null, "Lead");
+                    Ui.Text(lead, Loc.T("gameYouLead"), Type.Caption, Theme.Gold, TMPro.TextAlignmentOptions.Center, false);
+                }
             });
         }
 

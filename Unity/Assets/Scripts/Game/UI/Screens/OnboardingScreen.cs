@@ -20,14 +20,15 @@ namespace Blackjack.Game.UI
             var bg = W.Raw(Root, Gfx.Room(), "Background");
             bg.rectTransform.Fill();
 
-            // Faint decorative suits: background chrome only.
-            var spade = Ui.Box(Root, Color.white.WithAlpha(0.03f), 0, "Spade");
+            // Faint decorative suits: background chrome only. Whole and inside the screen, so they read as suits rather
+            // than as stray shapes cut off at the edges.
+            var spade = Ui.Box(Root, Theme.Gold.WithAlpha(0.05f), 0, "Spade");
             spade.sprite = Sprites.Suit("♠"); spade.type = Image.Type.Simple;
-            spade.rectTransform.Pin(new Vector2(0, 1), new Vector2(0, 1), new Vector2(-30, 40), new Vector2(200, 200));
-            spade.rectTransform.localRotation = Quaternion.Euler(0, 0, 15);
+            spade.rectTransform.Pin(new Vector2(0, 1), new Vector2(0.5f, 0.5f), new Vector2(Theme.Space48 + Theme.Xl, -170f), new Vector2(120, 120));
+            spade.rectTransform.localRotation = Quaternion.Euler(0, 0, 14);
             var diamond = Ui.Box(Root, Theme.Gold.WithAlpha(0.05f), 0, "Diamond");
             diamond.sprite = Sprites.Suit("♦"); diamond.type = Image.Type.Simple;
-            diamond.rectTransform.Pin(new Vector2(1, 0), new Vector2(1, 0), new Vector2(40, -60), new Vector2(220, 220));
+            diamond.rectTransform.Pin(new Vector2(1, 0), new Vector2(0.5f, 0.5f), new Vector2(-(Theme.Space48 + Theme.Xl), 120f), new Vector2(120, 120));
             diamond.rectTransform.localRotation = Quaternion.Euler(0, 0, -12);
 
             var scroll = W.Scroll(Root, Ui.Pad(28, 24, 28, 12), 0, true, false, out var sr);

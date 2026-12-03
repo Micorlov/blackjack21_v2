@@ -40,7 +40,9 @@ A Unity (Android) blackjack game with a multi-seat table and a friends race. Fou
 - **The Seat** — the whole app is drawn as a first-person seat at a casino table
   (`docs/design-concepts/the-seat/`): a dark room with warm lamps, a wooden dealer's edge, green felt with
   its print curved along the table, a stitched leather rail, the dealer's tray, shoe and discard holder, and
-  every screen in the same browns, brass gold and ivory. Portrait only
+  every screen in the same browns, brass gold and ivory. Court cards carry drawn art (a crown for K, a tiara for Q, a
+  plumed cap for J); the felt holds one size for a whole hand and fades its print back while cards are out; lobby
+  rooms are marked by the chip their minimum bet is made of. Portrait only
 - **Hero acts last** — every opponent seat (Maya, Jordan, Sam and Priya, right to left across the felt)
   plays before you, then you decide with their busts and totals on the table, then the dealer. A bust,
   surrender or natural on your side goes straight to the dealer; the seats have already played and their
@@ -551,7 +553,8 @@ BJ_SHOTS=/tmp/shots /Applications/Unity/Hub/Editor/6000.3.25f1/Unity.app/Content
 
 - `ScenarioShots` writes one PNG per entry of `Tests/PlayMode/Scenarios.cs` — every screen, the ten
   Seat table states plus a long dealer bust, every dialog and sheet, and the Hebrew/Arabic views.
-- `RulesAudit` draws every scenario on four phone sizes (1080×2340, 720×1600, 1080×1920, 1600×2560) and
+- `RulesAudit` draws every scenario on five phone sizes (1080×2340, 720×1600, 1080×1920, 1600×2560, and 1080×2400 at
+  density 3.0, a 360×800 dp phone whose UI the density floor draws larger) and
   checks the design rules in `CLAUDE.md`: no character under 12 units on screen (the felt's scale
   included), no tap target under 48×48, text at 4.5:1 and control outlines at 3:1 against the pixels
   really behind them, and no text cut off by the screen edge. Known violations are listed in `Tests/PlayMode/rules-baseline.txt`; a new one fails
@@ -565,6 +568,41 @@ A Core change is not done until the EditMode suite passes. Check on a device or 
 lines show the SDK initialising and the anonymous sign-in.
 
 ## Changelog
+
+### 2026-12-03
+- fix: **sizes meet Android's guidelines on narrow phones too.** The canvas scaled by screen pixels from a 412×892
+  reference, so on a 360 dp phone one unit was only 0.89 dp: 48-unit targets were 42.5 dp and 12-unit text 10.6 sp.
+  `DensityFloorScaler` keeps the same scale but never below the display density, so a unit is always at least one dp and
+  the design rules' 48 units / 12 units are at least Android's 48 dp / 12 sp. Phones 412 dp wide or more are unchanged.
+  `RulesAudit` gains a fifth phone (1080×2400 at density 3.0) to hold the narrower layout to every rule.
+- fix: **the dealer's "Place your bets" call steps below the table-limits placard** when a small felt grows the
+  placard's text (the 12-unit floor) far enough to reach it.
+- feat: **court cards have art.** J, Q and K show a drawn plumed cap, tiara or crown over the suit on a warmer face lit
+  gold behind the emblem, in place of a letter in a box; the corner index now always draws over the art
+  (`Sprites.Court`, `CardViews.Court`).
+- fix: **the felt keeps one size through a hand.** The controls' room is held at one height while betting and one for the
+  whole hand (the tallest each has needed at this table and coach), and the result sheet keeps the hand's room instead of
+  letting the felt jump larger behind it (`TableScreen.Tick`). The table no longer rescales between the seats' turns, yours,
+  the dealer's and the result; between betting and the hand it eases over a few tenths of a second instead of snapping.
+  A height counts only once the phase and the height have held for three frames: right after a phase change the layout
+  still reports the old controls, and that stale height would otherwise become the hand's.
+- fix: **nothing on the felt overlaps on a squeezed table.** The dealer's cards stay below the chip tray, the sweep pot
+  pill stays below the dealer's cards, and the upper seats sit high enough that their cards end above the name pill of
+  the seat below. "You lead" moves to its own small pill under the sweep pot (and the pot's decorative chips shrink to 18),
+  so the pot row stays clear of the upper seats' name pills. While a hand is out the felt print ("Blackjack pays 3 to 2", "Dealer stands on all 17s") fades back
+  to 40% so totals and pills read cleanly over it.
+- fix: **the coached hands keep a larger table.** The coach card puts the lesson's title, its three progress dots and the
+  "Full rules" / "Skip" links on one row (the "Coach · Hand 1 of 3" line is gone; the dots show which hand it is), so the
+  felt and its cards get that row back on the first three hands. Skipping the coach now also lets the felt grow at once.
+- fix: **the screen no longer jumps when the banner ad arrives.** Its height is reserved as soon as the ad service starts
+  (after ACCEPT; Android's own AdMob `AdSize` gives the anchored adaptive height for the screen width, and nothing is
+  requested), not seconds
+  later when consent answers and the ad fills. Consent that ends without ads lets the room go; after a failed fill
+  (offline) the room comes back only with an ad, so the 30-second retries never bounce the screen.
+- feat: **lobby tables are marked by their chip.** Each room shows the chip its minimum bet is made of in place of a
+  coloured dot, the balance wears a gold chip, and the ranges use thousands separators ("$100 – $1,000").
+- fix: **the welcome screen's faint spade and diamond are drawn whole**, inside the screen, instead of cut off at the
+  edges where they read as stray shapes.
 
 ### 2026-11-26
 - chore: **bumped to 1.8.12 (24).** Held, not uploaded, until Play's target audience is set to 18+.
@@ -922,7 +960,7 @@ lines show the SDK initialising and the anonymous sign-in.
 - feat: the table is drawn as The Seat — a dark room with out-of-focus lamps behind it, a wooden edge on
   the dealer's side, the green felt with a dashed arc of betting spots, and a padded leather rail with a
   stitched seam curving across the bottom (`Felt.shader`, all closed-form, no loops or noise).
-- feat: classic cards (rank and suit in the corner, a large centre pip, a framed court panel, the
+- feat: classic cards (rank and suit in the corner, a large centre pip, a framed court panel (replaced by drawn court art on 2026-12-03), the
   mirrored index on the 88-wide hero cards) on 256x372 art, with red cross-hatched backs; casino chips
   with white edge spots in the house colours (25 green, 50 orange, 100 black, 500 purple, 1000 yellow),
   labelled by figure in whichever of ivory or ink reads better; the dealer's racked chip tray, the shoe

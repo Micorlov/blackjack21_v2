@@ -31,7 +31,8 @@ namespace Blackjack.PlayTests
             public int Height;
         }
 
-        public static Stage Create(int width = Width, int height = Height)
+        /// <param name="density">The phone's px per dp, for a narrow phone whose UI the density floor draws larger; 0 for none.</param>
+        public static Stage Create(int width = Width, int height = Height, float density = 0f)
         {
             var camGo = new GameObject("ShotCamera");
             var cam = camGo.AddComponent<Camera>();
@@ -42,7 +43,7 @@ namespace Blackjack.PlayTests
             cam.targetTexture = target;
             cam.enabled = false; // rendered by hand in Render
             // Screen.safeArea is the whole (virtual) screen in tests; pin a phone-like inset for realism.
-            var root = UiRoot.Create(cam, new Rect(0, 0, width, height), new Vector2(width, height));
+            var root = UiRoot.Create(cam, new Rect(0, 0, width, height), new Vector2(width, height), density);
             return new Stage { Camera = cam, Target = target, Root = root, Width = width, Height = height };
         }
 

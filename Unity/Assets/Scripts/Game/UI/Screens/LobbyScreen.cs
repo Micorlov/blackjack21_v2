@@ -34,7 +34,8 @@ namespace Blackjack.Game.UI
             _name = Ui.Text(header, "", 17, Theme.TextPrimary, FontKind.SoraBold, TextAlignmentOptions.Left, false);
             _name.Shrink();
             _name.rectTransform.FlexW();
-            var coin = Ui.Text(header, "●", 13, Theme.Gold, FontKind.Mono, TextAlignmentOptions.Center, false);
+            // The balance is counted in chips, so it wears one, drawn like the ones on the felt.
+            W.ChipDisc(header, Theme.ChipYellow, 22);
             var bal = Ui.Text(header, "0", 18, Theme.TextPrimary, FontKind.MonoBold, TextAlignmentOptions.Right, false);
             _balance = CountUpText.Make(bal, 0);
 
@@ -131,11 +132,11 @@ namespace Blackjack.Game.UI
         private void BuildTable(RectTransform host, TableStake table, System.Collections.Generic.IReadOnlyList<Friend> here, bool recommended)
         {
             var label = Roster.PresenceLabel(here);
-            var tint = table.Key switch { "bronze" => Theme.Win, "silver" => Theme.Silver, "trio" => Theme.Win, "headsup" => Theme.Silver, _ => Theme.Gold };
             var card = Ui.Card(host, Theme.Panel, Theme.RadiusLg, recommended ? Theme.BorderStrong : Theme.Border, 1, Ui.Pad(14), 0, true, "Table_" + table.Key);
             var shell = (RectTransform)card.parent;
             var row = Ui.HStack(card, 14, null, TextAnchor.MiddleLeft, false);
-            W.Dot(row, 12, tint);
+            // Each room is marked by the chip its minimum bet is made of: the colour the player will be stacking there.
+            W.ChipDisc(row, Theme.ChipColor(table.Min), 28);
             var col = Ui.VStack(row, 2, null, TextAnchor.MiddleLeft, true);
             col.FlexW();
             var title = table.Key switch
@@ -144,7 +145,7 @@ namespace Blackjack.Game.UI
                 "trio" => Loc.T("gameTrioTable"), "headsup" => Loc.T("gameHeadsUpTable"), _ => table.Name,
             };
             Ui.Text(col, title, 17, Theme.TextPrimary, FontKind.SoraBold, TextAlignmentOptions.Left, false);
-            var range = $"${table.Min} – ${table.Max}";
+            var range = $"${TableCatalog.FormatChips(table.Min)} – ${TableCatalog.FormatChips(table.Max)}";
             // The smaller rooms say what is different about them; the classic ladder needs no note.
             var note = table.Key switch { "trio" => Loc.T("lobbyTrioNote"), "headsup" => Loc.T("lobbyHeadsUpNote"), _ => "" };
             if (note.Length > 0) range += " · " + note;

@@ -230,17 +230,18 @@ namespace Blackjack.Game.UI
             var card = onSheet
                 ? Ui.VStack(host, 0, Ui.Pad(0, Theme.Sm, 0, 0), TextAnchor.UpperLeft, true, "Coach")
                 : Ui.Card(host, Color.black.WithAlpha(0.72f), Theme.RadiusMd, Theme.Gold.WithAlpha(0.55f), 1, Ui.Pad(Theme.Md, Theme.Sm), 0, true, "Coach");
+            // One row carries the lesson's title, its progress dots and the two links, so the coached hands keep the felt
+            // (and its cards) as large as the room allows; the dots say which of the three hands this is.
             var head = Ui.HStack(card, 8, null, TextAnchor.MiddleLeft, false);
             var left = Ui.HStack(head, 8, null, TextAnchor.MiddleLeft, false);
             left.FlexW();
-            Ui.Text(left, Loc.T("coachStep", ("hand", lesson + 1)), 12, Theme.Gold, FontKind.MonoBold, TextAlignmentOptions.Left, false, 1.2f);
-            for (var i = 0; i < Tutorial.Rounds; i++) W.Dot(left, 6, i <= lesson ? Theme.Gold : Theme.Border);
+            var titleCol = Ui.VStack(left, 0, null, TextAnchor.MiddleLeft, true, "Title");
+            titleCol.FlexW();
+            Ui.Text(titleCol, Loc.Joined(tip.TitleKeys), 15, Theme.TextPrimary, FontKind.SoraBold, TextAlignmentOptions.Left, true);
+            var dots = Ui.HStack(left, 4, null, TextAnchor.MiddleLeft, false, "Progress");
+            for (var i = 0; i < Tutorial.Rounds; i++) W.Dot(dots, 6, i <= lesson ? Theme.Gold : Theme.Border);
             Link(head, Loc.T("coachRules"), () => HowToPlaySheet.Show(overlays), Theme.Gold);
-            Ui.Spacer(head, 4);
             Link(head, Loc.T("coachSkip"), g.SkipTutorial, Theme.TextMuted);
-            Ui.Spacer(card, 2);
-            Ui.Text(card, Loc.Joined(tip.TitleKeys), 15, Theme.TextPrimary, FontKind.SoraBold, TextAlignmentOptions.TopLeft, true);
-            Ui.Spacer(card, 3);
             Ui.Text(card, body, 13, Theme.TextBody, FontKind.Sora, TextAlignmentOptions.TopLeft, true, 0, 6);
             if (!onSheet) Ui.Spacer(host, 8);
         }
