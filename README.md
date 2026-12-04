@@ -614,6 +614,9 @@ lines show the SDK initialising and the anonymous sign-in.
 
 ## Changelog
 
+### 2026-12-05
+- fix: **consent-mode defaults in the manifest**: analytics_storage granted, ad_storage, ad_user_data and ad_personalization_signals denied until the game sends the real answer. 1.8.15 (27).
+
 ### 2026-12-03
 - docs: **1.8.14 (26) sent to Play production** (full rollout, en-US release notes; managed publishing off, so it goes live on approval).
 - chore: **bumped to 1.8.14 (26)** for Play: Rewards, tournaments, side bets, Hint, skip-to-turn, deal again, court art.

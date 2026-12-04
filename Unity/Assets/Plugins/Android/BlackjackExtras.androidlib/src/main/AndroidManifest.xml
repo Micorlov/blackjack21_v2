@@ -15,6 +15,11 @@
         <!-- Explicitly on: analytics is never switched off globally. Only the player's Settings switch and, in the EEA, UK and
              Switzerland, Google's consent answer turn it off at runtime. -->
         <meta-data android:name="firebase_analytics_collection_enabled" android:value="true" />
+        <!-- Consent-mode defaults until GameController.ApplyAnalytics sends the real answer: analytics granted, ad signals denied. -->
+        <meta-data android:name="google_analytics_default_allow_analytics_storage" android:value="true" />
+        <meta-data android:name="google_analytics_default_allow_ad_storage" android:value="false" />
+        <meta-data android:name="google_analytics_default_allow_ad_user_data" android:value="false" />
+        <meta-data android:name="google_analytics_default_allow_ad_personalization_signals" android:value="false" />
         <!-- Analytics and Crashlytics collect from launch (so first_open is counted). The game turns them off at runtime when the
              player opts out or, in the EEA, UK and Switzerland, Google's consent form is declined. See FirebaseAnalyticsService. -->
         <activity android:name="com.unity3d.player.UnityPlayerActivity" android:exported="true">
