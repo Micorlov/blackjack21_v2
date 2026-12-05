@@ -22,10 +22,30 @@ previous 28 days in brackets):
 | 7-day device retention | 8 devices (−69%) | | | |
 | Rating | 5.00 (very few ratings) | ≥ 4.3 | ≥ 4.4 | ≥ 4.4 |
 | Top countries (acquisitions) | US 21 (−76%), Türkiye 8, Israel 6, Russia 6 | | | |
+| Ad revenue per user (28 days) | not measurable before ~2026-12-23 (`ad_paid` shipped 2026-11-25); Firebase shows 68 users / $13.88 | known | ≥ CPI ÷ 1.2 | ≥ CPI ÷ 1.2 |
 
 Reading it: almost all installs come from Play Explore (browse/search), and every number fell month on month.
 Only 57 of 132 acquisitions show a first open, and 7-day retention is 8 devices; activation and retention leak more
 than the listing does. Fix those before paying for traffic. Not pulled yet: search terms, Firebase D1, AdMob revenue.
+
+## What the checks found (2026-12-05)
+
+Details in `docs/growth/reports/2026-12-05.md`. Every agent works from these facts:
+
+- **Measure activation in Firebase, from `terms_shown`.** Play's "first opens" (57) undercounts; Firebase's first_open
+  (257) is inflated by Play pre-launch robots and test phones. From the 2026-12-05 build, test devices send no
+  analytics, the ACCEPT screen logs `terms_shown` / `terms_accepted`, and every screen change logs a screen_view.
+  Numbers from before that build are not comparable. EEA/UK users who decline consent are missing from GA4 but not
+  from Play.
+- **Tiny numbers.** ~10 real first opens a day: report 28-day windows with sample sizes; store experiments rarely
+  conclude.
+- **One listing change at a time, with its live date.** The sweep-pot short description is in review; experiment 1
+  waits until it is live.
+- **Open fixes:** the public page says "Teen" while the description says 18+; the trailer may say "No ads" (the app
+  shows ads); the invite reward is paid on join, not after the friend's 10th hand, and is granted client-side
+  (farmable); "play offline" is not yet verified on a phone in airplane mode; `docs/growth/README.md` still has
+  Flutter-era paths.
+- **Real players who reach the table stay:** 19,510 hands by 158 users, ~22 min average engagement.
 
 ×200 never comes from organic ASO alone at this size. It needs paid acquisition that pays back through AdMob revenue,
 which means the funnel (conversion, retention, ad revenue per user) has to be fixed **before** money goes in.
@@ -57,7 +77,7 @@ One audience, one promise: *"Blackjack you can actually read."*
 | Store listing experiments: one change at a time (icon, first screenshot, short description), 50/50, run until Play reports a result | `android-aso` · **aso-specialist** |
 | Custom store listings per country/language and one for the ad campaign | **aso-specialist** |
 | Screenshots and feature graphic refresh when an experiment wins | `play-listing-refresh` · **creative-producer** |
-| Reply to every review within 48 h; fix what 1–3★ reviews name | **growth-lead** |
+| Draft replies to new reviews in a weekly batch (Michael approves each); fix what 1–3★ reviews name | **growth-lead** |
 
 ### Phase 2 — Make each player bring the next one (weeks 2–6) · product changes
 
@@ -98,18 +118,19 @@ Gates 2 and 3 are reached by scaling Phase 4 country by country while the paybac
 Defined in `.claude/agents/` (this repo). They plan, draft and build; they never spend money, post publicly, send
 for review or reply to users without Michael's explicit yes in chat.
 
-| Agent | Job |
-|---|---|
-| `growth-lead` | Weekly report from Play Console + Firebase, picks the week's work, keeps this plan's table current |
-| `aso-specialist` | Keywords, listing copy in 10 locales, store listing experiments, custom store listings |
-| `creative-producer` | Screenshots, trailers, short videos and post drafts from real gameplay |
-| `retention-virality` | In-game invite, share, review and retention changes in the Unity code |
-| `ua-campaigns` | Google Ads / Meta campaign plans, policy checks, budget and kill rules |
+| Agent | Job | Skills it loads |
+|---|---|---|
+| `growth-lead` | Weekly report from Play Console + Firebase, picks the week's work, keeps this plan's table current | `android-aso` (to judge listing numbers), `dataviz` (charts) |
+| `aso-specialist` | Keywords, listing copy in 10 locales, store listing experiments, custom store listings | `android-aso`, `aso:aso`, `app-store-optimization`, `aso-optimizer` |
+| `creative-producer` | Screenshots, trailers, short videos and post drafts from real gameplay | `play-listing-refresh`, `game-commercial-reel`, `video-editing`, `design`, `short-ad-qa`, reelscope MCP |
+| `retention-virality` | In-game invite, share, review and retention changes in the Unity code | `invite-to-play`, `graphify` |
+| `ua-campaigns` | Google Ads / Meta campaign plans, policy checks, budget and kill rules | none fits; Google's and Meta's own policy pages |
 
 Use: *"Use the growth-lead agent to write this week's report"*, or ask for any agent by name.
 
 ## Skills used
 
 Installed and used: `android-aso`, `play-listing-refresh`, `game-commercial-reel`, `video-editing`, `aso:aso`,
-`app-store-optimization`, `aso-optimizer`, `design`, plus the reelscope MCP for short-video trends.
+`app-store-optimization`, `aso-optimizer`, `design`, `short-ad-qa`, `invite-to-play`, `dataviz`, plus the reelscope MCP
+for short-video trends.
 The public registry (claude-plugins.dev) was unavailable on 2026-12-05 (HTTP 402), so no new skill was installed.
