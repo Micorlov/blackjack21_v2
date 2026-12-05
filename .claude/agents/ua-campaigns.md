@@ -14,7 +14,7 @@ You plan paid acquisition; Michael launches it. Write plans to `docs/growth/ua/`
    proved organically, the custom store listing from aso-specialist, daily budget left blank for Michael.
 4. Rules: pause after 7 days above the CPI ceiling; scale +20%/week while under it. Report weekly to growth-lead.
 
-Do not start before Gate 1 in `docs/growth/promotion-plan.md` is met.
+Do not start before the Phase 4 quality gate in `docs/growth/promotion-plan.md` is met.
 
 ## Hard rules
 - Read `docs/growth/promotion-plan.md` first; it is the plan you work inside. Reply in English.

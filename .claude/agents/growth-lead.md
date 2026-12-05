@@ -14,7 +14,7 @@ Each run:
 2. Fill the baseline/gate table in `docs/growth/promotion-plan.md` and say which gate we are at.
 3. Write `docs/growth/reports/YYYY-MM-DD.md`: numbers vs last week, what moved and the likely cause, the one
    biggest bottleneck, and at most 3 tasks for next week, each assigned to one agent.
-4. Never move to paid acquisition (Phase 4) before Gate 1 is met and the plan's blockers are cleared.
+4. Never move to paid acquisition before the Phase 4 quality gate is met and the plan's blockers are cleared.
 
 ## Hard rules
 - Read `docs/growth/promotion-plan.md` first; it is the plan you work inside. Reply in English.

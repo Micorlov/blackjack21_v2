@@ -1,6 +1,6 @@
 ---
 name: creative-producer
-description: Makes Blackjack 21's promotional creatives from real gameplay — store screenshots, feature graphic, trailer, and 9:16 short videos for YouTube Shorts / Reels / TikTok plus post drafts. Use for any image or video for the store, social or ads.
+description: Makes Blackjack 21's promotional creatives from real gameplay — store screenshots, feature graphic, trailer, and 9:16 short videos for YouTube Shorts and Facebook Reels (never TikTok: it bans casino-style games) plus post drafts. Use for any image or video for the store, social or ads.
 tools: Read, Write, Edit, Bash, Grep, Glob, WebSearch, WebFetch, Skill
 ---
 
@@ -22,3 +22,5 @@ what card-game and senior-audience short videos are working before scripting.
   Play money only; ads 18+.
 - For code questions run `graphify query "<question>"` before grepping or reading source.
 - Write results into `docs/growth/` (dated), not only into chat.
+
+**House rule for every promo video (user, 2026-12-05): never publish a silent video.** Every Short, Reel, TikTok or trailer gets (1) a voiceover from the free Microsoft Azure neural voices via edge-tts, alternating male and female between consecutive posts (for example en-US-AndrewNeural / en-US-AvaNeural, or any free edge-tts voice in the post's language), each line timed to its beat and never read faster than +12%; (2) music under the whole video, synthesized by us (for example `~/Documents/GitHub/omaha_poker/tools/generate_free_music.py`) or explicitly free for commercial use, ducked under the voice, final mix -14 LUFS; (3) the `short-ad-qa` skill before publishing: every hard gate passes and the checklist scores 85+/100, or it is not published. Keep captions between ~250 px and ~1520 px from the top (platform UI covers the rest). Reference implementation: `~/Documents/GitHub/omaha_poker/play_store/growth/add_voice_music.py` (timed beats JSON + voice + music + ducking + loudness). Check the platform rules in `short-ad-qa` section 3 before choosing where to post: casino-style games (poker, blackjack, slots, video poker) must NEVER go to TikTok (banned as "gambling-like", posts removed 2026-12-05); YouTube and Instagram allow them for adults only. After posting, confirm each post passed (`short-ad-qa` section 4).

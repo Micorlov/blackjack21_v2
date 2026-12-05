@@ -29,9 +29,8 @@ One audience, one promise: *"Blackjack you can actually read."*
 
 ## Blockers to clear first (week 0)
 
-1. **Comeback dealing is undisclosed** (see `docs/engagement-research.md` §0). Paid ads and a bigger audience multiply
-   the reputational and policy risk. Disclose it in How to play and the listing, or put it behind a switch, before any
-   paid campaign.
+1. **Comeback Boost disclosure** — already disclosed in the app in all 10 locales and the en-US listing (commit
+   `5aff758`). Left to check: that build is the one live in production, and every locale's listing says it.
 2. **Simulated gambling policy.** Google Ads treats social casino apps as restricted: ads target 18+ only, and some
    countries require certification or don't allow them. Check the current Google Ads "Gambling and games" policy per
    country before choosing launch countries.
@@ -64,11 +63,15 @@ Every code change follows CLAUDE.md: build, install on the phone, README changel
 
 | Work | Skill / agent |
 |---|---|
-| 3 short vertical videos a week from real gameplay (sweep-pot moments, "can you read these cards?") for YouTube Shorts, Facebook Reels, TikTok | `game-commercial-reel`, `video-editing`, reelscope MCP · **creative-producer** |
+| 3 short vertical videos a week from real gameplay (sweep-pot moments, "can you read these cards?") for YouTube Shorts and Facebook Reels (not TikTok: it bans casino-style games) | `game-commercial-reel`, `video-editing`, reelscope MCP · **creative-producer** |
 | Facebook groups and pages for seniors' card games, solitaire and brain games (the audience's own channels) — posts drafted, Michael posts | **creative-producer** |
 | "More games" cross-promo between Orlov Games apps (already in Settings) | **growth-lead** |
 
-### Phase 4 — Paid acquisition (from week 6, only when Gate 1 is met) · budget Michael sets
+### Phase 4 — Paid acquisition (from week 6) · budget Michael sets
+
+Paid is what creates volume, so it is gated on **quality**, not on Gate 1's ×5: listing CTR at or above the baseline,
+D1 retention measured on complete cohorts, rating ≥ 4.3, and 28-day ad revenue per user known (from about 2026-12-23,
+since `ad_paid` shipped 2026-11-25). At ~10 first opens a day, store experiments rarely conclude; don't wait on them.
 
 | Work | Skill / agent |
 |---|---|

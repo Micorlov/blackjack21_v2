@@ -594,6 +594,9 @@ lines show the SDK initialising and the anonymous sign-in.
   sheet and copied link too. The existing two-sided reward (+200 joiner, +100 inviter) is unchanged.
 - fix: Hebrew had no "More games" label and sublabel (`moreGamesLabel`, `moreGamesSublabel`), which failed the
   every-key locale test.
+- docs: first growth-agent outputs: week-0 report and the numbers checklist (`docs/growth/reports/`), ASO keywords and
+  10-locale listing drafts (`docs/growth/aso/`), proposed store experiments, and a first Short with scripts and post
+  drafts (`marketing/2026-12-05/`). Nothing uploaded, posted or sent for review.
 - docs: Google Play promotion plan (`docs/growth/promotion-plan.md`) and five growth agents in `.claude/agents/`
   (growth-lead, aso-specialist, creative-producer, retention-virality, ua-campaigns). Plan only; nothing launched.
 - feat: the store listing now leads with the sweep pot: new first screenshots (the payoff, a three-step
