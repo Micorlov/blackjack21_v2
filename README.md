@@ -28,7 +28,8 @@ A Unity (Android) blackjack game with a multi-seat table and a friends race. Fou
 - **Play now** — guest entry opens the coached Bronze table directly, with no bet placed.
   Google sign-in stays available.
 - **Activation measurement** — first-hand, ten-hand and tutorial milestones, entry-choice events,
-  plus an export-based funnel and day-one retention report. See [growth measurement](docs/growth/README.md).
+  plus an export-based funnel and day-one retention report. See [growth measurement](docs/growth/README.md) and the
+  [promotion plan](docs/growth/promotion-plan.md).
 
 - **Blackjack table** — multi-seat felt with dealer area, hero hand, betting, insurance,
   splits/doubles, and settlement panels
@@ -583,6 +584,8 @@ lines show the SDK initialising and the anonymous sign-in.
 ## Changelog
 
 ### 2026-12-05
+- docs: Google Play promotion plan (`docs/growth/promotion-plan.md`) and five growth agents in `.claude/agents/`
+  (growth-lead, aso-specialist, creative-producer, retention-virality, ua-campaigns). Plan only; nothing launched.
 - feat: the store listing now leads with the sweep pot: new first screenshots (the payoff, a three-step
   "how the sweep pot works", big cards, coached hands) presented by the icon's dealer, and an en-US short and full
   description that open with the twist. The four new shots are labelled AI-generated in Play (they carry the
