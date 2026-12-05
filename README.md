@@ -588,6 +588,11 @@ lines show the SDK initialising and the anonymous sign-in.
 ## Changelog
 
 ### 2026-12-05
+- fix: **growth numbers count players, not test devices.** Usage reports are off on Play's pre-launch robots (Firebase
+  Test Lab's `firebase.test.lab` setting) and in the adb test build, which had inflated first opens and uninstalls. The
+  ACCEPT screen now logs `terms_shown` / `terms_accepted`, the missing step between `first_open` and
+  `onboarding_entry_selected`, and every screen change (and the screen the app opens on) logs a `screen_view`, so
+  engagement is no longer 91% "(not set)". Crash reports are unchanged.
 - feat: **ask for an invite right after a sweep-pot win.** The result sheet shows "Invite a friend, you both get chips"
   when the player takes the pot, and the WhatsApp message names the win; strings in all ten languages. New Firebase
   events `invite_opened` and `invite_reward_granted`, and `invite_shared` now carries `source` and covers the share

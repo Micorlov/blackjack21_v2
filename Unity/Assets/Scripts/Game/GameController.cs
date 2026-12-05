@@ -83,9 +83,14 @@ namespace Blackjack.Game
 
         public void Set(Func<AppState, AppState> change)
         {
+            var before = State.Screen;
             State = change(State);
+            // Every screen change reports a screen_view, so later events (user_engagement too) carry a screen name.
+            if (State.Screen != before) LogScreen();
             Changed?.Invoke(State);
         }
+
+        private void LogScreen() => _svc?.Analytics?.LogScreen(State.Screen.ToString().ToLowerInvariant());
 
         private void SetRound(Func<RoundState, RoundState> change) =>
             Set(s => s with { Round = change(s.Round) });
@@ -283,6 +288,7 @@ namespace Blackjack.Game
             Hydrate();
             // A new player has no save to hydrate from; reports and consent mode still need their first answer.
             ApplyAnalytics();
+            LogScreen(); // the screen the app opens on never goes through a change
             if (State.FirstSeenAtMs == 0)
             {
                 Set(s => s with { FirstSeenAtMs = new DateTimeOffset(_now()).ToUnixTimeMilliseconds() });
@@ -343,7 +349,6 @@ namespace Blackjack.Game
         private void Navigate(AppScreen screen)
         {
             Set(s => s with { Screen = screen });
-            _svc.Analytics.LogScreen(screen.ToString().ToLowerInvariant());
         }
 
         /// <summary>The Android back button: closes the topmost thing, or steps back one screen. True when handled.</summary>

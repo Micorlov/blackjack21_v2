@@ -14,6 +14,7 @@ Implemented locally on 2026-09-12. Production publication of this app build and 
 | Event | Meaning |
 |---|---|
 | `first_open` | Firebase SDK first open of this app instance; reinstall/reset can create another |
+| `terms_shown` / `terms_accepted` | First-launch ACCEPT screen shown / tapped (from 2026-12-05). Start funnels here: robots can still log `first_open` |
 | `onboarding_entry_selected` | Native guest/Google choice, with `method` |
 | `onboarding_complete` | Guest enters or Google sign-in succeeds |
 | `table_entered` | Player enters a table; existing event |
@@ -23,6 +24,8 @@ Implemented locally on 2026-09-12. Production publication of this app build and 
 | `ten_hands_completed` | Saved hand count crosses ten, including split hands |
 | `review_prompted` | Review service actually attempted |
 | `review_request_result` | `request_completed` or `unavailable_or_failed`; never proof of review |
+
+Test devices (Play pre-launch robots, the adb build) send no usage reports from 2026-12-05.
 
 The report uses an ordered funnel from first open → entry choice → table → first hand → ten hands. Tutorial completion/skip are separate so skipping an optional tutorial does not automatically count as failed activation. Day-one return means activity on the next **calendar day** in the chosen reporting timezone, not 24 elapsed hours. Activation has a fixed seven-calendar-day window; only fully observed cohorts are included. The current custom analytics service is disabled on web; compare Android app cohorts.
 

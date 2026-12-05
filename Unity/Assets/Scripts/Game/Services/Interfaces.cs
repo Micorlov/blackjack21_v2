@@ -77,6 +77,8 @@ namespace Blackjack.Game.Services
 
     public static class AnalyticsEvent
     {
+        public const string TermsShown = "terms_shown";
+        public const string TermsAccepted = "terms_accepted";
         public const string EntrySelected = "onboarding_entry_selected";
         public const string OnboardingComplete = "onboarding_complete";
         public const string FirstHand = "first_hand_completed";

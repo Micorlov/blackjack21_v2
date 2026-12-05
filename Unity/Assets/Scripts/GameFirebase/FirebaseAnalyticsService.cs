@@ -22,21 +22,48 @@ namespace Blackjack.Game.Firebase
         /// </summary>
         public static bool CollectionAllowed { get; private set; } = true;
 
-        private bool _enabled = true;
+        private bool _enabled = !TestDevice;
 
         public void SetEnabled(bool enabled)
         {
-            _enabled = enabled;
+            _enabled = enabled && !TestDevice;
             CollectionAllowed = enabled;
             try
             {
 #if !BJ_FIREBASE_EMULATOR
                 // Explicit every time: Crashlytics keeps its last override across launches.
-                FirebaseAnalytics.SetAnalyticsCollectionEnabled(enabled);
+                FirebaseAnalytics.SetAnalyticsCollectionEnabled(_enabled);
                 Crashlytics.IsCrashlyticsCollectionEnabled = enabled;
 #endif
             }
             catch (Exception e) { Debug.LogWarning("Analytics.SetEnabled failed: " + e.Message); }
+        }
+
+        /// <summary>
+        /// Usage reports stay off on devices that are not players, so the funnel counts people: Play's pre-launch robots
+        /// (Firebase Test Lab sets the <c>firebase.test.lab</c> system setting) and the adb test build (Google's sample ads).
+        /// Crash reports still follow the player's choice. shortcut: the SDK's automatic first_open can still land before
+        /// this runs on a robot; start funnels at terms_shown, not first_open.
+        /// </summary>
+        private static readonly bool TestDevice = IsTestDevice();
+
+        private static bool IsTestDevice()
+        {
+#if ADMOB_TEST_ADS
+            return true;
+#elif UNITY_ANDROID && !UNITY_EDITOR
+            try
+            {
+                using var player = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
+                using var activity = player.GetStatic<AndroidJavaObject>("currentActivity");
+                using var resolver = activity.Call<AndroidJavaObject>("getContentResolver");
+                using var settings = new AndroidJavaClass("android.provider.Settings$System");
+                return settings.CallStatic<string>("getString", resolver, "firebase.test.lab") == "true";
+            }
+            catch (Exception e) { Debug.LogWarning("Test Lab check failed: " + e.Message); return false; }
+#else
+            return false;
+#endif
         }
 
         public void SetConsent(Core.ConsentSignals consent)

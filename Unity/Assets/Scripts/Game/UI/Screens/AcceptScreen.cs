@@ -2,6 +2,7 @@ using System;
 using System.Text.RegularExpressions;
 using TMPro;
 using UnityEngine;
+using Blackjack.Game.Services;
 using UnityEngine.EventSystems;
 
 namespace Blackjack.Game.UI
@@ -23,6 +24,8 @@ namespace Blackjack.Game.UI
 
         public static void Build(RectTransform parent, GameController g, Action accepted)
         {
+            // The step between first_open and the entry choice; without these the funnel cannot show who stops here.
+            g.Services.Analytics?.LogEvent(AnalyticsEvent.TermsShown);
             var root = Ui.Node("Accept", parent).Fill();
             var table = Ui.Box(root, Theme.Felt, 0, "Table");
             table.rectTransform.Fill();
@@ -53,6 +56,7 @@ namespace Blackjack.Game.UI
             {
                 PlayerPrefs.SetInt(Pref, 1);
                 PlayerPrefs.Save();
+                g.Services.Analytics?.LogEvent(AnalyticsEvent.TermsAccepted);
                 accepted();
             }, 20, 0, 24);
             Ui.Spacer(card, Theme.Md);
