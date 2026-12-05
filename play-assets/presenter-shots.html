@@ -1,0 +1,60 @@
+<!doctype html>
+<!-- Presenter store shots: the icon's dealer (src/presenter.png) beside a crop of an existing store shot.
+     Render: tool/make_presenter_shots.sh  ->  presenter-01..03.png (1344x2688, same canvas as screen-*.png). -->
+<html><head><meta charset="utf-8">
+<style>
+  html, body { margin: 0; padding: 0; }
+  body {
+    width: 1344px; height: 2688px; overflow: hidden; position: relative;
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    background: radial-gradient(ellipse 95% 55% at 50% 12%, #1b6b4f 0%, #10402f 50%, #07271d 100%);
+  }
+  .head { position: absolute; top: 74px; left: 0; right: 0; text-align: center;
+          font-size: 104px; line-height: 1.16; font-weight: 700; color: #fff; }
+  .head span { color: #e8b64c; display: block; }
+  .phone { position: absolute; overflow: hidden; border-radius: 44px; border: 6px solid #e8b64c;
+           box-shadow: 0 34px 60px rgba(0,0,0,.6); background: #07271d; }
+  .phone img { position: absolute; transform-origin: 0 0; }
+  .her { position: absolute; bottom: 0; z-index: 2; filter: drop-shadow(0 0 46px rgba(0,0,0,.55)); }
+  .bubble { position: absolute; z-index: 3; background: #fff; color: #0e3a2c; border-radius: 40px;
+            padding: 36px 40px; font-size: 54px; line-height: 1.14; font-weight: 800; box-sizing: border-box;
+            box-shadow: 0 20px 44px rgba(0,0,0,.45); }
+  .bubble b { color: #b9821a; }
+  .bubble:after { content: ""; position: absolute; border: 26px solid transparent; }
+  .tail-right:after { right: -52px; top: 46%; border-left: 34px solid #fff; border-right: 0; }
+  .tail-down:after { bottom: -52px; left: 30%; border-top: 34px solid #fff; border-bottom: 0; }
+</style></head>
+<body>
+  <div class="head" id="head"></div>
+  <div class="phone" id="phone"><img id="shot"></div>
+  <img class="her" id="her" src="src/presenter.png">
+  <div class="bubble" id="bubble"></div>
+<script>
+  // crop = [x, y, w, h] in the source composite; panel = [x, y, w]; her = [x, w]; bubble = [x, y, w, tail]
+  const SHOTS = {
+    1: { src: 'screen-01.png', crop: [152, 860, 1038, 1040], panel: [40, 404, 1264], her: [440, 900],
+         head: ['BIG CARDS', 'Free blackjack, offline'],
+         bubble: [30, 1790, 400, 'right'], tip: '14 against a dealer 10?<br><b>Take a hit.</b>' },
+    2: { src: 'screen-02.png', crop: [152, 860, 1038, 1535], panel: [40, 404, 800], her: [400, 920],
+         head: ['Beat the table.', 'Sweep the pot.'],
+         bubble: [876, 1100, 430, 'down'], tip: 'Best hand at the table <b>sweeps the pot.</b>' },
+    3: { src: 'screen-04.png', crop: [152, 975, 1038, 1485], panel: [40, 404, 800], her: [400, 920],
+         head: ['Learn blackjack 21', 'in three hands'],
+         bubble: [876, 1100, 430, 'down'], tip: 'New to 21? <b>I\'ll coach you</b> through it.' },
+  };
+  const c = SHOTS[+new URLSearchParams(location.search).get('n')];
+  const [cx, cy, cw, ch] = c.crop, [px, py, pw] = c.panel, k = pw / cw;
+  document.getElementById('head').innerHTML = c.head[0] + '<span>' + c.head[1] + '</span>';
+  const phone = document.getElementById('phone').style;
+  Object.assign(phone, { left: px + 'px', top: py + 'px', width: pw + 'px', height: ch * k + 'px' });
+  const shot = document.getElementById('shot');
+  shot.src = c.src;
+  shot.style.transform = `scale(${k})`;
+  Object.assign(shot.style, { left: -cx * k + 'px', top: -cy * k + 'px' });
+  Object.assign(document.getElementById('her').style, { left: c.her[0] + 'px', width: c.her[1] + 'px' });
+  const b = document.getElementById('bubble');
+  b.innerHTML = c.tip;
+  b.className = 'bubble tail-' + c.bubble[3];
+  Object.assign(b.style, { left: c.bubble[0] + 'px', top: c.bubble[1] + 'px', width: c.bubble[2] + 'px' });
+</script>
+</body></html>

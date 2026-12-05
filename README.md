@@ -370,6 +370,14 @@ Tablet captures come from the same emulator with `adb shell wm size 1200x1920` (
 `1600x2560`) plus a matching `wm density`; reset both with `wm size reset` / `wm density reset`
 afterwards. The feature graphic is rendered from its HTML with headless Chrome at 1024×500.
 
+`play-assets/presenter-01..03.png` put the icon's dealer next to crops of `screen-01`, `screen-02` and
+`screen-04`, each with a tip in a speech bubble that is true for the screen shown, so the store images
+continue the story the icon starts. `tool/make_presenter_shots.sh` renders them from
+`play-assets/presenter-shots.html` with headless Chrome (crops and positions sit in its `SHOTS` table).
+Her cutout, `play-assets/src/presenter.png`, was lifted from `icon-master.png` with Apple Vision's subject
+lifting and its bottom edge faded. They are not live yet; they were made as the variant for a store
+listing experiment.
+
 Store *text* and *images* both go through the Play Developer API and need no browser:
 
 ```bash
@@ -568,6 +576,10 @@ A Core change is not done until the EditMode suite passes. Check on a device or 
 lines show the SDK initialising and the anonymous sign-in.
 
 ## Changelog
+
+### 2026-12-05
+- feat: three new store screenshots with the icon's dealer presenting the table (`play-assets/presenter-01..03.png`,
+  built by `tool/make_presenter_shots.sh`), so the listing matches the icon; not uploaded to Play yet.
 
 ### 2026-12-03
 - fix: **sizes meet Android's guidelines on narrow phones too.** The canvas scaled by screen pixels from a 412×892
