@@ -64,6 +64,8 @@
 "inviteButtonWhatsApp": "Invite via WhatsApp",
 "inviteButtonShare": "Share link",
 "inviteCopyLink": "Copy link",
+"sweepInvite": "邀请好友，你们都能得到筹码",
+"inviteMessageSweep": "🃏 我刚在 Blackjack 21 赢下了横扫底池（{amount} 筹码）。加入我的牌桌，我们都能得到免费筹码：\n{url}",
 "joinedTableToast": "Joined the table — +{chips} welcome chips!",
 "joinAlreadyMemberToast": "Back at your friends' table",
 "joinOwnTableToast": "This is your own table",

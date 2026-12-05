@@ -398,5 +398,11 @@ namespace Blackjack.Core.Tests
             Assert.IsNull(InviteLink.CodeFromText("hello there"));
             Assert.IsNull(InviteLink.CodeFromText(""));
         }
+
+        [TestCase(150, false, true)]
+        [TestCase(0, false, false)]
+        [TestCase(150, true, false)]
+        public void OfferAfterHand_onlyAfterTheHeroTakesTheSweepPot_outsideTheCoachedHands(int sweep, bool coaching, bool expected) =>
+            Assert.AreEqual(expected, InviteLink.OfferAfterHand(sweep, coaching));
     }
 }

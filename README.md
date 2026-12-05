@@ -112,7 +112,11 @@ A Unity (Android) blackjack game with a multi-seat table and a friends race. Fou
   +200 welcome chips the moment they join, and the inviter gets +100 chips per real friend who
   joins their link, with a toast and (when enabled) a local notification ("Maya joined your
   table!"). Credit is derived live from who invited whom, never a counter that can drift, and each
-  join pays exactly once even across a relaunch
+  join pays exactly once even across a relaunch. Taking the sweep pot puts one gold "Invite a friend, you both
+  get chips" link on the result sheet (not during the coached first hands); it opens WhatsApp with the win as the hook
+  ("I just took the sweep pot (150 chips)…") and the usual join link. Firebase logs `invite_shared` (channel and source:
+  `invite` or `sweep_win`), `invite_opened` when a valid link reaches the app, and `invite_reward_granted` (role
+  `friend` or `inviter`, chips) so the invite funnel can be measured
 - **Real table presence** — a lobby table card shows real friends actually seated there right now
   ("Maya is here", with her avatar) and lets you tap straight in to join them — replacing the old
   hardcoded "2 friends here" placeholder text
@@ -584,6 +588,12 @@ lines show the SDK initialising and the anonymous sign-in.
 ## Changelog
 
 ### 2026-12-05
+- feat: **ask for an invite right after a sweep-pot win.** The result sheet shows "Invite a friend, you both get chips"
+  when the player takes the pot, and the WhatsApp message names the win; strings in all ten languages. New Firebase
+  events `invite_opened` and `invite_reward_granted`, and `invite_shared` now carries `source` and covers the share
+  sheet and copied link too. The existing two-sided reward (+200 joiner, +100 inviter) is unchanged.
+- fix: Hebrew had no "More games" label and sublabel (`moreGamesLabel`, `moreGamesSublabel`), which failed the
+  every-key locale test.
 - docs: Google Play promotion plan (`docs/growth/promotion-plan.md`) and five growth agents in `.claude/agents/`
   (growth-lead, aso-specialist, creative-producer, retention-virality, ua-campaigns). Plan only; nothing launched.
 - feat: the store listing now leads with the sweep pot: new first screenshots (the payoff, a three-step

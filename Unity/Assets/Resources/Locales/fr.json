@@ -64,6 +64,8 @@
 "inviteButtonWhatsApp": "Invite via WhatsApp",
 "inviteButtonShare": "Share link",
 "inviteCopyLink": "Copy link",
+"sweepInvite": "Invitez un ami, vous recevez tous deux des jetons",
+"inviteMessageSweep": "🃏 Je viens de remporter le pot de balayage ({amount} jetons) au Blackjack 21. Rejoins ma table et on reçoit tous les deux des jetons gratuits :\n{url}",
 "joinedTableToast": "Joined the table — +{chips} welcome chips!",
 "joinAlreadyMemberToast": "Back at your friends' table",
 "joinOwnTableToast": "This is your own table",

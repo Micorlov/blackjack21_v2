@@ -64,6 +64,8 @@
 "inviteButtonWhatsApp": "Invite via WhatsApp",
 "inviteButtonShare": "Share link",
 "inviteCopyLink": "Copy link",
+"sweepInvite": "友だちを招待すると、2人ともチップがもらえます",
+"inviteMessageSweep": "🃏 Blackjack 21でスイープポット（{amount}チップ）を獲得したよ。私のテーブルに参加すると、2人とも無料チップがもらえる：\n{url}",
 "joinedTableToast": "Joined the table — +{chips} welcome chips!",
 "joinAlreadyMemberToast": "Back at your friends' table",
 "joinOwnTableToast": "This is your own table",

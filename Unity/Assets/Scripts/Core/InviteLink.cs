@@ -15,6 +15,12 @@ namespace Blackjack.Core
 
         public static string UriFor(string code) => $"https://{Host}/join/{code}";
 
+        /// <summary>
+        /// Whether the result sheet asks for an invite: only right after the hero takes the sweep pot (a win worth showing),
+        /// never during the coached first hands, which already fill the sheet.
+        /// </summary>
+        public static bool OfferAfterHand(int heroSweepAmount, bool coaching) => heroSweepAmount > 0 && !coaching;
+
         public static bool IsValidCode(string code) =>
             code != null && code.Length == CodeLength && code.All(c => CodeAlphabet.IndexOf(c) >= 0);
 

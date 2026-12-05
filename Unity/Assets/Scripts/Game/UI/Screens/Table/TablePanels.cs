@@ -331,6 +331,15 @@ namespace Blackjack.Game.UI
                 r.RoundHandNet > 0 ? Theme.WinLight : r.RoundHandNet < 0 ? Theme.LoseOnPanel : Theme.Ivory, null);
             if (r.SweepAmount > 0) Line(sheet, Loc.T("gameSweepPot"), "+" + Money(r.SweepAmount), Theme.Gold, Theme.Gold);
             Line(sheet, Loc.T("gameBalance"), Money(r.Chips), Theme.Ivory, null, last: true);
+            // A sweep-pot win is the moment worth showing a friend: one gold link, wrapped so long locales still fit.
+            var coaching = Tutorial.Active(s.TutorialDismissed, true, s.TutorialRoundsSeen, r.Phase, r.MessageType == MessageType.Push) != null;
+            if (InviteLink.OfferAfterHand(r.SweepAmount, coaching))
+            {
+                var invite = Ui.VStack(sheet, 0, Ui.Pad(Theme.Sm, Theme.Md), TextAnchor.MiddleCenter, true, "SweepInvite");
+                invite.MinSize(null, Theme.MinTarget);
+                Ui.Text(invite, Loc.T("sweepInvite"), Type.Body.WithFont(FontKind.SoraBold), Theme.Gold, TextAlignmentOptions.Center);
+                invite.MakePressable(_g.ShareSweepWin);
+            }
             // The coached lesson rides on the sheet rather than floating above it, where it lay over the seats.
             CoachCard.Build(sheet, s, _g, _overlays, onSheet: true);
             Ui.Spacer(sheet, Theme.Sm);

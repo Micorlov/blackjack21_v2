@@ -64,6 +64,8 @@
 "inviteButtonWhatsApp": "Invite via WhatsApp",
 "inviteButtonShare": "Share link",
 "inviteCopyLink": "Copy link",
+"sweepInvite": "Invite a friend, you both get chips",
+"inviteMessageSweep": "🃏 I just took the sweep pot ({amount} chips) in Blackjack 21. Join my table and we both get free chips:\n{url}",
 "joinedTableToast": "Joined the table — +{chips} welcome chips!",
 "joinAlreadyMemberToast": "Back at your friends' table",
 "joinOwnTableToast": "This is your own table",

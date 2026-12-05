@@ -91,6 +91,10 @@ namespace Blackjack.Game.Services
         public const string TableEntered = "table_entered";
         public const string Rebuy = "rebuy";
         public const string InviteShared = "invite_shared";
+        /// <summary>A valid invite link reached the app (cold start or while running).</summary>
+        public const string InviteOpened = "invite_opened";
+        /// <summary>Chips paid for an invite; role is "friend" (joined a table) or "inviter" (a referred friend joined).</summary>
+        public const string InviteRewardGranted = "invite_reward_granted";
         public const string OutOfChips = "out_of_chips";
         public const string ReviewPrompted = "review_prompted";
         public const string AdRewardEarned = "ad_reward_earned";

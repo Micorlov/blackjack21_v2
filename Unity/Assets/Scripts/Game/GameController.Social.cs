@@ -121,6 +121,8 @@ namespace Blackjack.Game
                     ? $"{unpaid[0].FirstName} joined your table! +{Referrals.JoinChips} chips"
                     : $"{unpaid.Count} friends joined your table! +{chips} chips";
                 ShowToast(body);
+                _svc.Analytics.LogEvent(AnalyticsEvent.InviteRewardGranted,
+                    new Dictionary<string, object> { ["role"] = "inviter", ["chips"] = chips, ["friends"] = unpaid.Count });
                 // A notification only makes sense for a live update, never the first snapshot after (re)subscribing.
                 if (wasWatchingBefore && State.NotifSocial)
                 {
@@ -200,21 +202,35 @@ namespace Blackjack.Game
             });
         }
 
-        public void ShareInviteWhatsApp() => EnsureGroupCode(code =>
+        public void ShareInviteWhatsApp() => ShareOnWhatsApp(InviteText, "invite");
+
+        /// <summary>The result sheet's ask after a sweep-pot win: the same invite link, with the win as the hook.</summary>
+        public void ShareSweepWin()
         {
-            var url = "https://wa.me/?text=" + Uri.EscapeDataString(InviteText(code));
+            var amount = TableCatalog.FormatChips(Round.SweepAmount);
+            ShareOnWhatsApp(code => Loc.T("inviteMessageSweep", ("amount", amount), ("url", InviteLink.UriFor(code))), "sweep_win");
+        }
+
+        private void ShareOnWhatsApp(Func<string, string> text, string source) => EnsureGroupCode(code =>
+        {
+            var url = "https://wa.me/?text=" + Uri.EscapeDataString(text(code));
             var opened = _svc.Platform.OpenUrl(url);
             if (!opened) ShowToast(Loc.Or("toastWhatsAppFailed", "Could not open WhatsApp"));
             _svc.Analytics.LogEvent(AnalyticsEvent.InviteShared,
-                new Dictionary<string, object> { ["channel"] = "whatsapp", ["opened"] = opened ? 1 : 0 });
+                new Dictionary<string, object> { ["channel"] = "whatsapp", ["source"] = source, ["opened"] = opened ? 1 : 0 });
         });
 
-        public void ShareInviteSheet() => EnsureGroupCode(code => _svc.Platform.Share(InviteText(code)));
+        public void ShareInviteSheet() => EnsureGroupCode(code =>
+        {
+            _svc.Platform.Share(InviteText(code));
+            _svc.Analytics.LogEvent(AnalyticsEvent.InviteShared, new Dictionary<string, object> { ["channel"] = "sheet", ["source"] = "invite" });
+        });
 
         public void CopyInviteLink() => EnsureGroupCode(code =>
         {
             _svc.Platform.SetClipboard(InviteLink.UriFor(code));
             ShowToast(Loc.Or("toastLinkCopied", "Link copied"));
+            _svc.Analytics.LogEvent(AnalyticsEvent.InviteShared, new Dictionary<string, object> { ["channel"] = "copy", ["source"] = "invite" });
         });
 
         // ---- joining --------------------------------------------------------------------------------
@@ -235,6 +251,7 @@ namespace Blackjack.Game
         {
             var code = InviteLink.CodeFromRoute(route);
             if (code == null) return;
+            _svc.Analytics.LogEvent(AnalyticsEvent.InviteOpened, new Dictionary<string, object> { ["ready"] = State.SocialReady ? 1 : 0 });
             if (State.SocialReady) JoinCode(code, viaLink: true);
             else Set(s => s with { PendingJoinCode = code });
         }
@@ -288,6 +305,8 @@ namespace Blackjack.Game
                         ReportScore();
                         ScheduleSave();
                         ShowToast(Loc.T("joinedTableToast", ("chips", Referrals.WelcomeChips)));
+                        _svc.Analytics.LogEvent(AnalyticsEvent.InviteRewardGranted, new Dictionary<string, object>
+                            { ["role"] = "friend", ["chips"] = Referrals.WelcomeChips, ["via_link"] = viaLink ? 1 : 0 });
                         PlaySfx(GameSfx.Win);
                         HapticMedium();
                         break;
