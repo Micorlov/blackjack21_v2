@@ -370,13 +370,18 @@ Tablet captures come from the same emulator with `adb shell wm size 1200x1920` (
 `1600x2560`) plus a matching `wm density`; reset both with `wm size reset` / `wm density reset`
 afterwards. The feature graphic is rendered from its HTML with headless Chrome at 1024×500.
 
-`play-assets/presenter-01..03.png` put the icon's dealer next to crops of `screen-01`, `screen-02` and
-`screen-04`, each with a tip in a speech bubble that is true for the screen shown, so the store images
-continue the story the icon starts. `tool/make_presenter_shots.sh` renders them from
-`play-assets/presenter-shots.html` with headless Chrome (crops and positions sit in its `SHOTS` table).
-Her cutout, `play-assets/src/presenter.png`, was lifted from `icon-master.png` with Apple Vision's subject
-lifting and its bottom edge faded. They are not live yet; they were made as the variant for a store
-listing experiment.
+`play-assets/presenter-01..04.png` are the first four phone screenshots and tell the game's twist, the
+sweep pot: 01 is the payoff ("Beat the dealer. Take the table." over the real sweep result), 02 explains it
+in three steps with crops of that same result screen (players who bust or lose to the dealer drop their bet
+in the pot, you beat the dealer, the highest hand at the table takes it all), 03 is the big-cards hand and 04
+the coached first hands. The icon's dealer presents each one with a tip that is true for the screen shown,
+so the store images continue the story the icon starts. `tool/make_presenter_shots.sh` renders them from
+`play-assets/presenter-shots.html` with headless Chrome (crops, positions and step art sit in its `SHOTS`
+table). Her cutout, `play-assets/src/presenter.png`, was lifted from `icon-master.png` with Apple Vision's
+subject lifting and its bottom edge faded. The phone set on Play is presenter-01..04 followed by `screen-03`,
+`screen-05`, `screen-06` and `screen-07`, and the en-US short description reads "Free blackjack 21 with a
+twist: beat the dealer, sweep the losers' chips." with a "THE TWIST: SWEEP THE POT" section under the full
+description's opening paragraph.
 
 Store *text* and *images* both go through the Play Developer API and need no browser:
 
@@ -578,8 +583,9 @@ lines show the SDK initialising and the anonymous sign-in.
 ## Changelog
 
 ### 2026-12-05
-- feat: three new store screenshots with the icon's dealer presenting the table (`play-assets/presenter-01..03.png`,
-  built by `tool/make_presenter_shots.sh`), so the listing matches the icon; not uploaded to Play yet.
+- feat: the store listing now leads with the sweep pot: new first screenshots (the payoff, a three-step
+  "how the sweep pot works", big cards, coached hands) presented by the icon's dealer, and an en-US short and full
+  description that open with the twist. Saved in Play Console, not yet sent for review.
 
 ### 2026-12-03
 - fix: **sizes meet Android's guidelines on narrow phones too.** The canvas scaled by screen pixels from a 412×892

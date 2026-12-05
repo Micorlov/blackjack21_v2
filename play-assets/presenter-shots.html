@@ -1,6 +1,6 @@
 <!doctype html>
-<!-- Presenter store shots: the icon's dealer (src/presenter.png) beside a crop of an existing store shot.
-     Render: tool/make_presenter_shots.sh  ->  presenter-01..03.png (1344x2688, same canvas as screen-*.png). -->
+<!-- Presenter store shots: the icon's dealer (src/presenter.png) beside crops of the existing store shots.
+     Render: tool/make_presenter_shots.sh  ->  presenter-01..04.png (1344x2688, same canvas as screen-*.png). -->
 <html><head><meta charset="utf-8">
 <style>
   html, body { margin: 0; padding: 0; }
@@ -14,7 +14,18 @@
   .head span { color: #e8b64c; display: block; }
   .phone { position: absolute; overflow: hidden; border-radius: 44px; border: 6px solid #e8b64c;
            box-shadow: 0 34px 60px rgba(0,0,0,.6); background: #07271d; }
-  .phone img { position: absolute; transform-origin: 0 0; }
+  .crop { position: relative; overflow: hidden; display: inline-block; flex: none; }
+  .crop img, .phone img { position: absolute; transform-origin: 0 0; }
+  .steps { position: absolute; left: 40px; right: 40px; top: 404px; display: flex; flex-direction: column; gap: 34px; }
+  .step { display: flex; gap: 30px; align-items: flex-start; background: #14513a; border: 4px solid #e8b64c;
+          border-radius: 40px; padding: 40px 38px; box-shadow: 0 24px 44px rgba(0,0,0,.45); }
+  .num { flex: none; width: 104px; height: 104px; border-radius: 52px; background: #e8b64c; color: #0e3a2c;
+         font-size: 66px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+  .txt { color: #fff; font-size: 60px; line-height: 1.14; font-weight: 700; }
+  .txt b { color: #e8b64c; }
+  .art { display: flex; flex-wrap: wrap; gap: 18px; align-items: center; margin-top: 22px; color: #cfe0d8;
+         font-size: 44px; font-weight: 700; }
+  .art .crop { border-radius: 20px; box-shadow: 0 6px 16px rgba(0,0,0,.35); }
   .her { position: absolute; bottom: 0; z-index: 2; filter: drop-shadow(0 0 46px rgba(0,0,0,.55)); }
   .bubble { position: absolute; z-index: 3; background: #fff; color: #0e3a2c; border-radius: 40px;
             padding: 36px 40px; font-size: 54px; line-height: 1.14; font-weight: 800; box-sizing: border-box;
@@ -26,31 +37,71 @@
 </style></head>
 <body>
   <div class="head" id="head"></div>
-  <div class="phone" id="phone"><img id="shot"></div>
   <img class="her" id="her" src="src/presenter.png">
   <div class="bubble" id="bubble"></div>
 <script>
-  // crop = [x, y, w, h] in the source composite; panel = [x, y, w]; her = [x, w]; bubble = [x, y, w, tail]
+  // crop = [x, y, w, h] in the source composite; panel = [x, y, w]; her = [x, w]; bubble = [x, y, w, tail].
+  // steps replace the panel: each is [text, [crop, ...]] with crops [x, y, w, h, scale] from `src`, or a string.
+  const SWEEP = 'screen-02.png';
   const SHOTS = {
-    1: { src: 'screen-01.png', crop: [152, 860, 1038, 1040], panel: [40, 404, 1264], her: [440, 900],
+    1: { src: SWEEP, crop: [152, 1440, 1038, 955], panel: [40, 404, 1264], her: [440, 900],
+         head: ['Beat the dealer.', 'Take the table.'],
+         bubble: [30, 1790, 400, 'right'], tip: 'They lose,<br><b>you collect.</b>' },
+    2: { src: SWEEP, her: [440, 900],
+         head: ['How the', 'sweep pot works'],
+         steps: [
+           ['Players who <b>bust</b> or <b>lose to the dealer</b> drop their bet in the pot',
+            [[862, 1452, 282, 58, 1.45], [852, 1752, 300, 58, 1.45], [214, 1752, 268, 58, 1.45]]],
+           ['You <b>beat the dealer</b>',
+            [[488, 1470, 370, 118, 1.5], 'vs', [968, 924, 162, 118, 1.5]]],
+           ['Highest hand at the table <b>takes it all</b>',
+            [[418, 1222, 510, 76, 1.9]]],
+         ],
+         bubble: [30, 1790, 400, 'right'], tip: 'Watch them bust,<br><b>then collect.</b>' },
+    3: { src: 'screen-01.png', crop: [152, 860, 1038, 1040], panel: [40, 404, 1264], her: [440, 900],
          head: ['BIG CARDS', 'Free blackjack, offline'],
          bubble: [30, 1790, 400, 'right'], tip: '14 against a dealer 10?<br><b>Take a hit.</b>' },
-    2: { src: 'screen-02.png', crop: [152, 860, 1038, 1535], panel: [40, 404, 800], her: [400, 920],
-         head: ['Beat the table.', 'Sweep the pot.'],
-         bubble: [876, 1100, 430, 'down'], tip: 'Best hand at the table <b>sweeps the pot.</b>' },
-    3: { src: 'screen-04.png', crop: [152, 975, 1038, 1485], panel: [40, 404, 800], her: [400, 920],
+    4: { src: 'screen-04.png', crop: [152, 975, 1038, 1485], panel: [40, 404, 800], her: [400, 920],
          head: ['Learn blackjack 21', 'in three hands'],
          bubble: [876, 1100, 430, 'down'], tip: 'New to 21? <b>I\'ll coach you</b> through it.' },
   };
+
+  function crop(src, x, y, w, h, k, cls) {
+    const box = document.createElement('div'), img = document.createElement('img');
+    box.className = cls;
+    Object.assign(box.style, { width: w * k + 'px', height: h * k + 'px' });
+    img.src = src;
+    img.style.transform = `scale(${k})`;
+    Object.assign(img.style, { left: -x * k + 'px', top: -y * k + 'px' });
+    box.appendChild(img);
+    return box;
+  }
+
   const c = SHOTS[+new URLSearchParams(location.search).get('n')];
-  const [cx, cy, cw, ch] = c.crop, [px, py, pw] = c.panel, k = pw / cw;
   document.getElementById('head').innerHTML = c.head[0] + '<span>' + c.head[1] + '</span>';
-  const phone = document.getElementById('phone').style;
-  Object.assign(phone, { left: px + 'px', top: py + 'px', width: pw + 'px', height: ch * k + 'px' });
-  const shot = document.getElementById('shot');
-  shot.src = c.src;
-  shot.style.transform = `scale(${k})`;
-  Object.assign(shot.style, { left: -cx * k + 'px', top: -cy * k + 'px' });
+  if (c.steps) {
+    const list = document.createElement('div');
+    list.className = 'steps';
+    c.steps.forEach(([text, arts], i) => {
+      const step = document.createElement('div'), body = document.createElement('div'), art = document.createElement('div');
+      step.className = 'step';
+      step.innerHTML = `<div class="num">${i + 1}</div>`;
+      body.innerHTML = `<div class="txt">${text}</div>`;
+      art.className = 'art';
+      arts.forEach(a => art.appendChild(typeof a === 'string'
+        ? Object.assign(document.createElement('span'), { textContent: a })
+        : crop(c.src, a[0], a[1], a[2], a[3], a[4], 'crop')));
+      body.appendChild(art);
+      step.appendChild(body);
+      list.appendChild(step);
+    });
+    document.body.appendChild(list);
+  } else {
+    const [cx, cy, cw, ch] = c.crop, [px, py, pw] = c.panel;
+    const phone = crop(c.src, cx, cy, cw, ch, pw / cw, 'phone');
+    Object.assign(phone.style, { left: px + 'px', top: py + 'px' });
+    document.body.appendChild(phone);
+  }
   Object.assign(document.getElementById('her').style, { left: c.her[0] + 'px', width: c.her[1] + 'px' });
   const b = document.getElementById('bubble');
   b.innerHTML = c.tip;
