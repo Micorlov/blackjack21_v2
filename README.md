@@ -585,7 +585,8 @@ lines show the SDK initialising and the anonymous sign-in.
 ### 2026-12-05
 - feat: the store listing now leads with the sweep pot: new first screenshots (the payoff, a three-step
   "how the sweep pot works", big cards, coached hands) presented by the icon's dealer, and an en-US short and full
-  description that open with the twist. Saved in Play Console, not yet sent for review.
+  description that open with the twist. The four new shots are labelled AI-generated in Play (they carry the
+  icon's AI-made dealer art). Sent for review together with the 1.8.15 rollout, which restarted that review.
 
 ### 2026-12-03
 - fix: **sizes meet Android's guidelines on narrow phones too.** The canvas scaled by screen pixels from a 412×892
