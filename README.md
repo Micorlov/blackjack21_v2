@@ -594,6 +594,7 @@ lines show the SDK initialising and the anonymous sign-in.
   sheet and copied link too. The existing two-sided reward (+200 joiner, +100 inviter) is unchanged.
 - fix: Hebrew had no "More games" label and sublabel (`moreGamesLabel`, `moreGamesSublabel`), which failed the
   every-key locale test.
+- docs: growth baseline from Play Console filled into the promotion plan (132 acquisitions / 28 days, 20% listing CTR).
 - docs: first growth-agent outputs: week-0 report and the numbers checklist (`docs/growth/reports/`), ASO keywords and
   10-locale listing drafts (`docs/growth/aso/`), proposed store experiments, and a first Short with scripts and post
   drafts (`marketing/2026-12-05/`). Nothing uploaded, posted or sent for review.

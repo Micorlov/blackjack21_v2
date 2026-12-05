@@ -8,13 +8,24 @@ The ask is **+20,000% users (×201)**. That is reachable only from a very small 
 Step 0 is to read the real baseline from Play Console (Statistics → User acquisition, last 28 days) and write it
 in the table below; every target is a multiple of it.
 
+Baseline read from Play Console on 2026-12-05 (last 28 days, Nov 7 – Dec 4; listing page Nov 5 – Dec 2; change vs the
+previous 28 days in brackets):
+
 | Metric (28 days) | Baseline | Gate 1 (×5) | Gate 2 (×30) | Gate 3 (×200) |
 |---|---|---|---|---|
-| Store listing visitors | _fill in_ | | | |
-| Installs (acquisitions) | _fill in_ | | | |
-| Listing → install conversion | _fill in_ | ≥ 30% | ≥ 35% | ≥ 35% |
-| D1 / D7 retention | _fill in_ | | | |
-| Rating | _fill in_ | ≥ 4.3 | ≥ 4.4 | ≥ 4.4 |
+| Device impressions | 17.9K (−31%) | | | |
+| Store listing visitors | 792 (−38%) | | | |
+| Unique install clicks / listing CTR | 159 / 20% (−14%) | CTR ≥ 25% | ≥ 30% | ≥ 30% |
+| Device acquisitions | **132** (−53%): Explore 116, paid & direct 7, not attributed 9 | 660 | 3,960 | **26,400** |
+| Device first opens | 57 (−62%) | | | |
+| Monthly active devices | 138 (−22%) | | | |
+| 7-day device retention | 8 devices (−69%) | | | |
+| Rating | 5.00 (very few ratings) | ≥ 4.3 | ≥ 4.4 | ≥ 4.4 |
+| Top countries (acquisitions) | US 21 (−76%), Türkiye 8, Israel 6, Russia 6 | | | |
+
+Reading it: almost all installs come from Play Explore (browse/search), and every number fell month on month.
+Only 57 of 132 acquisitions show a first open, and 7-day retention is 8 devices; activation and retention leak more
+than the listing does. Fix those before paying for traffic. Not pulled yet: search terms, Firebase D1, AdMob revenue.
 
 ×200 never comes from organic ASO alone at this size. It needs paid acquisition that pays back through AdMob revenue,
 which means the funnel (conversion, retention, ad revenue per user) has to be fixed **before** money goes in.
