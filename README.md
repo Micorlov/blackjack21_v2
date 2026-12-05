@@ -101,7 +101,7 @@ A Unity (Android) blackjack game with a multi-seat table and a friends race. Fou
   (`analytics_storage`, `ad_storage`, `ad_user_data`, `ad_personalization`, from the IAB TCF purpose consents UMP stores).
   Elsewhere Firebase Analytics and Crashlytics collect from launch (the manifest no longer disables them) and the
   Settings → Privacy "Usage & crash reports" switch opts out. **Nobody is asked about it outside the EEA/UK/CH:** collection is on by default (the manifest sets
-  `firebase_analytics_collection_enabled=true`) and only the Settings switch turns it off. In the EEA/UK/CH (`ConsentRegions`; an empty region is
+  `firebase_analytics_collection_enabled=true`) and only the Settings switch turns it off. Until UMP answers, a stored answer (TCF `IABTCF_gdprApplies=1`, or consent still required) outranks the region. In the EEA/UK/CH (`ConsentRegions`; an empty region is
   not restricted) nothing is collected until UMP has answered and the switch opens the UMP privacy options form
   instead of locking. The game's install/error records follow the same decision.
 - **Enforced table limits** — each table's posted `$min – $max` is a real rule: the betting tray
@@ -615,6 +615,7 @@ lines show the SDK initialising and the anonymous sign-in.
 ## Changelog
 
 ### 2026-12-05
+- fix: **a declined EEA/UK/CH consent stays declined** before Google's consent check answers, or when it fails, whatever the phone's region setting says. 1.8.16 (28).
 - fix: **consent-mode defaults in the manifest**: analytics_storage granted, ad_storage, ad_user_data and ad_personalization_signals denied until the game sends the real answer. 1.8.15 (27).
 
 ### 2026-12-03

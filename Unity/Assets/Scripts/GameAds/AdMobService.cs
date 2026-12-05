@@ -36,30 +36,31 @@ namespace Blackjack.Game.Ads
         /// <summary>
         /// Google consent mode from what UMP recorded: nothing to ask means everything is allowed; once answered, the IAB TCF
         /// purpose consents decide (purpose 1 is storage, 3 and 4 personalisation, 7 measurement); required but unanswered means denied.
-        /// Null until the launch check has run.
+        /// Until the launch check has run, what an earlier launch stored; null when it stored nothing.
         /// </summary>
         public ConsentSignals? Consent
         {
             get
             {
-                if (!_consentChecked) return null;
+                if (!_consentChecked) return StoredConsent();
                 switch (ConsentInformation.ConsentStatus)
                 {
                     case ConsentStatus.NotRequired: return ConsentSignals.AllGranted;
                     case ConsentStatus.Required: return ConsentSignals.AllDenied;
-                    case ConsentStatus.Obtained:
-                        var p = ReadPurposeConsents();
-                        if (p == null) return ConsentSignals.AllDenied;
-                        bool P(int n) => p.Length >= n && p[n - 1] == '1';
-                        return new ConsentSignals(analyticsStorage: P(1), adStorage: P(1), adUserData: P(1) && P(7),
-                            adPersonalization: P(1) && P(3) && P(4));
-                    default: return null;
+                    case ConsentStatus.Obtained: return ConsentSignals.FromPurposes(ReadTcf().purposes);
+                    default: return StoredConsent();
                 }
             }
         }
 
-        /// <summary>The TCF purpose consent string UMP stores in the app's default preferences, e.g. "1010000011"; null when absent.</summary>
-        private static string ReadPurposeConsents()
+        private static ConsentSignals? StoredConsent()
+        {
+            var tcf = ReadTcf();
+            return ConsentSignals.Stored(ConsentInformation.ConsentStatus == ConsentStatus.Required, tcf.gdprApplies, tcf.purposes);
+        }
+
+        /// <summary>The TCF values UMP stores in the app's default preferences; gdprApplies -1 and purposes "" when absent.</summary>
+        private static (int gdprApplies, string purposes) ReadTcf()
         {
 #if UNITY_ANDROID && !UNITY_EDITOR
             try
@@ -68,14 +69,11 @@ namespace Blackjack.Game.Ads
                 using (var activity = player.GetStatic<AndroidJavaObject>("currentActivity"))
                 using (var manager = new AndroidJavaClass("android.preference.PreferenceManager"))
                 using (var prefs = manager.CallStatic<AndroidJavaObject>("getDefaultSharedPreferences", activity))
-                {
-                    var tcf = prefs.Call<string>("getString", "IABTCF_PurposeConsents", "");
-                    return string.IsNullOrEmpty(tcf) ? null : tcf;
-                }
+                    return (prefs.Call<int>("getInt", "IABTCF_gdprApplies", -1), prefs.Call<string>("getString", "IABTCF_PurposeConsents", ""));
             }
-            catch (Exception e) { Debug.LogWarning("Consent: could not read TCF purposes: " + e.Message); }
+            catch (Exception e) { Debug.LogWarning("Consent: could not read TCF values: " + e.Message); }
 #endif
-            return null;
+            return (-1, "");
         }
 
         /// <summary>Device region (ISO 3166-1 alpha-2), the only location signal the game has; empty when unknown.</summary>

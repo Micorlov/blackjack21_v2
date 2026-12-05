@@ -48,6 +48,20 @@ namespace Blackjack.Core.Tests
             Assert.IsFalse(fresh.AnalyticsChoiceMade);
         }
 
+        [Test]
+        public void AStoredAnswer_outranksTheRegion_untilUmpAnswers()
+        {
+            Assert.IsFalse(ConsentSignals.Stored(false, 1, "0000000000").Value.AnalyticsStorage, "stored decline");
+            Assert.IsFalse(ConsentSignals.Stored(false, 1, "").Value.AnalyticsStorage, "GDPR applies, no purposes");
+            Assert.IsFalse(ConsentSignals.Stored(true, -1, "").Value.AnalyticsStorage, "required, unanswered");
+            var partial = ConsentSignals.Stored(false, 1, "1000000000").Value;
+            Assert.IsTrue(partial.AnalyticsStorage, "stored consent");
+            Assert.IsFalse(partial.AdPersonalization);
+            Assert.IsFalse(ConsentSignals.Stored(false, 0, "").HasValue, "outside the EEA");
+            Assert.IsFalse(ConsentSignals.Stored(false, -1, "").HasValue, "nothing stored");
+            Assert.IsFalse(AnalyticsPolicy.Allowed(true, "US", ConsentSignals.Stored(false, 1, "0")?.AnalyticsStorage), "US region setting");
+        }
+
         private static Rig BootWith(SavedGame saved, string country = "US", ConsentSignals? consent = null, bool privacyOptions = false)
         {
             var rig = new Rig(1, false);

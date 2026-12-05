@@ -57,5 +57,23 @@ namespace Blackjack.Core
 
         public static readonly ConsentSignals AllGranted = new ConsentSignals(true, true, true, true);
         public static readonly ConsentSignals AllDenied = new ConsentSignals(false, false, false, false);
+
+        /// <summary>The IAB TCF purpose consents: 1 is storage, 3 and 4 personalisation, 7 measurement. Absent means denied.</summary>
+        public static ConsentSignals FromPurposes(string p)
+        {
+            bool P(int n) => p != null && p.Length >= n && p[n - 1] == '1';
+            return new ConsentSignals(analyticsStorage: P(1), adStorage: P(1), adUserData: P(1) && P(7),
+                adPersonalization: P(1) && P(3) && P(4));
+        }
+
+        /// <summary>
+        /// What an earlier launch recorded, for when UMP has not answered this launch (before the check, or it failed).
+        /// It outranks the device region: a stored TCF answer (gdprApplies 1) or a still-required consent. Null when neither.
+        /// </summary>
+        public static ConsentSignals? Stored(bool consentRequired, int gdprApplies, string purposes)
+        {
+            if (consentRequired) return AllDenied;
+            return gdprApplies == 1 ? FromPurposes(purposes) : (ConsentSignals?)null;
+        }
     }
 }
