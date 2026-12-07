@@ -19,7 +19,11 @@ namespace Blackjack.Game.Services
     public sealed class NullAds : IAds
     {
         public bool RewardEarned = true;
+        /// <summary>How many times one <see cref="ShowRewarded"/> reports. A second true must not pay twice.</summary>
+        public int RewardCallbacks = 1;
         public bool InterstitialReady { get; set; }
+        /// <summary>When false, <see cref="ShowInterstitial"/> still returns true but never runs the opened callback.</summary>
+        public bool InterstitialOpens = true;
         public int InterstitialsShown;
         public ConsentSignals? Consent { get; set; }
         public event Action ConsentChanged;
@@ -30,14 +34,20 @@ namespace Blackjack.Game.Services
 
         public void Init() { }
         public bool RewardedReady { get; set; }
-        public void ShowRewarded(Action<bool> done) => done(RewardEarned);
+        public void ShowRewarded(Action<bool> done)
+        {
+            for (var i = 0; i < RewardCallbacks; i++) done(RewardEarned);
+        }
 
         public Action PendingClose;
 
-        public bool ShowInterstitial(Action closed = null)
+        public bool ShowInterstitial(Action closed = null, Action opened = null)
         {
-            if (InterstitialReady) { InterstitialsShown++; PendingClose = closed; }
-            return InterstitialReady;
+            if (!InterstitialReady) return false;
+            InterstitialsShown++;
+            if (InterstitialOpens) opened?.Invoke();
+            PendingClose = closed;
+            return true;
         }
 
         public float BannerHeightPixels => 0;

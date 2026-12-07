@@ -55,7 +55,13 @@ namespace Blackjack.Core.Tests
             return done();
         }
 
-        public void Dispose() => UnityEngine.Object.DestroyImmediate(C.gameObject);
+        public void Dispose()
+        {
+            UnityEngine.Object.DestroyImmediate(C.gameObject);
+            // A full-screen ad freezes scaled time. Destroying the controller releases it; this covers a missed callback.
+            if (Time.timeScale == 0f) Time.timeScale = 1f;
+            AudioListener.pause = false;
+        }
     }
 
     internal sealed class FakeSocial : ISocialService
