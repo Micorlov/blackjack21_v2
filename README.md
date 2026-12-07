@@ -19,7 +19,8 @@ A Unity (Android) blackjack game with a multi-seat table and a friends race. Fou
 - **Ads through Google AdMob** — every ad is between hands or chosen by the player, never mid-hand, on app open or on exit.
   **Between-hands ad:** when a finished hand clears, never in the coached first hands, once at least **5 hands** have
   passed **and** at least **4 minutes** since the last one (both limits apply; constants in `AdPacing`). As in 1.8.5, the
-  ad opens at once on the Next Hand tap, with no delay and no input blocker. **Rewarded video for chips:** a lobby card "Watch an ad for free chips" and a route in
+  ad opens at once on the Next Hand tap, with no delay and no input blocker. The 5-hand count resets when that ad is
+  actually on screen; a show that fails to open does not burn the break. **Rewarded video for chips:** a lobby card "Watch an ad for free chips" and a route in
   the Out of chips sheet each pay **500 play chips** for a video watched through, with a **30-minute cooldown** and at most
   **5 per local day** (`AdReward`). **Out of chips means the video and nothing else:** while a video can play, the table's
   button under the chips and the Out of chips sheet each show one gold "Watch a video for 500 chips" button; the free rebuy,
@@ -27,8 +28,11 @@ A Unity (Android) blackjack game with a multi-seat table and a friends race. Fou
   so a player is never left without a way back. When the stack falls under **3 minimum bets** between hands, a dismissible sheet offers
   the same video once per dip ("No thanks" closes it; nothing plays unless tapped). **Banner:** one adaptive banner at the
   bottom of every screen; the layout reserves its height, so it never covers table buttons, room cards or Settings
-  switches. Each paid impression is logged to Firebase as `ad_paid` with its value. Consent comes first where the law requires it (Google's User Messaging Platform), the Teen ad treatment and
-  rating cap are unchanged, and Settings offers **Privacy choices**. The game simply carries on when no ad is loaded.
+  switches. Each paid impression is logged to Firebase as `ad_paid` with its value in currency units, from the ad's paid
+  callback. Consent comes first where the law requires it (Google's User Messaging Platform). Ads are rated up to Mature
+  and may be personalised where that consent allows. A missing purpose string outside the GDPR is treated as consent,
+  not a refusal. Settings offers **Privacy choices**. While a full-screen ad is up the table is held still, the turn
+  clock included, and game audio is paused. The game simply carries on when no ad is loaded.
 - **Play now** — guest entry opens the coached Bronze table directly, with no bet placed.
   Google sign-in stays available.
 - **Activation measurement** — first-hand, ten-hand and tutorial milestones, entry-choice events,
@@ -94,12 +98,15 @@ A Unity (Android) blackjack game with a multi-seat table and a friends race. Fou
   the uid so a deletion request can name it. The save on the phone is not reset; the next launch starts a new anonymous
   guest. `hosting/delete-account.html` is the matching web request page (email, answered within 30 days).
   **Needs `firestore.rules` deployed first** (see `deploy-staging/` in the release package).
-- **Age and consent** — the game is for ages 13+ and asks no age; it never sets UMP's under-age tag (that would
+- **Age and consent** — the game is for ages 18+ and asks no age; it never sets UMP's under-age tag (that would
   suppress the form). Google's UMP decides from the device's location whether to ask (EEA, UK, Switzerland) and shows
-  its form on first launch only there; ads and Analytics wait for it (`CanRequestAds`). Ads always use Teen treatment,
-  never personalised ads or remarketing; rating cap Teen. The answer is mapped to Firebase consent mode
-  (`analytics_storage`, `ad_storage`, `ad_user_data`, `ad_personalization`, from the IAB TCF purpose consents UMP stores).
-  Elsewhere Firebase Analytics and Crashlytics collect from launch (the manifest no longer disables them) and the
+  its form on first launch only there; ad requests wait for `CanRequestAds`. The rating cap is Mature, and ads may be
+  personalised where the player consented. The answer is mapped to Firebase consent mode
+  (`analytics_storage`, `ad_storage`, `ad_user_data`, `ad_personalization`) from the IAB TCF purpose string UMP stores.
+  A missing string is not a denial outside the GDPR — that is the usual case outside the EEA, and also the moment just
+  after the form, before Android has written the string. Inside the GDPR, storage follows `CanRequestAds` until the
+  purpose bits are read; personalisation waits for those bits. The string is re-read for a few seconds, and a failed
+  consent update is retried. Elsewhere Firebase Analytics and Crashlytics collect from launch (the manifest no longer disables them) and the
   Settings → Privacy "Usage & crash reports" switch opts out. **Nobody is asked about it outside the EEA/UK/CH:** collection is on by default (the manifest sets
   `firebase_analytics_collection_enabled=true`) and only the Settings switch turns it off. In the EEA/UK/CH (`ConsentRegions`; an empty region is
   not restricted) nothing is collected until UMP has answered and the switch opens the UMP privacy options form
@@ -613,6 +620,20 @@ A Core change is not done until the EditMode suite passes. Check on a device or 
 lines show the SDK initialising and the anonymous sign-in.
 
 ## Changelog
+
+### 2026-12-07
+- fix: **a missing consent string outside Europe no longer switches ad personalisation off.** UMP often writes no purpose
+  string outside the GDPR, and writes it a moment after the form; that was sent to Firebase as denied and stayed denied.
+  Outside the GDPR the missing string grants consent. Inside it, storage follows CanRequestAds until the purpose bits
+  arrive. The string is re-read for a few seconds, and a failed consent check is retried.
+- fix: **a rewarded video still pays if it closes before the reward callback**, and the same viewing cannot pay twice.
+  The chip grant waits for the earned callback (up to two seconds after close) instead of being dropped with the ad.
+- fix: **a between-hands ad that never opens does not use up the next break.** The 5-hand count resets when the ad is
+  on screen. A loaded full-screen ad is not thrown away because `CanShowAd` flickered for a moment.
+- fix: **the table holds still during a full-screen ad.** Game audio pauses and the turn clock waits until the ad closes.
+  The ad's own pause does not open the table menu.
+- fix: **a save that cannot be read falls back to the previous one**, so a truncated `gameStateV1` does not start the
+  player over and then overwrite the good blob.
 
 ### 2026-12-03
 - docs: **1.8.14 (26) sent to Play production** (full rollout, en-US release notes; managed publishing off, so it goes live on approval).

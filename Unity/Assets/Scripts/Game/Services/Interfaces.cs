@@ -128,8 +128,12 @@ namespace Blackjack.Game.Services
         /// <summary>Plays a rewarded video; reports, once it closes, whether it was watched through.</summary>
         void ShowRewarded(Action<bool> done);
 
-        /// <summary>Shows a loaded interstitial; returns false, showing nothing, when there is none. <paramref name="closed"/> runs once it is dismissed or fails.</summary>
-        bool ShowInterstitial(Action closed = null);
+        /// <summary>
+        /// Shows a loaded interstitial; returns false, showing nothing, when there is none.
+        /// <paramref name="opened"/> runs once the ad is on screen — a show that fails never runs it, so the break is not spent.
+        /// <paramref name="closed"/> runs once, when it is dismissed or fails to open.
+        /// </summary>
+        bool ShowInterstitial(Action closed = null, Action opened = null);
 
         /// <summary>True while an interstitial is loaded and can be shown.</summary>
         bool InterstitialReady { get; }

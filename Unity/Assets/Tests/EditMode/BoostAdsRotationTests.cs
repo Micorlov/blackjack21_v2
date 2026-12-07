@@ -216,6 +216,75 @@ namespace Blackjack.Core.Tests
             Assert.AreEqual(0, _rig.Ads.InterstitialsShown);
             Assert.IsNull(_rig.C.State.LastAdRewardAt);
         }
+
+        [Test]
+        public void RewardSurvivesCloseArrivingFirst_andIsNotGrantedTwice()
+        {
+            Assert.IsFalse(RewardedLifecycle.Release(false, false, 0), "still on screen");
+            Assert.IsFalse(RewardedLifecycle.Release(true, false, 0), "close first: keep the ad until the grant or the grace");
+            Assert.IsTrue(RewardedLifecycle.Release(true, true, 0), "earn arrived, close may destroy");
+            Assert.IsTrue(RewardedLifecycle.Release(true, false, RewardedLifecycle.GrantGraceSeconds), "skipped: release after the grace");
+            Assert.IsTrue(RewardedLifecycle.Grant(true, false));
+            Assert.IsFalse(RewardedLifecycle.Grant(true, true), "the earned callback must not pay twice");
+            Assert.IsFalse(RewardedLifecycle.Grant(false, false));
+            Assert.IsFalse(FullScreenAdHold.Discard(true, 60));
+            Assert.IsFalse(FullScreenAdHold.Discard(false, 1), "one flicker does not drop a loaded ad");
+            Assert.IsTrue(FullScreenAdHold.Discard(false, FullScreenAdHold.UnshowableSeconds));
+        }
+
+        [Test]
+        public void ASecondRewardCallback_doesNotPayTwice()
+        {
+            _rig = new Rig();
+            _rig.Ads.RewardedReady = true;
+            _rig.Ads.RewardCallbacks = 2;
+            _rig.C.Set(s => s with { Round = s.Round with { Chips = 10 } });
+            _rig.C.WatchAdForChips();
+            Assert.AreEqual(10 + AdReward.Chips, _rig.Round.Chips);
+            Assert.AreEqual(1f, Time.timeScale, "the table is moving again after the video");
+            Assert.IsFalse(AudioListener.pause);
+        }
+
+        [Test]
+        public void ABreakAdThatNeverOpens_doesNotBurnTheSlot()
+        {
+            _rig = new Rig();
+            _rig.Ads.InterstitialReady = true;
+            _rig.Ads.InterstitialOpens = false;
+            _rig.C.Set(s => s with { TutorialDismissed = true });
+            for (var i = 0; i < AdPacing.HandsBetween; i++) _rig.C.NextHand();
+            Assert.AreEqual(1, _rig.Ads.InterstitialsShown, "the due hand still asks");
+            _rig.C.NextHand();
+            Assert.AreEqual(2, _rig.Ads.InterstitialsShown, "a show that never opened is asked again on the next hand");
+        }
+
+        [Test]
+        public void AnUnreadableSave_fallsBackToThePreviousBlob()
+        {
+            const string key = "gameStateV1";
+            const string backup = "gameStateV1.bak";
+            var had = PlayerPrefs.HasKey(key);
+            var hadBackup = PlayerPrefs.HasKey(backup);
+            var old = PlayerPrefs.GetString(key, "");
+            var oldBackup = PlayerPrefs.GetString(backup, "");
+            try
+            {
+                var store = new PlayerPrefsSaveStore();
+                store.Save(new SavedGame { Chips = 111, OnboardingDone = true });
+                store.Save(new SavedGame { Chips = 222, OnboardingDone = true });
+                PlayerPrefs.SetString(key, "{");
+                PlayerPrefs.Save();
+                var loaded = store.Load();
+                Assert.IsNotNull(loaded);
+                Assert.AreEqual(111, loaded.Chips);
+            }
+            finally
+            {
+                if (had) PlayerPrefs.SetString(key, old); else PlayerPrefs.DeleteKey(key);
+                if (hadBackup) PlayerPrefs.SetString(backup, oldBackup); else PlayerPrefs.DeleteKey(backup);
+                PlayerPrefs.Save();
+            }
+        }
     }
 
     /// <summary>The rotating 8 PM text, one per day, and that every variant exists in all ten languages.</summary>

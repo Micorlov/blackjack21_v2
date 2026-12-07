@@ -8,6 +8,7 @@ namespace Blackjack.Game.Services
     public sealed class PlayerPrefsSaveStore : ISaveStore
     {
         private const string SaveKey = "gameStateV1";
+        private const string BackupKey = "gameStateV1.bak";
         private const string LastClaimKey = "dailyBonusLastClaimMs";
         private const string StreakDayKey = "dailyBonusStreakDay";
 
@@ -16,7 +17,11 @@ namespace Blackjack.Game.Services
             try
             {
                 var raw = PlayerPrefs.GetString(SaveKey, "");
-                return string.IsNullOrEmpty(raw) ? null : SavedGameJson.FromJson(raw);
+                var game = string.IsNullOrEmpty(raw) ? null : SavedGameJson.FromJson(raw);
+                if (game != null || string.IsNullOrEmpty(raw)) return game;
+                Debug.LogWarning("Save unreadable; trying the previous one");
+                var backup = PlayerPrefs.GetString(BackupKey, "");
+                return string.IsNullOrEmpty(backup) ? null : SavedGameJson.FromJson(backup);
             }
             catch (Exception e)
             {
@@ -29,7 +34,12 @@ namespace Blackjack.Game.Services
         {
             try
             {
-                PlayerPrefs.SetString(SaveKey, SavedGameJson.ToJson(game));
+                var json = SavedGameJson.ToJson(game);
+                var current = PlayerPrefs.GetString(SaveKey, "");
+                // Keep the last blob that parsed. A truncated write must not replace that backup.
+                if (!string.IsNullOrEmpty(current) && current != json && SavedGameJson.FromJson(current) != null)
+                    PlayerPrefs.SetString(BackupKey, current);
+                PlayerPrefs.SetString(SaveKey, json);
                 PlayerPrefs.Save();
             }
             catch (Exception e)

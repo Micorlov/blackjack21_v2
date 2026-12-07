@@ -32,7 +32,8 @@ namespace Blackjack.Game
         private bool TurnClockApplies =>
             State.TurnTimerOn && State.Screen == AppScreen.Table && Round.Phase == RoundPhase.Playing && !TutorialHand;
 
-        private bool TurnClockPaused => _appInBackground || State.TableChatOpen || State.TableMenuOpen;
+        // A full-screen ad's own activity also pauses the process. That is not a menu: the clock simply waits.
+        private bool TurnClockPaused => _appInBackground || _fullscreenAd || State.TableChatOpen || State.TableMenuOpen;
 
         public void ToggleTurnTimer()
         {

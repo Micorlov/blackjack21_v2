@@ -117,6 +117,36 @@ namespace Blackjack.Core.Tests
             us.Dispose();
         }
 
+        [Test]
+        public void AMissingPurposeString_isNotADenialOutsideGdpr_andDoesNotStickWhenAdsAreAllowed()
+        {
+            Assert.IsNull(AdConsentMode.Resolve(ConsentAnswer.Unknown, null, 1, false));
+            Assert.IsTrue(AdConsentMode.Resolve(ConsentAnswer.NotRequired, null, -1, true).Value.AdPersonalization);
+            Assert.IsFalse(AdConsentMode.Resolve(ConsentAnswer.Required, null, 1, false).Value.AdStorage);
+            Assert.IsFalse(AdConsentMode.Resolve(ConsentAnswer.Obtained, "0000000", 1, true).Value.AdStorage);
+
+            var nonGdpr = AdConsentMode.Resolve(ConsentAnswer.Obtained, null, -1, false).Value;
+            Assert.IsTrue(nonGdpr.AdStorage && nonGdpr.AdUserData && nonGdpr.AdPersonalization && nonGdpr.AnalyticsStorage);
+            Assert.IsTrue(AdConsentMode.Resolve(ConsentAnswer.Obtained, "", 0, false).Value.AdStorage, "gdprApplies 0, no purposes");
+
+            var pending = AdConsentMode.Resolve(ConsentAnswer.Obtained, null, 1, true).Value;
+            Assert.IsTrue(pending.AdStorage && pending.AnalyticsStorage, "CanRequestAds with the string not written yet");
+            Assert.IsFalse(pending.AdPersonalization || pending.AdUserData, "personalization waits for the purpose bits");
+            Assert.IsFalse(AdConsentMode.Resolve(ConsentAnswer.Obtained, null, 1, false).Value.AdStorage);
+
+            var granted = AdConsentMode.Resolve(ConsentAnswer.Obtained, "1111001", 1, true).Value;
+            Assert.IsTrue(granted.AdStorage && granted.AdUserData && granted.AdPersonalization);
+            Assert.IsTrue(AdConsentMode.TcfPending(ConsentAnswer.Obtained, null));
+            Assert.IsTrue(AdConsentMode.TcfPending(ConsentAnswer.Obtained, ""));
+            Assert.IsFalse(AdConsentMode.TcfPending(ConsentAnswer.Obtained, "1"));
+            Assert.IsFalse(AdConsentMode.TcfPending(ConsentAnswer.NotRequired, null));
+            Assert.IsTrue(AdConsentMode.UnityGdprConsent(ConsentAnswer.NotRequired, null, -1));
+            Assert.IsTrue(AdConsentMode.UnityGdprConsent(ConsentAnswer.Obtained, null, 0));
+            Assert.IsFalse(AdConsentMode.UnityGdprConsent(ConsentAnswer.Obtained, null, 1));
+            Assert.IsTrue(AdConsentMode.UnityGdprConsent(ConsentAnswer.Obtained, "1111000", 1));
+            Assert.IsFalse(AdConsentMode.UnityGdprConsent(ConsentAnswer.Obtained, "1000000", 1));
+        }
+
         private sealed class FixedCountry : IPlatform
         {
             public FixedCountry(string c) { CountryCode = c; }
