@@ -16,9 +16,11 @@ Music: synthesized by `omaha_poker/tools/generate_free_music.py --seed 11 --bpm 
 | 12.4–16.2 | "YOU TAKE $75", "You sweep the table +$175" | You win, and you take the sweep pot! |
 | 16.2–20.7 | End card | Blackjack 21 Big Cards Offline. Free on Google Play. |
 
-**QA (`short-ad-qa`): all automatic gates pass** (-14.6 LUFS, -1.5 dBTP, no silent gaps, 3.7 MB). Captions, timing and
-safe zone were checked by reading the text in the frames. **The checklist is not scored yet: nobody has looked at the
-picture.** Watch it once before posting.
+The app icon banner (`marketing/brand_banner.py`) is on every gameplay frame, 0.0-16.2; the end card has the large icon.
+
+**QA 96/100, gates pass** (-14.6 LUFS, -1.5 dBTP, no silent gaps, 3.5 MB). Scored from one frame per second and the
+measured timing; nobody has listened to the mix yet.
+- Voiceover 13/15 and music 8/10: levels and timing measured, not judged by ear.
 
 Where: YouTube Shorts (18+), Facebook and Instagram Reels (18+). **Never TikTok** (social casino is banned there).
 

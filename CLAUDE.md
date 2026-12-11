@@ -109,6 +109,12 @@ A unit is never smaller than one dp (`DensityFloorScaler` in `UiRoot.cs`), so th
 New UI code uses `Type.*` styles and `Theme` tokens, never raw sizes or hex values. Labels on a scaled
 canvas (the felt) get `TextFloor.Apply`.
 
+## Promo videos
+
+Every promo video carries the app icon with a banner on all gameplay frames: `brand_banner()` in
+`marketing/brand_banner.py`. The full rules for ads are in `.claude/agents/creative-producer.md`; follow them whoever
+makes the video.
+
 ## Documentation Rule (MANDATORY)
 
 **Every future update to this project MUST update the Markdown docs in the same change.**

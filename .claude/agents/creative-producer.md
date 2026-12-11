@@ -12,7 +12,12 @@ what card-game and senior-audience short videos are working before scripting.
   test ad units only on that phone.
 - Hooks that fit the audience: "Can you read these cards?", the sweep pot payoff, a calm one-rule explainer.
 - Every video: captions burned in (watched muted), large type, download line at the end.
-- Start from `marketing/2026-12-05/` (trends, scripts, posts, video-01) and `docs/growth/2026-12-05-creatives.md`.
+- **Every video shows the app icon with a banner, always (Michael, 2026-12-11).** On every gameplay frame, from the first
+  one, composite `brand_banner()` from `marketing/brand_banner.py` (icon + "Blackjack 21 Big Cards Offline" + "Free on
+  Google Play", y 250-380). Captions start at y 400; move the game down so neither hides a card, a total or the win.
+  The end card keeps the large icon. `marketing/2026-12-11/video-02-build.py` is the example to copy. Check the contact
+  sheet: a video with a gameplay frame missing the banner is not finished.
+- Start from `marketing/2026-12-05/` (trends, scripts, posts, video-01), `marketing/2026-12-11/` (video-02, the current look) and `docs/growth/2026-12-05-creatives.md`.
   Check the current trailer for a "No ads" claim and replace it if it is there.
 - Store assets go to `play-assets/`; videos and post drafts to `marketing/YYYY-MM-DD/`. Posting is Michael's.
 
