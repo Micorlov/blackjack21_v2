@@ -587,6 +587,9 @@ lines show the SDK initialising and the anonymous sign-in.
 
 ## Changelog
 
+### 2026-12-11
+- docs: second vertical ad, "12 against a 2: hit or stand?" (20.7 s, one real hand from build 1.8.13), with its build script and YouTube/Facebook post drafts in `marketing/2026-12-11/`. Passes the automatic quality gates; not yet watched or posted
+
 ### 2026-12-06
 - docs: growth agents now work from the 2026-12-05 checks (measure from `terms_shown`, open listing/invite fixes, consoles) and each loads the skills the promotion plan names
 
