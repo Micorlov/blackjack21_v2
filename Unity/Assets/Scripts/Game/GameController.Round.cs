@@ -21,7 +21,7 @@ namespace Blackjack.Game
 
         private TimerHandle _npcTimer, _dealerTimer, _reviewTimer;
         private bool _reviewPending;
-        // True from a full-screen ad's show call until it closes: the review card must never land on top of an ad.
+        // True from a rewarded video's show call until it closes: the review card must never land on top of an ad.
         private bool _fullscreenAd;
         private IReadOnlyDictionary<string, bool> _flags = new Dictionary<string, bool>();
 
@@ -561,17 +561,17 @@ namespace Blackjack.Game
             });
             // Only the first few hands move this, so veterans pay no extra disk write.
             if (tutorialAdvanced) ScheduleSave();
-            MaybeShowBreakAd();
+            MaybeOfferLowChips();
         }
 
         /// <summary>
-        /// The result sheet's "Deal $X again": Next Hand, then the same stake dealt, in one tap. The break ad and the low-chips
-        /// offer come on this tap exactly as on Next Hand; when either opens, nothing is dealt and the player is left at betting.
+        /// The result sheet's "Deal $X again": Next Hand, then the same stake dealt, in one tap. The low-chips offer
+        /// comes on this tap exactly as on Next Hand; when it opens, nothing is dealt and the player is left at betting.
         /// </summary>
         public void NextHandAndRebet()
         {
             NextHand();
-            if (_fullscreenAd || _lowChipsOffered) return;
+            if (_lowChipsOffered) return;
             RebetAndDeal();
         }
 

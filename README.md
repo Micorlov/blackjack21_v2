@@ -16,10 +16,8 @@ A Unity (Android) blackjack game with a multi-seat table and a friends race. Fou
   the in-app Terms page still exists in Settings). Either way the ad SDK and therefore Google's consent form (EEA, UK,
   Switzerland only) wait for the acceptance, so the welcome screen shows no banner; it is kept in PlayerPrefs
   (`termsAcceptedV1`).
-- **Ads through Google AdMob** — every ad is between hands or chosen by the player, never mid-hand, on app open or on exit.
-  **Between-hands ad:** when a finished hand clears, never in the coached first hands, once at least **5 hands** have
-  passed **and** at least **4 minutes** since the last one (both limits apply; constants in `AdPacing`). As in 1.8.5, the
-  ad opens at once on the Next Hand tap, with no delay and no input blocker. **Rewarded video for chips:** a lobby card "Watch an ad for free chips" and a route in
+- **Ads through Google AdMob** — two kinds only: a banner, and a video the player chooses to watch. **No full-screen ad ever
+  opens on its own**: not between hands, mid-hand, on app open or on exit. **Rewarded video for chips:** a lobby card "Watch an ad for free chips" and a route in
   the Out of chips sheet each pay **500 play chips** for a video watched through, with a **30-minute cooldown** and at most
   **5 per local day** (`AdReward`). **Out of chips means the video and nothing else:** while a video can play, the table's
   button under the chips and the Out of chips sheet each show one gold "Watch a video for 500 chips" button; the free rebuy,
@@ -54,8 +52,8 @@ A Unity (Android) blackjack game with a multi-seat table and a friends race. Fou
   keep the casino layout (first base on the right of the felt)
 - **Deal again from the result** — past the three coached hands, the result sheet's button is **DEAL $X AGAIN**: one tap
   starts the next hand at the same stake (Next Hand, then rebet and deal). A **Change bet** link under it goes to betting
-  as before. The between-hands ad and the low-chips offer still come on that tap exactly as on Next Hand; when either
-  opens, nothing is dealt. When the stake no longer fits (stack or table limits) the sheet shows READY FOR NEXT HAND
+  as before. The low-chips offer still comes on that tap exactly as on Next Hand; when it opens, nothing
+  is dealt. When the stake no longer fits (stack or table limits) the sheet shows READY FOR NEXT HAND
 - **Skip to my turn** — while the seats before you are playing, a **SKIP TO MY TURN** button under the turn order plays
   them out at once (same shoe, same hit-below-17 rule as the paced turns, so only the waiting changes) and hands you the
   turn. The paced turns stay the default; each tap is logged as `seats_skipped`
@@ -539,7 +537,7 @@ build and on a Play-distributed one. If Play's signing key ever changes, repeat 
 | `com.unity.test-framework` | EditMode and PlayMode tests |
 | Firebase Unity SDK 13.17.0 | Auth, Firestore, Analytics, Crashlytics — fetched by `Unity/tools/install_firebase.sh` |
 | External Dependency Manager | Bundled with Firebase; resolves the Android Gradle dependencies of both SDKs |
-| Google Mobile Ads Unity plugin 11.6.0 | AdMob rewarded and interstitial ads, plus consent (UMP) — fetched by `Unity/tools/install_admob.sh` |
+| Google Mobile Ads Unity plugin 11.6.0 | AdMob banner and rewarded ads, plus consent (UMP) — fetched by `Unity/tools/install_admob.sh` |
 | `androidx.credentials` 1.3.0 + `googleid` 1.1.1 | Native Google sign-in: Credential Manager's account picker returns the ID token Firebase signs in with (Gradle dependencies of `BlackjackExtras.androidlib`) |
 | `com.google.android.play:review` 2.0.2 | Google Play in-app review card — a Gradle dependency of `BlackjackExtras.androidlib` |
 
@@ -629,6 +627,10 @@ lines show the SDK initialising and the anonymous sign-in.
 - fix: Daily bonus day cells are one size with round dots; the sheets' grip is a short bar again, not a full-width line; Stats
   tiles line up in equal columns; the leaderboard keeps clear of its tabs and has no stray line under its last row; an
   outline button's fill reaches its bottom edge and its label sits in the middle.
+- feat: **no more full-screen ads between hands.** The game keeps the banner and the optional video for 500 chips; tapping
+  Next Hand or Deal again never opens an ad. The interstitial unit, its pacing rules (`AdPacing`) and the `break_ad_shown`
+  event are gone. The in-app privacy policy and `hosting/privacy-policy.html` no longer mention that ad (the hosted page is
+  not deployed yet).
 
 ### 2026-12-05
 - fix: **a declined EEA/UK/CH consent stays declined** before Google's consent check answers, or when it fails, whatever the phone's region setting says. 1.8.16 (28).

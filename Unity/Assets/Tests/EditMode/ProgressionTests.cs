@@ -15,17 +15,6 @@ namespace Blackjack.Core.Tests
             Assert.IsFalse(AdReward.IsReady(At, At + AdReward.Cooldown - TimeSpan.FromSeconds(1)));
             Assert.IsTrue(AdReward.IsReady(At, At + AdReward.Cooldown));
         }
-
-        [Test]
-        public void AdPacing_needsTheTutorialDone_enoughHands_andTheGap()
-        {
-            var hands = AdPacing.HandsBetween;
-            Assert.IsTrue(AdPacing.IsDue(hands, null, At, true));
-            Assert.IsFalse(AdPacing.IsDue(hands, null, At, false));
-            Assert.IsFalse(AdPacing.IsDue(hands - 1, null, At, true));
-            Assert.IsFalse(AdPacing.IsDue(hands, At, At + AdPacing.MinGap - TimeSpan.FromSeconds(1), true));
-            Assert.IsTrue(AdPacing.IsDue(hands, At, At + AdPacing.MinGap, true));
-        }
     }
 
     public class DailyBonusTests

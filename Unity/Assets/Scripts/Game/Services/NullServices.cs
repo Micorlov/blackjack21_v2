@@ -19,8 +19,6 @@ namespace Blackjack.Game.Services
     public sealed class NullAds : IAds
     {
         public bool RewardEarned = true;
-        public bool InterstitialReady { get; set; }
-        public int InterstitialsShown;
         public ConsentSignals? Consent { get; set; }
         public event Action ConsentChanged;
         public bool PrivacyOptionsShown;
@@ -31,14 +29,6 @@ namespace Blackjack.Game.Services
         public void Init() { }
         public bool RewardedReady { get; set; }
         public void ShowRewarded(Action<bool> done) => done(RewardEarned);
-
-        public Action PendingClose;
-
-        public bool ShowInterstitial(Action closed = null)
-        {
-            if (InterstitialReady) { InterstitialsShown++; PendingClose = closed; }
-            return InterstitialReady;
-        }
 
         public float BannerHeightPixels => 0;
         public bool PrivacyOptionsRequired { get; set; }
