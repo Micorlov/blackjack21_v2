@@ -56,7 +56,7 @@ namespace Blackjack.Game.UI
             var border = current ? Theme.Gold : banked ? Theme.Gold.WithAlpha(0.35f) : Theme.Border;
             var cell = Ui.Card(row, current ? Theme.Gold.WithAlpha(0.16f) : Color.black.WithAlpha(0.3f), Theme.RadiusMd, border, 1,
                 Ui.Pad(0, 9), 4, true, "Day" + day);
-            ((RectTransform)cell.parent).FlexW();
+            ((RectTransform)cell.parent).EqualW();
             cell.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.UpperCenter;
             Ui.Text(cell, "D" + day, 12, Theme.TextFaint, FontKind.Mono, TextAlignmentOptions.Center, false);
             if (banked)
@@ -68,8 +68,7 @@ namespace Blackjack.Game.UI
             }
             else
             {
-                var coin = W.Dot(cell, 13, current ? Theme.Gold : Theme.Border);
-                coin.rectTransform.Size(13, 10);
+                W.Dot(cell, 16, current ? Theme.Gold : Theme.Border);
             }
         }
     }
@@ -291,6 +290,7 @@ namespace Blackjack.Game.UI
                 var shell = (RectTransform)pill.parent;
                 shell.FlexW();
                 shell.MinSize(null, Theme.MinTarget);
+                pill.MinSize(null, Theme.MinTarget - 3f);
                 pill.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
                 Ui.Text(pill, item.label, 15, item.active ? Theme.Gold : Theme.TextMuted, FontKind.SoraBold, TextAlignmentOptions.Center, false);
                 shell.MakePressable(item.onTap);

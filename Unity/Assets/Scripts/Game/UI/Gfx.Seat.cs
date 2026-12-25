@@ -13,20 +13,36 @@ namespace Blackjack.Game.UI
         /// <summary>Texels per canvas unit for the small fixtures, so they stay sharp up to the felt's 1.4x scale on a dense phone.</summary>
         private const float FixtureTexels = 4f;
 
-        /// <summary>Bakes <paramref name="shade"/> (pixel centre, y down from the top) into a cached sprite.</summary>
-        private static Sprite Bake(string key, int w, int h, Func<float, float, Color> shade, Vector4 border = default)
+        /// <summary>
+        /// Bakes <paramref name="shade"/> (pixel centre, y down from the top) into a cached sprite. Art with hard edges
+        /// inside it asks for <paramref name="samples"/> per side of each texel, so those edges come out smooth.
+        /// </summary>
+        private static Sprite Bake(string key, int w, int h, Func<float, float, Color> shade, int samples = 1)
         {
             if (SpriteCache.TryGetValue(key, out var cached)) return cached;
             var tex = NewTexture(w, h);
             var pixels = new Color32[w * h];
             for (var y = 0; y < h; y++)
             for (var x = 0; x < w; x++)
-                pixels[y * w + x] = shade(x + 0.5f, h - y - 0.5f);
+                pixels[y * w + x] = samples == 1 ? shade(x + 0.5f, h - y - 0.5f) : Average(shade, x, h - y - 1, samples);
             tex.SetPixels32(pixels);
             tex.Apply();
-            var sprite = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, border);
+            var sprite = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
             SpriteCache[key] = sprite;
             return sprite;
+        }
+
+        /// <summary>The mean of samples x samples points in a texel, weighted by alpha so a clear sample never darkens the edge.</summary>
+        private static Color Average(Func<float, float, Color> shade, float left, float top, int samples)
+        {
+            float r = 0f, g = 0f, b = 0f, a = 0f;
+            for (var sy = 0; sy < samples; sy++)
+            for (var sx = 0; sx < samples; sx++)
+            {
+                var c = shade(left + (sx + 0.5f) / samples, top + (sy + 0.5f) / samples);
+                r += c.r * c.a; g += c.g * c.a; b += c.b * c.a; a += c.a;
+            }
+            return a <= 0f ? Color.clear : new Color(r / a, g / a, b / a, a / (samples * samples));
         }
 
         private static Color WithA(Color c, float a) => new Color(c.r, c.g, c.b, a);
@@ -55,7 +71,7 @@ namespace Blackjack.Game.UI
             return WithA(c, cover);
         });
 
-        /// <summary>The back: a white border round a red field cross-hatched with fine white lines.</summary>
+        /// <summary>The back: a white border round a red field cross-hatched with fine white lines, a keyline, and a spade in a medallion.</summary>
         public static Sprite CardBack() => CardBack(CardBackRed);
 
         /// <summary>The same back in another field colour (the card backs the player picks); each colour is baked once.</summary>
@@ -69,6 +85,18 @@ namespace Blackjack.Game.UI
             var a = Mathf.Repeat(px + py, period) < line ? 1f : 0f;
             var b = Mathf.Repeat(px - py, period) < line ? 1f : 0f;
             var red = Mix(colour, Color.white, Mathf.Max(a, b) * 0.32f);
+            // The keyline inside the field, then the medallion: a plain disc, an ivory ring, a spade.
+            var keyInset = CardW * 0.105f;
+            const float keyLine = 3f;
+            var key = RoundRectCoverage(px - keyInset, py - keyInset, CardW - 2 * keyInset, CardH - 2 * keyInset, CardW * 0.03f)
+                      - RoundRectCoverage(px - keyInset - keyLine, py - keyInset - keyLine, CardW - 2 * (keyInset + keyLine), CardH - 2 * (keyInset + keyLine), CardW * 0.02f);
+            red = Mix(red, CardTop, key * 0.75f);
+            const float medal = CardW * 0.2f;
+            float mx = px - CardW / 2f, my = py - CardH / 2f;
+            var fromCentre = Mathf.Sqrt(mx * mx + my * my);
+            red = Color.Lerp(red, Mix(colour, Color.black, 0.12f), Mathf.Clamp01(medal - fromCentre + 0.5f));
+            red = Mix(red, CardTop, Mathf.Clamp01(2.5f - Mathf.Abs(fromCentre - medal)) * 0.9f);
+            if (Sprites.Spade(mx / (medal * 0.62f), -my / (medal * 0.62f))) red = CardTop;
             var c = Color.Lerp(CardTop, red, field);
             var edge = RoundRectCoverage(px - 2f, py - 2f, CardW - 4f, CardH - 4f, CardRadius - 2f);
             c = Color.Lerp(new Color(0.42f, 0.38f, 0.32f), c, Mathf.Lerp(0.28f, 1f, edge));
@@ -106,8 +134,11 @@ namespace Blackjack.Game.UI
                 // The inner edge of the rim and a hairline round the outside, as the design's inset shadow.
                 c = Mix(c, Color.black, Mathf.Clamp01(1f - Mathf.Abs(dist - 0.645f) * r) * 0.25f);
                 c = Mix(c, Color.black, Mathf.Clamp01((dist - 0.97f) * 30f) * 0.25f);
+                // The moulded rim is lit from the top left; the face, which carries the figure, stays flat.
+                var lit = dist > 0.64f ? -(dx + dy) / (dist * r * 1.4142f) * Mathf.Sin(Mathf.InverseLerp(0.64f, 1f, dist) * Mathf.PI) : 0f;
+                c = lit > 0f ? Mix(c, Color.white, lit * 0.28f) : Mix(c, Color.black, -lit * 0.28f);
                 return WithA(c, cover);
-            });
+            }, 2);
         }
 
         /// <summary>
@@ -148,12 +179,14 @@ namespace Blackjack.Game.UI
                 if (e <= 1f)
                 {
                     var rr = Mathf.Sqrt(e);
-                    var top = rr < 0.44f ? color : rr < 0.53f ? ChipEdgeWhite : color;
+                    var spot = rr > 0.72f && Mathf.Repeat(Mathf.Atan2(ey, nx) * Mathf.Rad2Deg + 14f, 60f) < 22f;
+                    var top = spot || (rr >= 0.44f && rr < 0.53f) ? ChipEdgeWhite : color;
+                    top = Mix(top, Color.white, Mathf.Clamp01(-ey) * 0.14f);
                     top = Mix(top, Color.black, Mathf.Clamp01((rr - 0.92f) * 12f) * 0.3f);
                     c = WithA(top, 1f);
                 }
                 return c;
-            });
+            }, 3);
         }
 
         // ---- table fixtures -----------------------------------------------------------------------------
@@ -201,7 +234,10 @@ namespace Blackjack.Game.UI
 
         public static readonly Vector2 ShoeSize = new Vector2(46f, 36f);
 
-        /// <summary>The card shoe on the dealer's right: a dark box with the edges of the deck showing at its mouth.</summary>
+        /// <summary>
+        /// The card shoe on the dealer's right: a dark lacquered box with a lit top edge and a brass line, and at its mouth
+        /// the edges of the deck with the next card's back lying in front.
+        /// </summary>
         public static Sprite Shoe()
         {
             var w = Mathf.CeilToInt(ShoeSize.x * FixtureTexels);
@@ -213,10 +249,21 @@ namespace Blackjack.Game.UI
                 var u = px / FixtureTexels;
                 var v = py / FixtureTexels;
                 var c = Color.Lerp(Theme.Hex(0xFF3A3A3A), Theme.Hex(0xFF0E0E0E), Mathf.Clamp01((u / ShoeSize.x) * 0.35f + (v / ShoeSize.y) * 0.65f));
-                if (u > 6f && u < ShoeSize.x - 8f && v > ShoeSize.y - 15f && v < ShoeSize.y - 6f)
-                    c = Mathf.Repeat(u, 2f) < 1f ? Theme.Hex(0xFFF4EEE0) : Theme.Hex(0xFFCFC6B2);
+                c = Mix(c, Color.white, Mathf.Clamp01(1f - Mathf.Abs(v - 1.6f) / 1.2f) * 0.35f);              // the lid's lit edge
+                c = Mix(c, Color.white, Mathf.Clamp01(1f - Mathf.Abs(u - 8f - v * 0.5f) / 5f) * 0.1f);      // a sheen across the lid
+                if (Mathf.Abs(v - (ShoeSize.y - 19f)) < 0.5f) c = Theme.Brass;
+                const float left = 5f, top = 19f, bottom = 4f;
+                if (u > left && u < ShoeSize.x - left && v > top && v < ShoeSize.y - bottom)
+                {
+                    var down = (v - top) / (ShoeSize.y - bottom - top);
+                    c = Color.black;                                                                        // the mouth
+                    if (u > left + 1.5f && u < ShoeSize.x - left - 1.5f && down > 0.12f)
+                        c = down < 0.5f
+                            ? (Mathf.Repeat(v, 1.5f) < 0.9f ? CardTop : Theme.Hex(0xFFB9AF9A))
+                            : u < left + 3f || u > ShoeSize.x - left - 3f || down > 0.93f ? CardTop : CardBackRed;
+                }
                 return WithA(c, cover);
-            });
+            }, 2);
         }
 
         public static readonly Vector2 DiscardSize = new Vector2(34f, 30f);
@@ -234,7 +281,7 @@ namespace Blackjack.Game.UI
                 var v = py / FixtureTexels;
                 var edge = RoundRectCoverage(px - FixtureTexels, py - FixtureTexels, w - 2 * FixtureTexels, h - 2 * FixtureTexels, 2f * FixtureTexels);
                 var c = Color.Lerp(new Color(1f, 1f, 1f, 0.12f), new Color(0f, 0f, 0f, 0.45f), edge);
-                if (u > 5f && u < DiscardSize.x - 5f && v > 5f && v < DiscardSize.y - 9f)
+                if (u > 4f && u < DiscardSize.x - 4f && v > 10f && v < DiscardSize.y - 3f)
                     c = Mathf.Repeat(v, 3f) < 1f ? Theme.Hex(0xFFF4EEE0) : CardBackRed;
                 return new Color(c.r, c.g, c.b, c.a * cover);
             });
@@ -253,13 +300,15 @@ namespace Blackjack.Game.UI
             const float line = 1.5f;
             return Bake($"ring{width:0}x{height:0}{(dashed ? "d" : "")}", w, h, (px, py) =>
             {
-                var rx = w / 2f - line * FixtureTexels / 2f;
-                var ry = h / 2f - line * FixtureTexels / 2f;
+                // Half the line and its soft edge stay inside the texture, or the ring is cut flat at its sides.
+                var rx = w / 2f - line * FixtureTexels / 2f - 1f;
+                var ry = h / 2f - line * FixtureTexels / 2f - 1f;
                 var dx = (px - w / 2f) / rx;
                 var dy = (py - h / 2f) / ry;
                 var k = Mathf.Sqrt(dx * dx + dy * dy);
-                // Distance from the ellipse in texels, near enough for a thin line.
-                var d = Mathf.Abs(k - 1f) * Mathf.Min(rx, ry);
+                // Distance from the ellipse in texels: how far k is off, over how fast it changes here. Even all the way round.
+                var slope = Mathf.Sqrt(dx * dx / (rx * rx) + dy * dy / (ry * ry)) / Mathf.Max(k, 1e-3f);
+                var d = Mathf.Abs(k - 1f) / Mathf.Max(slope, 1e-5f);
                 var cover = Mathf.Clamp01(line * FixtureTexels / 2f - d + 0.5f);
                 if (dashed && Mathf.Repeat(Mathf.Atan2(dy, dx) * Mathf.Rad2Deg + 180f, 20f) > 11f) cover = 0f;
                 return new Color(1f, 1f, 1f, cover);

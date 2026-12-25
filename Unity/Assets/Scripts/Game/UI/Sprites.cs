@@ -64,11 +64,12 @@ namespace Blackjack.Game.UI
 
         public static Sprite Circle => _circle ??= MakeCircle(128);
 
-        private static Texture2D NewTexture(int w, int h)
+        private static Texture2D NewTexture(int w, int h, bool mips = false)
         {
-            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false)
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, mips)
             {
-                filterMode = FilterMode.Bilinear,
+                filterMode = mips ? FilterMode.Trilinear : FilterMode.Bilinear,
+                mipMapBias = mips ? -0.5f : 0f,
                 wrapMode = TextureWrapMode.Clamp,
             };
             return tex;
@@ -181,7 +182,7 @@ namespace Blackjack.Game.UI
         {
             if (Suits.TryGetValue(key, out var cached)) return cached;
             const int size = 128;
-            var tex = NewTexture(size, size);
+            var tex = NewTexture(size, size, true);   // a corner index draws it at a tenth of this size
             var pixels = new Color32[size * size];
             const int samples = 3;
             for (var y = 0; y < size; y++)
@@ -274,7 +275,7 @@ namespace Blackjack.Game.UI
 
         private static bool Diamond(float u, float v) => Mathf.Abs(u) / 0.72f + Mathf.Abs(v) / 0.95f <= 1f;
 
-        private static bool Spade(float u, float v)
+        internal static bool Spade(float u, float v)
         {
             // An upside-down heart for the head, a flared stem for the foot.
             if (Heart(u * 1.05f, -(v - 0.2f) * 1.1f) && v > -0.45f) return true;

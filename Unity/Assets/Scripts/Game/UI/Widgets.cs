@@ -83,6 +83,8 @@ namespace Blackjack.Game.UI
                 shell = (RectTransform)content.parent;
                 // The outline is what tells the control apart from its background, so it must reach 3:1.
                 shell.Ensure<ControlBorder>();
+                // The fill reaches the outline all round when the button is taller than its label asks for.
+                content.MinSize(null, Theme.MinTarget - 3f);
             }
             else
             {
@@ -102,6 +104,7 @@ namespace Blackjack.Game.UI
             float hPad = 0, float fontSize = 17, bool enabled = true)
         {
             var shell = ButtonShell(parent, GoldFill, null, Theme.RadiusMd, vPad, hPad, onClick, enabled, "GoldButton", out var content);
+            content.gameObject.AddComponent<FaceLight>();
             Ui.Text(content, label, fontSize, GoldInkDeep, FontKind.SoraBold, TextAlignmentOptions.Center, false, 0.2f);
             return shell;
         }
@@ -224,6 +227,14 @@ namespace Blackjack.Game.UI
             var img = Ui.Box(parent, color ?? Theme.Border, 0, "Divider");
             img.rectTransform.Size(null, height);
             return img.rectTransform;
+        }
+
+        /// <summary>The short bar at the top of a sheet.</summary>
+        public static void Grip(Transform sheet)
+        {
+            // In a row of its own: the sheet's stack stretches its children to the full width.
+            var row = Ui.HStack(sheet, 0, null, TextAnchor.MiddleCenter, false, "GripRow");
+            Ui.Box(row, Theme.BorderStrong, 2, "Grip").rectTransform.Size(40, 4);
         }
 
         // ---- switch -------------------------------------------------------------------------------------

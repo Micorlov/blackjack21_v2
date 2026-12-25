@@ -27,7 +27,7 @@ namespace Blackjack.Game.UI
 
         // Leather's rim is lighter than the leather so the button's edge keeps 3:1 against the dark room.
         private static readonly Color LeatherFill = Theme.Hex(0xFF4A1F0F);
-        private static readonly Color LeatherRim = Theme.Hex(0xFFA8683C);
+        private static readonly Color LeatherRim = Theme.Hex(0xFFC07A48);
         private static readonly Color LeatherLip = Theme.Hex(0xFF1E0A03);
         private static readonly Color GoldFill = Theme.Hex(0xFFE2C686);
         private static readonly Color GoldLip = Theme.Hex(0xFF7E5E24);
@@ -60,6 +60,7 @@ namespace Blackjack.Game.UI
             var face = Ui.Box(root, fill, Theme.RadiusMd, "Face");
             face.rectTransform.IgnoreLayout();
             face.rectTransform.Fill(0, 0, 0, lip.a > 0 ? Lip : 0);
+            if (lip.a > 0) face.gameObject.AddComponent<FaceLight>();
             if (rim.HasValue)
             {
                 var outline = Ui.Box(face.transform, rim.Value, 0, "Rim");

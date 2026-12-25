@@ -267,6 +267,7 @@ namespace Blackjack.Game.UI
             outer.anchoredPosition = new Vector2(-TableLayout.GutterOf(412), -50);
             outer.FitContent(true, true);
             outer.MinSize(null, Theme.MinTarget);
+            card.MinSize(null, Theme.MinTarget - 2f);
             card.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
             Ui.Text(card, Loc.Or("leaveTable", "Leave Table"), 17, Theme.LoseSoft, FontKind.Sora, TextAlignmentOptions.Center, false);
             outer.MakePressable(G.ExitTable);
@@ -288,8 +289,7 @@ namespace Blackjack.Game.UI
             outer.GetComponent<Image>().raycastTarget = true;
             sheet.GetComponent<Image>().raycastTarget = true;
 
-            var grip = Ui.Box(sheet, Theme.Border, 2, "Grip");
-            grip.rectTransform.Size(40, 4);
+            W.Grip(sheet);
             sheet.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.UpperCenter;
             Ui.Spacer(sheet, 10);
 
@@ -312,6 +312,7 @@ namespace Blackjack.Game.UI
                 var pill = Ui.Card(pills, Theme.Gold.WithAlpha(0.1f), Theme.RadiusPill, Theme.Gold.WithAlpha(0.35f), 1, Ui.Pad(14, 10), 0, true, "Reaction");
                 var shell = (RectTransform)pill.parent;
                 shell.MinSize(Theme.MinTarget, Theme.MinTarget);
+                pill.MinSize(null, Theme.MinTarget - 2f);
                 pill.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
                 Ui.Text(pill, reaction, 13, Theme.Gold, FontKind.SoraBold, TextAlignmentOptions.Center, false);
                 shell.MakePressable(() => G.SendChatMessage(reaction));

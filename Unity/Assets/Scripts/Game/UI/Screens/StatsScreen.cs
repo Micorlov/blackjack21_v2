@@ -40,8 +40,8 @@ namespace Blackjack.Game.UI
             if (s.StatsTab == StatsTab.Recent)
             {
                 var row = Ui.HStack(host, 12, null, TextAnchor.UpperLeft, true);
-                Tile(row, r.Session.Hands.ToString(), Loc.Or("statHandsSession", "Hands this session")).FlexW();
-                Tile(row, r.Session.Wins.ToString(), Loc.Or("statWinsSession", "Wins this session")).FlexW();
+                Tile(row, r.Session.Hands.ToString(), Loc.Or("statHandsSession", "Hands this session")).EqualW();
+                Tile(row, r.Session.Wins.ToString(), Loc.Or("statWinsSession", "Wins this session")).EqualW();
                 Ui.Spacer(host, 12);
                 var net = (r.Session.Net >= 0 ? "+$" : "−$") + TableCatalog.FormatChips(System.Math.Abs(r.Session.Net));
                 Tile(host, net, Loc.Or("statNetSession", "Net chips this session"), r.Session.Net >= 0 ? Theme.Win : Theme.Lose);
@@ -50,12 +50,12 @@ namespace Blackjack.Game.UI
             else
             {
                 var row1 = Ui.HStack(host, 12, null, TextAnchor.UpperLeft, true);
-                Tile(row1, r.Stats.HandsPlayed.ToString(), Loc.Or("statHandsPlayed", "Hands played")).FlexW();
-                Tile(row1, WinRate(r.Stats), Loc.Or("statWinRate", "Win rate")).FlexW();
+                Tile(row1, r.Stats.HandsPlayed.ToString(), Loc.Or("statHandsPlayed", "Hands played")).EqualW();
+                Tile(row1, WinRate(r.Stats), Loc.Or("statWinRate", "Win rate")).EqualW();
                 Ui.Spacer(host, 12);
                 var row2 = Ui.HStack(host, 12, null, TextAnchor.UpperLeft, true);
-                Tile(row2, r.Stats.Blackjacks.ToString(), Loc.Or("statBlackjacks", "Blackjacks")).FlexW();
-                Tile(row2, r.Stats.CurrentStreak.ToString(), Loc.Or("statCurrentStreak", "Current streak")).FlexW();
+                Tile(row2, r.Stats.Blackjacks.ToString(), Loc.Or("statBlackjacks", "Blackjacks")).EqualW();
+                Tile(row2, r.Stats.CurrentStreak.ToString(), Loc.Or("statCurrentStreak", "Current streak")).EqualW();
                 Ui.Spacer(host, 12);
                 Tile(host, r.Stats.BestStreak.ToString(), Loc.Or("statBestStreak", "Best streak"));
                 Ui.Spacer(host, 20);

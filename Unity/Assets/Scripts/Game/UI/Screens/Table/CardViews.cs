@@ -10,21 +10,25 @@ namespace Blackjack.Game.UI
     /// <summary>Playing-card visuals: the cream face with its rank and suits, the gold-striped back, soft shadows.</summary>
     public static class CardViews
     {
-        private static void AddShadow(RectTransform host, float w, float h, float scale, float alpha, float blur, float offset)
+        private static void AddShadow(RectTransform host, float w, float h, float scale, float alpha, float inset, float offset)
         {
             var shadow = Ui.Box(host, Color.black.WithAlpha(alpha), 0, "Shadow");
             shadow.sprite = Gfx.SoftShadow();
             shadow.type = Image.Type.Sliced;
             shadow.pixelsPerUnitMultiplier = 3f / Mathf.Max(0.5f, scale);
-            var pad = blur * scale;
+            // The sprite's own soft margin first, so its half-dark line falls just inside the card's edge and the rest shows round it.
+            var pad = 2f * (ShadowMargin - inset) * scale;
             shadow.rectTransform.IgnoreLayout();
             shadow.rectTransform.Pin(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -offset * scale),
                 new Vector2(w + pad, h + pad));
         }
 
-        // The design's card shadow: a drop of 4% of the width, blurred over 10% on each side. Wider, it greys the
-        // corner index of the card beneath.
-        private const float CardShadowBlur = 58f * 0.2f;
+        // The clear margin baked round the shadow sprite's shape, in units on a 58-wide card (40 texels at 3 to the unit).
+        private const float ShadowMargin = 40f / 3f;
+
+        // A card lies close to the felt: the shadow starts 2 units inside its edge and drops 4% of the width. Wider, it
+        // greys the corner index of the card beneath.
+        private const float CardShadowInset = 2f;
         private const float CardShadowDrop = 58f * 0.04f;
 
         /// <summary>Below this width a card is drawn compact (the other seats' cards): one corner index, the pip low.</summary>
@@ -50,7 +54,7 @@ namespace Blackjack.Game.UI
             var anim = Ui.Node("Anim", root).Fill();
             var scale = width / 58f;
             // A compact card's shadow falls on the index of the card beneath it; it is kept lighter.
-            if (shadow) AddShadow(anim, width, height, scale, width < CompactBelow ? 0.22f : 0.42f, CardShadowBlur, CardShadowDrop);
+            if (shadow) AddShadow(anim, width, height, scale, width < CompactBelow ? 0.32f : 0.5f, CardShadowInset, CardShadowDrop);
 
             var face = Ui.Box(anim, Color.white, 0, "Face");
             face.sprite = Gfx.CardFace();
@@ -113,8 +117,9 @@ namespace Blackjack.Game.UI
         private static void Court(RectTransform anim, PlayingCard card, Color color, float w, float h, bool compact)
         {
             // A compact card keeps its art low and to the right, clear of the index the next card leaves showing.
-            var centre = compact ? new Vector2(w * 0.1f, -h * 0.12f) : new Vector2(0, h * 0.07f);
-            var size = w * (compact ? 0.6f : 0.58f);
+            // A full-size one sits a little right of centre, so the crown's points clear the corner suit.
+            var centre = compact ? new Vector2(w * 0.1f, -h * 0.12f) : new Vector2(w * 0.03f, h * 0.07f);
+            var size = w * (compact ? 0.6f : 0.5f);
             var glow = W.Raw(anim, Gfx.Glow(), "CourtGlow");
             glow.color = CourtGlow;
             glow.raycastTarget = false;
@@ -146,7 +151,7 @@ namespace Blackjack.Game.UI
             root.Size(width, height);
             var anim = Ui.Node("Anim", root).Fill();
             var scale = width / 58f;
-            if (shadow) AddShadow(anim, width, height, scale, 0.5f, CardShadowBlur, CardShadowDrop);
+            if (shadow) AddShadow(anim, width, height, scale, 0.5f, CardShadowInset, CardShadowDrop);
             var back = Ui.Box(anim, Color.white, 0, "Back");
             back.sprite = Gfx.CardBack(BackColour);
             back.type = Image.Type.Simple;

@@ -56,11 +56,8 @@ namespace Blackjack.Game.UI
             host.gameObject.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
             host.gameObject.GetComponent<VerticalLayoutGroup>().childForceExpandWidth = false;
 
-            var badge = Ui.Box(host, Theme.Gold, Theme.RadiusXxl, "Badge");
-            badge.rectTransform.Size(88, 88);
-            var t = Ui.Text(badge.transform, "21", 33, Theme.GoldInk, FontKind.MonoBold, TextAlignmentOptions.Center, false);
-            t.rectTransform.Fill();
-            Ui.Spacer(host, 22);
+            FirstHand(host);
+            Ui.Spacer(host, Theme.Xl);
             Ui.Text(host, "Blackjack 21", 40, Theme.TextPrimary, FontKind.SerifItalic, TextAlignmentOptions.Center, false);
             Ui.Spacer(host, 10);
             var benefit = Ui.Text(host, Loc.T("welcomeBenefit"), 17, Theme.TextPrimary.WithAlpha(0.85f), FontKind.Sora,
@@ -82,6 +79,23 @@ namespace Blackjack.Game.UI
             var links = Ui.HStack(host, Theme.Sm, null, TextAnchor.MiddleCenter, false);
             W.TextLink(links, Loc.Or("terms", "Terms"), () => LegalPage.Show(Overlays, LegalContent.Terms), Theme.Gold, 14);
             W.TextLink(links, Loc.Or("privacy", "Privacy"), () => LegalPage.Show(Overlays, LegalContent.Privacy), Theme.Gold, 14);
+        }
+
+        /// <summary>The game in one picture: an ace and a king, fanned as they are at the table.</summary>
+        private static void FirstHand(RectTransform host)
+        {
+            const float w = FeltMetrics.HeroCardWidth, h = FeltMetrics.HeroCardHeight;
+            var hand = Ui.Node("FirstHand", host);
+            hand.Size(w * 1.8f, h + Theme.Lg);
+            FeltBits.Glow(hand, h * 2f, Theme.Gold.WithAlpha(0.3f));
+            Place(CardViews.Face(hand, new PlayingCard("A", "♠"), w, h), -w * 0.3f, 8f);
+            Place(CardViews.Face(hand, new PlayingCard("K", "♥"), w, h), w * 0.3f, -7f);
+
+            void Place(RectTransform card, float x, float turn)
+            {
+                card.PinCentre(new Vector2(x, 0), new Vector2(w, h));
+                card.localRotation = Quaternion.Euler(0, 0, turn);
+            }
         }
 
         private RectTransform GoogleButton(RectTransform host)

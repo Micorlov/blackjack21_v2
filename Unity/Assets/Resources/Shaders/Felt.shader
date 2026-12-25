@@ -2,8 +2,8 @@
 //
 // Top to bottom on the felt canvas (units, y down): the wooden edge on the dealer's side, the green felt with
 // its dashed arc of betting spots, the padded leather rail (a parabola across the canvas, with a highlight,
-// a stitched seam and a dark lower lip), and the dark room below it. No loops, no noise: every layer is a
-// closed-form distance, so it stays cheap on a phone GPU.
+// a stitched seam and a dark lower lip), and the dark room below it. No loops: every layer is a closed-form
+// distance plus one or two hashes for its grain (the felt's nap, the leather's pores, the wood's streaks).
 Shader "Blackjack/Felt"
 {
     Properties
@@ -109,6 +109,14 @@ Shader "Blackjack/Felt"
                 return saturate((width * 0.5 - abs(d)) / aa + 0.5);
             }
 
+            // A value in -1..1 for a grain cell.
+            float Grain(float2 cell)
+            {
+                float2 q = frac(floor(cell) * float2(0.1031, 0.1030));
+                q += dot(q, q.yx + 33.33);
+                return frac((q.x + q.y) * q.x) * 2.0 - 1.0;
+            }
+
             float3 Ramp3(float t, float3 a, float3 b, float3 c, float split)
             {
                 return t < split ? lerp(a, b, t / split) : lerp(b, c, (t - split) / (1.0 - split));
@@ -136,6 +144,10 @@ Shader "Blackjack/Felt"
                     float3 felt = Ramp3(t, float3(0.0902, 0.3490, 0.2627), float3(0.0784, 0.3137, 0.2235), float3(0.0392, 0.1882, 0.1333), 0.6);
                     // A shadow cast by the wooden edge onto the top of the felt.
                     felt *= lerp(0.55, 1.0, saturate((p.y - wood) / 26.0));
+                    // The padded rail stands above the felt and shades the cloth beside it.
+                    felt *= lerp(0.68, 1.0, smoothstep(28.0, 50.0, -railD));
+                    // The nap of the cloth: fine enough to be felt rather than seen.
+                    felt *= 1.0 + Grain(p * 1.4) * 0.035;
 
                     // The dashed arc the bets sit on: 2 on, 5 off, faint gold.
                     float arcD = CurveDistance(p, side - 80.0, mid - 57.0);
@@ -149,6 +161,8 @@ Shader "Blackjack/Felt"
                 {
                     float t = saturate(p.y / max(wood, 1.0));
                     float3 woodCol = lerp(float3(0.5412, 0.3333, 0.1882), float3(0.2902, 0.1569, 0.0706), t);   // #8A5530 -> #4A2812
+                    woodCol *= 1.0 + Grain(float2(p.x / 17.0 + floor(p.y * 1.3) * 3.7, p.y * 1.3)) * 0.09;
+                    woodCol = lerp(woodCol, float3(0.86, 0.62, 0.40), saturate(1.0 - abs(p.y - 1.5) / 1.5) * 0.35);   // the lit edge
                     float cover = saturate((wood - p.y) / max(fwidth(p.y), 1e-4) + 0.5);
                     col = lerp(col, woodCol, cover);
                     col = lerp(col, float3(0.07, 0.03, 0.01), Line(p.y - wood, 1.5) * 0.8);
@@ -161,7 +175,9 @@ Shader "Blackjack/Felt"
                 {
                     float t = saturate((railD + railHalf) / (railHalf * 2.0));
                     float3 leather = Ramp3(t, float3(0.4157, 0.1961, 0.1020), float3(0.2784, 0.1255, 0.0588), float3(0.1176, 0.0392, 0.0118), 0.35);
-                    leather = lerp(leather, float3(1.0, 0.839, 0.667), Line(railD + 20.0, 1.3) * 0.28);     // highlight
+                    leather *= 1.0 + Grain(p * 0.9) * 0.06;                                                  // pores
+                    float gloss = saturate(1.0 - abs(railD + 17.0) / 9.0);
+                    leather = lerp(leather, float3(0.80, 0.47, 0.29), gloss * gloss * 0.34);                 // the roll catching the light
                     float stitch = step(frac(p.x / 7.0), 4.0 / 7.0);
                     leather = lerp(leather, float3(0.941, 0.824, 0.667), Line(railD + 10.0, 1.0) * stitch * 0.4); // seam
                     col = lerp(col, leather, railCover);

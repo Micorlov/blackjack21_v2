@@ -76,7 +76,7 @@ namespace Blackjack.Game.UI
                     (Loc.Or("lbHourly", "Hourly"), s.LeaderboardPeriod == LeaderboardPeriod.Hourly, () => G.SetLeaderboardPeriod(LeaderboardPeriod.Hourly)),
                     (Loc.Or("lbDaily", "Daily"), s.LeaderboardPeriod == LeaderboardPeriod.Daily, () => G.SetLeaderboardPeriod(LeaderboardPeriod.Daily)),
                     (Loc.Or("statsAllTime", "All time"), s.LeaderboardPeriod == LeaderboardPeriod.AllTime, () => G.SetLeaderboardPeriod(LeaderboardPeriod.AllTime)));
-                Ui.Spacer(host, 2);
+                Ui.Spacer(host, Theme.Md);
                 var board = DividedPanel(host);
                 foreach (var e in Leaderboard.Build(s)) LeaderboardRow(board, e);
                 Ui.Spacer(host, 14);
@@ -118,17 +118,18 @@ namespace Blackjack.Game.UI
 
         private void LeaderboardRow(RectTransform panel, LeaderboardEntry e)
         {
+            if (panel.childCount > 0) W.Divider(panel);
             var row = Ui.HStack(panel, 12, Ui.Pad(0, 15), TextAnchor.MiddleLeft, false);
             var medal = W.Dot(row, 22, e.MedalColor);
             Ui.Text(medal.transform, e.Rank.ToString(), 13, Theme.GoldInk, FontKind.SoraBold, TextAlignmentOptions.Center, false).rectTransform.Fill();
             var name = Ui.Text(row, e.Name, 17, e.NameColor, FontKind.SoraBold, TextAlignmentOptions.Left, false);
             name.rectTransform.FlexW();
             Ui.Text(row, e.ScoreLabel, 17, e.NameColor, FontKind.SoraBold, TextAlignmentOptions.Right, false);
-            W.Divider(panel);
         }
 
         private void FriendRow(RectTransform panel, Friend f)
         {
+            if (panel.childCount > 0) W.Divider(panel);
             var row = Ui.HStack(panel, 12, Ui.Pad(0, 15), TextAnchor.MiddleLeft, false);
             var face = Ui.Node("Face", row);
             face.Size(Theme.MinTarget, Theme.MinTarget);
@@ -147,7 +148,6 @@ namespace Blackjack.Game.UI
             Ui.Text(col, f.Name, 17, Theme.TextPrimary, FontKind.SoraBold, TextAlignmentOptions.Left, false);
             var today = (f.DailyScore >= 0 ? "+" : "-") + "$" + TableCatalog.FormatChips(System.Math.Abs(f.DailyScore));
             Ui.Text(col, $"${TableCatalog.FormatChips(f.Chips)} · {today} {Loc.Or("today", "today")}", 15, Theme.TextMuted, FontKind.Sora, TextAlignmentOptions.Left, false);
-            W.Divider(panel);
         }
     }
 

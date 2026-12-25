@@ -357,7 +357,8 @@ its `assets/` and `android/` output paths; point them at `Unity/Assets/Resources
   and `TurnTimerView` draws it.
 - The Seat's art: `Resources/Shaders/Felt.shader` (room, wood edge, felt, seat arc, leather rail — the
   rail's curve comes in as `_Rail`), `Game/UI/Gfx.Seat.cs` (cards, chips, chip stacks, tray, shoe,
-  discard holder, the room backdrop with its bokeh, each baked once and cached) and `Game/UI/ArcText.cs`.
+  discard holder, the room backdrop with its bokeh, each baked once with mip maps and cached) and `Game/UI/ArcText.cs`.
+  `FaceLight` (`Game/UI/Ui.cs`) lights the gold and leather buttons from above.
 - The felt (`Game/UI/Screens/Table/`): `FeltView` owns the canvas, fixtures and print and lays out
   `DealerView`, four `SeatView`s (cards on one layer, name pills on a layer above every card) and
   `HeroView`; `FeltBits` holds the shared pills, chip stacks, bet rings and glows; `FeltEffects` flies
@@ -613,6 +614,21 @@ A Core change is not done until the EditMode suite passes. Check on a device or 
 lines show the SDK initialising and the anonymous sign-in.
 
 ## Changelog
+
+### 2026-12-25
+- feat: **the table looks like a real one.** The felt has a fine nap and falls into shade beside the padded rail, the leather
+  catches the light and has a grain, the wooden edge has streaks, the shoe shows the deck at its mouth, and chips have a
+  moulded rim and edge spots on top (`Felt.shader`, `Gfx.Seat.cs`).
+- feat: **card backs carry a keyline and a spade medallion**, in every colour the player can choose.
+- feat: **the first screen opens with a blackjack**, an ace and a king, in place of the gold "21" square.
+- feat: gold and leather buttons are lit from above; the leather rim is brighter to keep its 3:1.
+- fix: **cards cast a shadow again.** The shadow's fade ended almost at the card's own edge, so none of it showed.
+- fix: **bet rings are whole ellipses of one even line.** They were cut flat at the left and right and drawn thicker there.
+- fix: chip stacks have smooth edges, and small or turned cards, suits and chips no longer shimmer (mip maps).
+- fix: the crown, tiara and cap on a large J, Q or K no longer touch the suit in the corner.
+- fix: Daily bonus day cells are one size with round dots; the sheets' grip is a short bar again, not a full-width line; Stats
+  tiles line up in equal columns; the leaderboard keeps clear of its tabs and has no stray line under its last row; an
+  outline button's fill reaches its bottom edge and its label sits in the middle.
 
 ### 2026-12-05
 - fix: **a declined EEA/UK/CH consent stays declined** before Google's consent check answers, or when it fails, whatever the phone's region setting says. 1.8.16 (28).

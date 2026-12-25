@@ -104,8 +104,7 @@ namespace Blackjack.Game.UI
             outer.GetComponent<Image>().raycastTarget = true;
             sheet.GetComponent<Image>().raycastTarget = true;
 
-            var grip = Ui.Box(sheet, Theme.Border, 2, "Grip");
-            grip.rectTransform.Size(40, 4);
+            W.Grip(sheet);
             sheet.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.UpperCenter;
             build(sheet, close);
             return close;

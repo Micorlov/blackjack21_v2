@@ -105,6 +105,13 @@ namespace Blackjack.Game.UI
             return rt;
         }
 
+        /// <summary>An equal column: the same width as every other share in the row, whatever each one holds.</summary>
+        public static RectTransform EqualW(this RectTransform rt)
+        {
+            rt.Ensure<LayoutElement>().preferredWidth = 0;
+            return rt.FlexW();
+        }
+
         public static RectTransform FlexH(this RectTransform rt, float weight = 1)
         {
             rt.Ensure<LayoutElement>().flexibleHeight = weight;
@@ -356,6 +363,29 @@ namespace Blackjack.Game.UI
         public override float minHeight => 0;
         public override float preferredWidth => 0;
         public override float preferredHeight => 0;
+    }
+
+    /// <summary>Lights a button's face from above: its own colour, a little lighter at the top and darker at the foot.</summary>
+    public sealed class FaceLight : BaseMeshEffect
+    {
+        private const float Top = 0.6f, Foot = 0.12f;
+
+        public override void ModifyMesh(VertexHelper vh)
+        {
+            if (!IsActive()) return;
+            var rect = graphic.rectTransform.rect;
+            var v = default(UIVertex);
+            for (var i = 0; i < vh.currentVertCount; i++)
+            {
+                vh.PopulateUIVertex(ref v, i);
+                var k = Mathf.InverseLerp(rect.yMin, rect.yMax, v.position.y) * 2f - 1f;
+                var c = (Color)v.color;
+                // Screened with its own colour rather than white, so dark leather stays warm instead of turning grey.
+                var lit = k > 0f ? c + c * (Color.white - c) * (k * Top) : Color.Lerp(c, Color.black, -k * Foot);
+                v.color = lit.WithAlpha(c.a);
+                vh.SetUIVertex(v, i);
+            }
+        }
     }
 
     /// <summary>
