@@ -26,7 +26,7 @@ namespace Blackjack.Game.UI
             var row = Ui.HStack(parent, Theme.Md, null, TextAnchor.MiddleLeft, false, "TurnRow");
             var view = row.gameObject.AddComponent<TurnTimerView>();
             view._g = g;
-            Ui.Text(row, label, new TextStyle(13, FontKind.SoraSemiBold), Theme.Gold, TextAlignmentOptions.Left, false).Shrink();
+            Ui.Text(row, label, new TextStyle(13, FontKind.Bold), Theme.Gold, TextAlignmentOptions.Left, false).Shrink();
 
             var track = Ui.Box(row, Color.white.WithAlpha(0.12f), Theme.Xxs, "Track");
             track.rectTransform.Size(null, BarHeight);
@@ -38,10 +38,10 @@ namespace Blackjack.Game.UI
             view._fill.anchorMax = Vector2.one;
             view._fill.pivot = new Vector2(Loc.IsRtl ? 1f : 0f, 0.5f);
             view._fill.offsetMin = view._fill.offsetMax = Vector2.zero;
-            view._seconds = Ui.Text(row, "", Type.Numeral(Type.Floor, bold: false), Theme.TextBody, TextAlignmentOptions.Right, false);
+            view._seconds = Ui.Text(row, "", Type.Numeral(Type.Floor, bold: false), Theme.TextMuted, TextAlignmentOptions.Right, false);
             view._seconds.rectTransform.Size(SecondsWidth);
 
-            view._note = Ui.Text(row, note ?? "", Type.Numeral(Type.Floor, bold: false), Theme.TextBody, TextAlignmentOptions.Right, false);
+            view._note = Ui.Text(row, note ?? "", Type.Numeral(Type.Floor, bold: false), Theme.TextMuted, TextAlignmentOptions.Right, false);
             view._note.rectTransform.FlexW();
             view.Apply();
             return view;
@@ -63,7 +63,7 @@ namespace Blackjack.Game.UI
             _shownSeconds = whole;
             _seconds.text = Loc.T("gameSecondsLeft", ("n", whole));
             // The last seconds turn the figure to the loss colour so a running-out clock is noticed.
-            _seconds.color = whole <= Hurry ? Theme.LoseOnPanel : Theme.TextBody;
+            _seconds.color = whole <= Hurry ? Theme.Lose : Theme.TextMuted;
         }
     }
 }

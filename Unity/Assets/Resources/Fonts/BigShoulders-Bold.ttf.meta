@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: 71f89aae7b3b84284b13b971bc237f0d
+guid: 6e4502c7d361d4cbdb5a78756151debb
 TrueTypeFontImporter:
   externalObjects: {}
   serializedVersion: 4
@@ -9,7 +9,7 @@ TrueTypeFontImporter:
   characterPadding: 1
   includeFontData: 1
   fontNames:
-  - Sora
+  - Big Shoulders
   fallbackFontReferences: []
   customCharacters: 
   fontRenderingMode: 0

@@ -115,7 +115,7 @@ namespace Blackjack.Game.UI
         private void BuildNav(RectTransform host, AppScreen current)
         {
             var bar = Blackjack.Game.UI.Ui.Card(host, Theme.NavSurface, 0, null, 0, Blackjack.Game.UI.Ui.Pad(4, 8, 4, 8), 0, true, "NavBar");
-            var line = Blackjack.Game.UI.Ui.Box(bar, Theme.Gold.WithAlpha(0.3f), 0, "TopLine");
+            var line = Blackjack.Game.UI.Ui.Box(bar, Theme.Border, 0, "TopLine");
             line.rectTransform.IgnoreLayout();
             line.rectTransform.PinTop(1);
             var row = Blackjack.Game.UI.Ui.HStack(bar, 0, null, TextAnchor.MiddleCenter, true);
@@ -130,10 +130,14 @@ namespace Blackjack.Game.UI
         {
             var active = current == screen;
             var color = active ? Theme.Gold : Theme.TextFaint;
-            var item = Blackjack.Game.UI.Ui.VStack(row, 4, Blackjack.Game.UI.Ui.Pad(0, 6), TextAnchor.MiddleCenter, false, "Item_" + screen);
+            var item = Blackjack.Game.UI.Ui.VStack(row, 2, Blackjack.Game.UI.Ui.Pad(0, 4), TextAnchor.MiddleCenter, false, "Item_" + screen);
             item.FlexW();
-            W.Icon(item, icon, 24, color);
-            Blackjack.Game.UI.Ui.Text(item, label, 12, color, active ? FontKind.SoraBold : FontKind.SoraSemiBold, TMPro.TextAlignmentOptions.Center, false);
+            var lit = Blackjack.Game.UI.Ui.Box(item, active ? Theme.GoldSoft : Color.clear, Theme.RadiusPill, "Lit");
+            lit.rectTransform.Size(52, 30);
+            var ic = W.Icon(lit.transform, icon, 24, color);
+            ic.rectTransform.IgnoreLayout();
+            ic.rectTransform.PinCentre(Vector2.zero, new Vector2(24, 24));
+            Blackjack.Game.UI.Ui.Text(item, label, 12, color, FontKind.Bold, TMPro.TextAlignmentOptions.Center, false);
             item.MakePressable(onTap);
         }
 

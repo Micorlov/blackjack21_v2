@@ -52,7 +52,7 @@ namespace Blackjack.Game.UI
         }
 
         /// <summary>A centred dialog card. <paramref name="build"/> fills its content stack.</summary>
-        public Action Dialog(Action<RectTransform, Action> build, Color? border = null, float alpha = 0.6f, Action onClose = null)
+        public Action Dialog(Action<RectTransform, Action> build, Color? border = null, float alpha = 0.85f, Action onClose = null)
         {
             Entry entry = null;
             Action close = () => { if (entry != null && _stack.Remove(entry)) { entry.OnClose?.Invoke(); UnityEngine.Object.Destroy(entry.Root); } };
@@ -61,7 +61,7 @@ namespace Blackjack.Game.UI
 
             var holder = Ui.VStack(root, 0, Ui.Pad(24, 0), TextAnchor.MiddleCenter, true, "DialogHolder").Fill();
             holder.GetComponent<VerticalLayoutGroup>().childForceExpandHeight = false;
-            var card = Ui.Card(holder, Theme.Panel, Theme.RadiusXxl, border ?? Theme.Gold.WithAlpha(0.35f), 1, Ui.Pad(Theme.Xxl), 0, true, "Dialog");
+            var card = Ui.Card(holder, Theme.Panel, Theme.RadiusXxl, border ?? Color.white.WithAlpha(0.08f), 1, Ui.Pad(Theme.Xxl), 0, true, "Dialog");
             // Taps on the card must not fall through to the scrim.
             card.parent.GetComponent<Image>().raycastTarget = true;
             card.GetComponent<Image>().raycastTarget = true;
@@ -90,10 +90,10 @@ namespace Blackjack.Game.UI
         {
             Entry entry = null;
             Action close = () => { if (entry != null && _stack.Remove(entry)) { entry.OnClose?.Invoke(); UnityEngine.Object.Destroy(entry.Root); } };
-            var root = Scrim(0.5f, close, out entry);
+            var root = Scrim(0.7f, close, out entry);
             entry.OnClose = onClose;
 
-            var sheet = Ui.Card(root, Theme.Surface, Theme.RadiusXxl, border ?? Theme.Gold.WithAlpha(0.3f), 1, Ui.Pad(Theme.Lg, Theme.Sm, Theme.Lg, Theme.Xxl), 0, true, "Sheet");
+            var sheet = Ui.Card(root, Theme.Panel, Theme.RadiusXxl, border ?? Color.white.WithAlpha(0.08f), 1, Ui.Pad(Theme.Lg, Theme.Sm, Theme.Lg, Theme.Xxl), 0, true, "Sheet");
             var outer = (RectTransform)sheet.parent;
             outer.anchorMin = new Vector2(0, 0);
             outer.anchorMax = new Vector2(1, 0);
@@ -126,24 +126,24 @@ namespace Blackjack.Game.UI
 
         public ToastLayer(RectTransform parent)
         {
-            var toastBox = Ui.Card(parent, Theme.NavSurface, Theme.RadiusXl, Theme.Gold.WithAlpha(0.4f), 1, Ui.Pad(16, 9), 0, false, "Toast");
+            var toastBox = Ui.Card(parent, Theme.DarkButton, Theme.RadiusLg, Color.white.WithAlpha(0.1f), 1, Ui.Pad(16, 12), 0, false, "Toast");
             _toast = (RectTransform)toastBox.parent;
             _toast.anchorMin = _toast.anchorMax = new Vector2(0.5f, 1);
             _toast.pivot = new Vector2(0.5f, 1);
             _toast.anchoredPosition = new Vector2(0, -58);
             _toast.sizeDelta = new Vector2(0, 0);
             _toast.FitContent(true, true);
-            _toastText = Ui.Text(toastBox, "", 15, Theme.Gold, FontKind.SoraSemiBold, TextAlignmentOptions.Center, true);
+            _toastText = Ui.Text(toastBox, "", 15, Theme.TextPrimary, FontKind.Bold, TextAlignmentOptions.Center, true);
             _toastText.rectTransform.Ensure<LayoutElement>().preferredWidth = 330;
             _toastGroup = _toast.gameObject.AddComponent<CanvasGroup>();
             _toastGroup.alpha = 0; _toastGroup.blocksRaycasts = false;
 
-            var reactionBox = Ui.Card(parent, Theme.NavSurface.WithAlpha(0.95f), Theme.RadiusPill, Theme.Gold, 1, Ui.Pad(16, 8), 0, false, "Reaction");
+            var reactionBox = Ui.Card(parent, Theme.DarkButton, Theme.RadiusPill, Theme.Gold, 1, Ui.Pad(16, 8), 0, false, "Reaction");
             _reaction = (RectTransform)reactionBox.parent;
             _reaction.anchorMin = _reaction.anchorMax = new Vector2(0.5f, 0.62f);
             _reaction.pivot = new Vector2(0.5f, 0.5f);
             _reaction.FitContent(true, true);
-            _reactionText = Ui.Text(reactionBox, "", 15, Theme.GoldLight, FontKind.SoraBold, TextAlignmentOptions.Center, false);
+            _reactionText = Ui.Text(reactionBox, "", 15, Theme.GoldLight, FontKind.Bold, TextAlignmentOptions.Center, false);
             _reactionGroup = _reaction.gameObject.AddComponent<CanvasGroup>();
             _reactionGroup.alpha = 0; _reactionGroup.blocksRaycasts = false;
         }

@@ -284,7 +284,7 @@ namespace Blackjack.Game.UI
         // ---- text -----------------------------------------------------------------------------------
 
         public static UiText Text(Transform parent, string text, float size, Color color,
-            FontKind font = FontKind.Sora, TextAlignmentOptions align = TextAlignmentOptions.TopLeft,
+            FontKind font = FontKind.Text, TextAlignmentOptions align = TextAlignmentOptions.TopLeft,
             bool wrap = true, float spacing = 0, float lineSpacing = 0, string name = "Text")
         {
             var rt = Node(name, parent);
@@ -303,10 +303,8 @@ namespace Blackjack.Game.UI
             if (FloorScope.Covers(parent)) rt.gameObject.AddComponent<TextFloor>();
             if (!wrap)
             {
-                // One-line labels get a fixed line box like the Flutter design's `height:` values: the monospace
-                // font's natural line is far taller than the 1.15 the design specifies.
-                var mono = font == FontKind.Mono || font == FontKind.MonoBold;
-                var box = size * (mono ? 1.15f : 1.28f);
+                // One-line labels get a fixed line box: the condensed face's own line is taller than its figures need.
+                var box = size * (font == FontKind.Display ? 1.15f : 1.28f);
                 t.rectTransform.Size(null, box);
                 t.SetAlignment(ToMiddle(align));
             }
@@ -365,10 +363,10 @@ namespace Blackjack.Game.UI
         public override float preferredHeight => 0;
     }
 
-    /// <summary>Lights a button's face from above: its own colour, a little lighter at the top and darker at the foot.</summary>
+    /// <summary>Runs a button's face from its own colour at the foot to <see cref="Top"/> at the head.</summary>
     public sealed class FaceLight : BaseMeshEffect
     {
-        private const float Top = 0.6f, Foot = 0.12f;
+        public Color Top = Color.white;
 
         public override void ModifyMesh(VertexHelper vh)
         {
@@ -378,11 +376,8 @@ namespace Blackjack.Game.UI
             for (var i = 0; i < vh.currentVertCount; i++)
             {
                 vh.PopulateUIVertex(ref v, i);
-                var k = Mathf.InverseLerp(rect.yMin, rect.yMax, v.position.y) * 2f - 1f;
-                var c = (Color)v.color;
-                // Screened with its own colour rather than white, so dark leather stays warm instead of turning grey.
-                var lit = k > 0f ? c + c * (Color.white - c) * (k * Top) : Color.Lerp(c, Color.black, -k * Foot);
-                v.color = lit.WithAlpha(c.a);
+                var c = Color.Lerp(v.color, Top, Mathf.InverseLerp(rect.yMin, rect.yMax, v.position.y));
+                v.color = c.WithAlpha(((Color)v.color).a);
                 vh.SetUIVertex(v, i);
             }
         }
@@ -430,7 +425,7 @@ namespace Blackjack.Game.UI
             set
             {
                 _interactable = value;
-                Group.alpha = value ? 1f : 0.35f;
+                Group.alpha = value ? 1f : 0.45f;
             }
         }
 

@@ -4,9 +4,9 @@ using UnityEngine;
 namespace Blackjack.Game.UI
 {
     /// <summary>
-    /// The Seat's baked art (docs/design-concepts/the-seat): playing cards, casino chips seen from above and from
-    /// the side, the dealer's chip tray, the shoe, the discard holder and the room behind the table. Each is drawn
-    /// once into a texture and cached, so none of it costs anything per frame.
+    /// The table's baked art, in the drawing of the poker and blackjack trainers: playing cards and the crown on a court
+    /// card, casino chips seen from above and from the side, and the players' portraits. Each is drawn once into a
+    /// texture and cached, so none of it costs anything per frame.
     /// </summary>
     public static partial class Gfx
     {
@@ -53,59 +53,120 @@ namespace Blackjack.Game.UI
 
         // Big enough that an 88-unit hero card on a 1080-wide phone (about 2.6 px per unit) is drawn from texels.
         private const int CardW = 256, CardH = 372;
-        private const float CardRadius = CardW * 0.075f;
+        private const float CardRadius = CardW * 0.11f;
 
-        private static readonly Color CardTop = Theme.Hex(0xFFFFFEFA);
-        private static readonly Color CardBottom = Theme.Hex(0xFFF4EEE0);
-        private static readonly Color CardBackRed = Theme.Hex(0xFFA8202A);
+        private static readonly Color CardEdge = Theme.Hex(0xFF8A8088);
+        private static readonly Color CardBackRed = Theme.Hex(0xFFA81D30);
 
-        /// <summary>The cream face: a soft 170° gradient inside a hairline edge, with the design's 7.5% corner radius.</summary>
-        public static Sprite CardFace() => Bake("seatCardFace", CardW, CardH, (px, py) =>
+        private static Color CardOutline(Color c, float px, float py)
         {
-            var cover = RoundRectCoverage(px, py, CardW, CardH, CardRadius);
-            if (cover <= 0f) return Color.clear;
-            var t = Mathf.Clamp01((py / CardH) * 0.98f + (px / CardW) * 0.17f);
-            var c = Color.Lerp(CardTop, CardBottom, t);
             var inner = RoundRectCoverage(px - 2f, py - 2f, CardW - 4f, CardH - 4f, CardRadius - 2f);
-            c = Color.Lerp(new Color(0.42f, 0.38f, 0.32f), c, Mathf.Lerp(0.28f, 1f, inner));
-            return WithA(c, cover);
-        });
+            return Color.Lerp(Mix(c, CardEdge, 0.7f), c, inner);
+        }
 
-        /// <summary>The back: a white border round a red field cross-hatched with fine white lines, a keyline, and a spade in a medallion.</summary>
-        public static Sprite CardBack() => CardBack(CardBackRed);
-
-        /// <summary>The same back in another field colour (the card backs the player picks); each colour is baked once.</summary>
-        public static Sprite CardBack(Color colour) => Bake("seatCardBack" + ColorUtility.ToHtmlStringRGB(colour), CardW, CardH, (px, py) =>
+        /// <summary>The white face, shading to warm grey toward the foot, inside a hairline edge.</summary>
+        public static Sprite CardFace() => Bake("cardFace", CardW, CardH, (px, py) =>
         {
             var cover = RoundRectCoverage(px, py, CardW, CardH, CardRadius);
             if (cover <= 0f) return Color.clear;
-            var inset = CardW * 0.06f;
-            var field = RoundRectCoverage(px - inset, py - inset, CardW - 2 * inset, CardH - 2 * inset, CardW * 0.04f);
-            const float period = 17f, line = 4.3f;
-            var a = Mathf.Repeat(px + py, period) < line ? 1f : 0f;
-            var b = Mathf.Repeat(px - py, period) < line ? 1f : 0f;
-            var red = Mix(colour, Color.white, Mathf.Max(a, b) * 0.32f);
-            // The keyline inside the field, then the medallion: a plain disc, an ivory ring, a spade.
-            var keyInset = CardW * 0.105f;
-            const float keyLine = 3f;
-            var key = RoundRectCoverage(px - keyInset, py - keyInset, CardW - 2 * keyInset, CardH - 2 * keyInset, CardW * 0.03f)
-                      - RoundRectCoverage(px - keyInset - keyLine, py - keyInset - keyLine, CardW - 2 * (keyInset + keyLine), CardH - 2 * (keyInset + keyLine), CardW * 0.02f);
-            red = Mix(red, CardTop, key * 0.75f);
-            const float medal = CardW * 0.2f;
-            float mx = px - CardW / 2f, my = py - CardH / 2f;
-            var fromCentre = Mathf.Sqrt(mx * mx + my * my);
-            red = Color.Lerp(red, Mix(colour, Color.black, 0.12f), Mathf.Clamp01(medal - fromCentre + 0.5f));
-            red = Mix(red, CardTop, Mathf.Clamp01(2.5f - Mathf.Abs(fromCentre - medal)) * 0.9f);
-            if (Sprites.Spade(mx / (medal * 0.62f), -my / (medal * 0.62f))) red = CardTop;
-            var c = Color.Lerp(CardTop, red, field);
-            var edge = RoundRectCoverage(px - 2f, py - 2f, CardW - 4f, CardH - 4f, CardRadius - 2f);
-            c = Color.Lerp(new Color(0.42f, 0.38f, 0.32f), c, Mathf.Lerp(0.28f, 1f, edge));
-            return WithA(c, cover);
+            var c = Color.Lerp(Theme.CardFaceTop, Theme.CardFaceBottom, Mathf.InverseLerp(0.55f, 1f, py / CardH));
+            return WithA(CardOutline(c, px, py), cover);
         });
+
+        /// <summary>The back: a white border round a field in <paramref name="colour"/> with a gold hairline and a gold diamond lattice.</summary>
+        public static Sprite CardBack(Color colour) => Bake("cardBack" + ColorUtility.ToHtmlStringRGB(colour), CardW, CardH, (px, py) =>
+        {
+            var cover = RoundRectCoverage(px, py, CardW, CardH, CardRadius);
+            if (cover <= 0f) return Color.clear;
+            const float inset = CardW * 0.055f, line = 3f, period = CardW * 0.12f;
+            var field = RoundRectCoverage(px - inset, py - inset, CardW - 2 * inset, CardH - 2 * inset, CardRadius - inset);
+            var inside = RoundRectCoverage(px - inset - line, py - inset - line, CardW - 2 * (inset + line), CardH - 2 * (inset + line), CardRadius - inset - line);
+            float LatticeLine(float at) => Mathf.Clamp01(line / 2f + 0.5f - Mathf.Abs(Mathf.Repeat(at, period) - period / 2f));
+            var lattice = Mathf.Max(LatticeLine((px + py) * 0.7071f), LatticeLine((px - py) * 0.7071f));
+            var ground = Mix(Mix(colour, Color.black, 0.3f * py / CardH), Theme.Gold, lattice * 0.35f);
+            var c = Color.Lerp(Theme.CardFaceTop, Color.Lerp(Theme.Gold, ground, inside), field);
+            return WithA(CardOutline(c, px, py), cover);
+        });
+
+        /// <summary>
+        /// The small crown over a court card's suit, twice as wide as it is high: two points for a jack, three for a queen,
+        /// four for a king, each with a pearl.
+        /// </summary>
+        public static Sprite Crown(string rank)
+        {
+            var gaps = rank == "K" ? 4 : rank == "Q" ? 3 : 2;
+            const int w = 160, h = 88;
+            const float unit = 160f, top = 8f;                 // one crown width; room above for the pearls
+            float TipY(int i) => 0.2f + 0.12f * Mathf.Abs(2f * i / gaps - 1f);
+            float TipX(int i) => 0.06f + 0.88f * i / gaps;
+            return Bake("crown" + rank, w, h, (px, py) =>
+            {
+                float x = px / unit, y = (py - top) / (unit * 0.5f);
+                for (var i = 0; i <= gaps; i++)
+                {
+                    float dx = x - TipX(i), dy = (y - TipY(i) + 0.08f) * 0.5f;
+                    if (dx * dx + dy * dy < 0.055f * 0.055f) return Theme.GoldBottom;
+                }
+                if (y > 1f || y < 0f) return Color.clear;
+                // The jagged top edge at this x: straight from each tip down to the valley half way to the next.
+                var at = Mathf.Clamp((x - 0.06f) / 0.88f * gaps, 0f, gaps - 0.0001f);
+                var near = Mathf.FloorToInt(at);
+                var part = at - near;
+                var edge = part < 0.5f ? Mathf.Lerp(TipY(near), 0.56f, part * 2f) : Mathf.Lerp(0.56f, TipY(near + 1), part * 2f - 1f);
+                var side = Mathf.Lerp(0.06f, 0.1f, Mathf.InverseLerp(0.3f, 1f, y));
+                if (y < edge || x < side || x > 1f - side) return Color.clear;
+                return y > 0.74f && y < 0.83f ? Theme.GoldTop : Theme.GoldDark;
+            }, 3);
+        }
+
+        // ---- portraits ------------------------------------------------------------------------------
+
+        /// <summary>A portrait tile's corner radius, as a share of its side.</summary>
+        public const float PortraitRadius = 0.2f;
+
+        /// <summary>The portrait of a practice bot, by the id it has in the roster; null for a real friend.</summary>
+        public static string PortraitOf(string friendId) => friendId switch
+        {
+            "f1" => "anna", "f2" => "ben", "f3" => "iris", "f4" => "carla", _ => null,
+        };
+
+        /// <summary>A portrait cut to a rounded tile or a disc, with a hairline of light round it.</summary>
+        public static Sprite Portrait(string who, bool round)
+        {
+            const int size = 288;
+            var key = "portrait" + who + round;
+            if (SpriteCache.TryGetValue(key, out var cached)) return cached;
+            var source = Resources.Load<Texture2D>("Portraits/" + who);
+            // The coach's picture is a half-length one: her tile is cut to the face.
+            var crop = who == Coach ? new Rect(0.24f, 0.45f, 0.52f, 0.52f) : new Rect(0f, 0f, 1f, 1f);
+            var radius = round ? size / 2f : size * PortraitRadius;
+            return Bake(key, size, size, (px, py) =>
+            {
+                var cover = RoundRectCoverage(px, py, size, size, radius);
+                if (cover <= 0f) return Color.clear;
+                var c = source.GetPixelBilinear(crop.x + crop.width * px / size, crop.y + crop.height * (1f - py / size));
+                var inner = RoundRectCoverage(px - 4f, py - 4f, size - 8f, size - 8f, radius - 4f);
+                return WithA(Mix(c, Color.white, (1f - inner) * 0.22f), cover);
+            });
+        }
+
+        private static readonly float[] ShadeAt = { 0f, 0.25f, 0.37f, 0.46f, 0.56f, 0.7f, 0.86f, 1f };
+        private static readonly float[] ShadeAlpha = { 0.75f, 0.62f, 0.06f, 0f, 0.3f, 0.78f, 0.94f, 1f };
+
+        /// <summary>The dark that closes over the coach's photo at its head and foot.</summary>
+        public static Sprite PhotoShade() => Bake("photoShade", 4, 256, (px, py) =>
+        {
+            var y = py / 256f;
+            var i = 1;
+            while (i < ShadeAt.Length - 1 && y > ShadeAt[i]) i++;
+            return WithA(Theme.ShellBlack, Mathf.Lerp(ShadeAlpha[i - 1], ShadeAlpha[i], Mathf.InverseLerp(ShadeAt[i - 1], ShadeAt[i], y)));
+        });
+
+        public const string Coach = "emily", Dealer = "calder";
 
         // ---- chips ------------------------------------------------------------------------------------
 
-        private static readonly Color ChipEdgeWhite = Theme.Hex(0xFFF4EFE4);
+        private static readonly Color ChipEdgeWhite = Theme.Hex(0xFFFFF3E2);
 
         /// <summary>
         /// A casino chip from above: the colour field, a thin white ring, a coloured band, and eight white edge
@@ -189,104 +250,6 @@ namespace Blackjack.Game.UI
             }, 3);
         }
 
-        // ---- table fixtures -----------------------------------------------------------------------------
-
-        /// <summary>The colours racked in the dealer's tray, left to right.</summary>
-        public static readonly Color[] TrayColours =
-        {
-            Theme.Hex(0xFFF4EFE4), Theme.ChipRed, Theme.ChipRed, Theme.ChipGreen, Theme.ChipGreen,
-            Theme.ChipBlack, Theme.ChipBlack, Theme.ChipPurple, Theme.ChipYellow,
-        };
-
-        public const float TrayColumnWidth = 12f, TrayColumnHeight = 20f, TrayGap = 2f, TrayPadX = 5f, TrayPadY = 4f;
-
-        public static Vector2 TraySize => new Vector2(
-            TrayColours.Length * TrayColumnWidth + (TrayColours.Length - 1) * TrayGap + 2 * TrayPadX, TrayColumnHeight + 2 * TrayPadY);
-
-        /// <summary>The dealer's chip tray: racked columns of chips in a dark well.</summary>
-        public static Sprite ChipTray()
-        {
-            var size = TraySize;
-            var w = Mathf.CeilToInt(size.x * FixtureTexels);
-            var h = Mathf.CeilToInt(size.y * FixtureTexels);
-            return Bake("seatTray", w, h, (px, py) =>
-            {
-                var cover = RoundRectCoverage(px, py, w, h, 4f * FixtureTexels);
-                if (cover <= 0f) return Color.clear;
-                var u = px / FixtureTexels;
-                var v = py / FixtureTexels;
-                var well = Color.Lerp(Theme.Hex(0xFF0D0D0D), Theme.Hex(0xFF2A2A2A), v / size.y);
-                well = Mix(well, Color.black, Mathf.Clamp01(1f - v / 3f) * 0.6f);
-                var col = (u - TrayPadX) / (TrayColumnWidth + TrayGap);
-                var index = Mathf.FloorToInt(col);
-                var within = (u - TrayPadX) - index * (TrayColumnWidth + TrayGap);
-                if (index >= 0 && index < TrayColours.Length && within < TrayColumnWidth && v > TrayPadY && v < size.y - TrayPadY)
-                {
-                    var c = Mathf.Repeat(v - TrayPadY, 3.2f) < 2.6f ? TrayColours[index] : Mix(TrayColours[index], Color.black, 0.45f);
-                    var x = within / TrayColumnWidth;
-                    var shade = x < 0.4f ? (0.4f - x) / 0.4f * 0.35f : x > 0.55f ? -(1f - Mathf.Abs(x - 0.55f) / 0.45f) * 0.18f : 0f;
-                    c = shade >= 0 ? Mix(c, Color.black, shade) : Mix(c, Color.white, -shade);
-                    return WithA(c, cover);
-                }
-                return WithA(well, cover);
-            });
-        }
-
-        public static readonly Vector2 ShoeSize = new Vector2(46f, 36f);
-
-        /// <summary>
-        /// The card shoe on the dealer's right: a dark lacquered box with a lit top edge and a brass line, and at its mouth
-        /// the edges of the deck with the next card's back lying in front.
-        /// </summary>
-        public static Sprite Shoe()
-        {
-            var w = Mathf.CeilToInt(ShoeSize.x * FixtureTexels);
-            var h = Mathf.CeilToInt(ShoeSize.y * FixtureTexels);
-            return Bake("seatShoe", w, h, (px, py) =>
-            {
-                var cover = RoundRectCoverage(px, py, w, h, 6f * FixtureTexels);
-                if (cover <= 0f) return Color.clear;
-                var u = px / FixtureTexels;
-                var v = py / FixtureTexels;
-                var c = Color.Lerp(Theme.Hex(0xFF3A3A3A), Theme.Hex(0xFF0E0E0E), Mathf.Clamp01((u / ShoeSize.x) * 0.35f + (v / ShoeSize.y) * 0.65f));
-                c = Mix(c, Color.white, Mathf.Clamp01(1f - Mathf.Abs(v - 1.6f) / 1.2f) * 0.35f);              // the lid's lit edge
-                c = Mix(c, Color.white, Mathf.Clamp01(1f - Mathf.Abs(u - 8f - v * 0.5f) / 5f) * 0.1f);      // a sheen across the lid
-                if (Mathf.Abs(v - (ShoeSize.y - 19f)) < 0.5f) c = Theme.Brass;
-                const float left = 5f, top = 19f, bottom = 4f;
-                if (u > left && u < ShoeSize.x - left && v > top && v < ShoeSize.y - bottom)
-                {
-                    var down = (v - top) / (ShoeSize.y - bottom - top);
-                    c = Color.black;                                                                        // the mouth
-                    if (u > left + 1.5f && u < ShoeSize.x - left - 1.5f && down > 0.12f)
-                        c = down < 0.5f
-                            ? (Mathf.Repeat(v, 1.5f) < 0.9f ? CardTop : Theme.Hex(0xFFB9AF9A))
-                            : u < left + 3f || u > ShoeSize.x - left - 3f || down > 0.93f ? CardTop : CardBackRed;
-                }
-                return WithA(c, cover);
-            }, 2);
-        }
-
-        public static readonly Vector2 DiscardSize = new Vector2(34f, 30f);
-
-        /// <summary>The discard holder on the dealer's left: a smoked box with the used cards stacked edge-on.</summary>
-        public static Sprite DiscardHolder()
-        {
-            var w = Mathf.CeilToInt(DiscardSize.x * FixtureTexels);
-            var h = Mathf.CeilToInt(DiscardSize.y * FixtureTexels);
-            return Bake("seatDiscard", w, h, (px, py) =>
-            {
-                var cover = RoundRectCoverage(px, py, w, h, 3f * FixtureTexels);
-                if (cover <= 0f) return Color.clear;
-                var u = px / FixtureTexels;
-                var v = py / FixtureTexels;
-                var edge = RoundRectCoverage(px - FixtureTexels, py - FixtureTexels, w - 2 * FixtureTexels, h - 2 * FixtureTexels, 2f * FixtureTexels);
-                var c = Color.Lerp(new Color(1f, 1f, 1f, 0.12f), new Color(0f, 0f, 0f, 0.45f), edge);
-                if (u > 4f && u < DiscardSize.x - 4f && v > 10f && v < DiscardSize.y - 3f)
-                    c = Mathf.Repeat(v, 3f) < 1f ? Theme.Hex(0xFFF4EEE0) : CardBackRed;
-                return new Color(c.r, c.g, c.b, c.a * cover);
-            });
-        }
-
         // ---- bet spots ----------------------------------------------------------------------------------
 
         /// <summary>
@@ -318,51 +281,5 @@ namespace Blackjack.Game.UI
         /// <summary>A soft round glow, white at the centre fading to nothing; tint it (the acting seat, a blackjack).</summary>
         public static Texture2D Glow() => RadialCircular("seatGlow", 64, 64, Vector2.zero, 0.5f,
             new[] { Color.white, new Color(1f, 1f, 1f, 0.35f), new Color(1f, 1f, 1f, 0f) }, new[] { 0f, 0.4f, 1f });
-
-        // ---- the room -----------------------------------------------------------------------------------
-
-        private static readonly (float x, float y, float core, float glow, uint argb)[] Bokeh =
-        {
-            // Dimmer than the design's lamps: the table title sits over them and must keep 4.5:1.
-            (0.12f, 0.04f, 5f, 14f, 0x4DFFC46E),
-            (0.30f, 0.09f, 4f, 12f, 0x38FFDC96),
-            (0.64f, 0.03f, 6f, 16f, 0x45FFB45A),
-            (0.86f, 0.08f, 4f, 12f, 0x38FFD28C),
-        };
-
-        /// <summary>
-        /// The dark room around the table: a warm glow from above, out-of-focus lights at the top, falling to near
-        /// black. Drawn at half the 384x832 design size and stretched; it is all soft gradients.
-        /// </summary>
-        public static Texture2D Room()
-        {
-            const string key = "seatRoom";
-            if (TextureCache.TryGetValue(key, out var cached)) return cached;
-            const int w = 192, h = 416;
-            const float unit = 0.5f;                           // texels per design unit
-            var tex = NewTexture(w, h);
-            var pixels = new Color32[w * h];
-            for (var y = 0; y < h; y++)
-            for (var x = 0; x < w; x++)
-            {
-                float px = x + 0.5f, py = h - y - 0.5f;      // y down
-                var c = Color.Lerp(Theme.Room, Theme.RoomDeep, Mathf.Clamp01(py / (h * 0.3f)));
-                var gx = (px / w - 0.5f) / 0.7f;
-                var gy = (py / h) / 0.22f;
-                c = Mix(c, Theme.Hex(0xFF783C14), Mathf.Clamp01(1f - Mathf.Sqrt(gx * gx + gy * gy)) * 0.55f);
-                foreach (var (bx, by, core, glow, argb) in Bokeh)
-                {
-                    var light = Theme.Hex(argb);
-                    var d = Vector2.Distance(new Vector2(px, py), new Vector2(bx * w, by * h)) / unit;
-                    var a = d <= core ? 1f : Mathf.Clamp01(1f - (d - core) / (glow - core));
-                    c = Mix(c, new Color(light.r, light.g, light.b), a * light.a);
-                }
-                pixels[y * w + x] = c;
-            }
-            tex.SetPixels32(pixels);
-            tex.Apply();
-            TextureCache[key] = tex;
-            return tex;
-        }
     }
 }

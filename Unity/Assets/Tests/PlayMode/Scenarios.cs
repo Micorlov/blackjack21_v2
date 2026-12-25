@@ -76,7 +76,7 @@ namespace Blackjack.PlayTests
             NpcSeats = new[] { new NpcSeat(25), new NpcSeat(25), new NpcSeat(25), new NpcSeat(25) },
         };
 
-        // ---- The Seat: the ten states of the design reference (docs/design-concepts/the-seat) ----------
+        // ---- The table states, first drawn for docs/design-concepts/the-seat ----------
 
         private static RoundState SeatRound(RoundPhase phase, IReadOnlyList<Hand> hands, IReadOnlyList<PlayingCard> dealer,
             IReadOnlyList<NpcSeat> seats, int chips = 900, bool holeRevealed = false, int? acting = null) => new RoundState

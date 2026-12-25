@@ -17,30 +17,25 @@ namespace Blackjack.Game.UI
         public override void Build(RectTransform parent)
         {
             Root = Ui.Node("Onboarding", parent).Fill();
-            var bg = W.Raw(Root, Gfx.Room(), "Background");
+            var bg = Ui.Box(Root, Theme.ShellBlack, 0, "Background");
             bg.rectTransform.Fill();
 
-            // Faint decorative suits: background chrome only. Whole and inside the screen, so they read as suits rather
-            // than as stray shapes cut off at the edges.
-            var spade = Ui.Box(Root, Theme.Gold.WithAlpha(0.05f), 0, "Spade");
-            spade.sprite = Sprites.Suit("♠"); spade.type = Image.Type.Simple;
-            spade.rectTransform.Pin(new Vector2(0, 1), new Vector2(0.5f, 0.5f), new Vector2(Theme.Space48 + Theme.Xl, -170f), new Vector2(120, 120));
-            spade.rectTransform.localRotation = Quaternion.Euler(0, 0, 14);
-            var diamond = Ui.Box(Root, Theme.Gold.WithAlpha(0.05f), 0, "Diamond");
-            diamond.sprite = Sprites.Suit("♦"); diamond.type = Image.Type.Simple;
-            diamond.rectTransform.Pin(new Vector2(1, 0), new Vector2(0.5f, 0.5f), new Vector2(-(Theme.Space48 + Theme.Xl), 120f), new Vector2(120, 120));
-            diamond.rectTransform.localRotation = Quaternion.Euler(0, 0, -12);
+            var photo = Ui.Node("Hero", Root);
+            photo.anchorMin = new Vector2(0, 0.36f);
+            photo.anchorMax = Vector2.one;
+            photo.offsetMin = photo.offsetMax = Vector2.zero;
+            W.HeroPhoto(photo);
 
             var scroll = W.Scroll(Root, Ui.Pad(28, 24, 28, 12), 0, true, false, out var sr);
             scroll.Fill();
             _scroll = sr;
-            _host = Ui.VStack(sr.content, 0, null, TextAnchor.MiddleCenter, true, "Body");
+            _host = Ui.VStack(sr.content, 0, null, TextAnchor.LowerCenter, true, "Body");
             _body = new Dyn(_host);
         }
 
         public override void Tick()
         {
-            // Centre the column on tall screens; it scrolls instead when the viewport is short.
+            // The column stands at the foot of the screen, under the photo; it scrolls instead when the viewport is short.
             var viewport = _scroll.viewport.rect.height - 36f;
             if (viewport > 0) _host.Ensure<LayoutElement>().minHeight = viewport;
         }
@@ -53,61 +48,42 @@ namespace Blackjack.Game.UI
 
         private void BuildBody(RectTransform host, AppState s)
         {
-            host.gameObject.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
+            host.gameObject.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.LowerCenter;
             host.gameObject.GetComponent<VerticalLayoutGroup>().childForceExpandWidth = false;
 
-            FirstHand(host);
-            Ui.Spacer(host, Theme.Xl);
-            Ui.Text(host, "Blackjack 21", 40, Theme.TextPrimary, FontKind.SerifItalic, TextAlignmentOptions.Center, false);
-            Ui.Spacer(host, 10);
-            var benefit = Ui.Text(host, Loc.T("welcomeBenefit"), 17, Theme.TextPrimary.WithAlpha(0.85f), FontKind.Sora,
+            Ui.Text(host, "Blackjack 21", 60, Theme.TextPrimary, FontKind.Display, TextAlignmentOptions.Center, false);
+            Ui.Spacer(host, Theme.Xs);
+            var benefit = Ui.Text(host, Loc.T("welcomeBenefit"), 17, Theme.TextPrimary, FontKind.Text,
                 TextAlignmentOptions.Top, true, 0, 18);
             benefit.rectTransform.Size(280);
-            Ui.Spacer(host, 40);
+            Ui.Spacer(host, Theme.Xxl);
 
             var playNow = W.GoldButton(host, Loc.T("playNow"), () => { AcceptScreen.AcceptNow(); G.PlayNow(); });
             playNow.Size(300);
             Ui.Spacer(host, 12);
             GoogleButton(host).Size(300);
-            Ui.Spacer(host, 24);
+            Ui.Spacer(host, 12);
             VoiceToggle(host, s.VoiceOn).Size(300);
             Ui.Spacer(host, Theme.Sm);
 
             var consent = Ui.Text(host, Loc.Or("consentLine", "By continuing you agree to the Terms & Privacy Policy."), 13,
-                Theme.TextPrimary.WithAlpha(0.7f), FontKind.Sora, TextAlignmentOptions.Top, true);
+                Theme.TextPrimary.WithAlpha(0.7f), FontKind.Text, TextAlignmentOptions.Top, true);
             consent.rectTransform.Size(300);
             var links = Ui.HStack(host, Theme.Sm, null, TextAnchor.MiddleCenter, false);
             W.TextLink(links, Loc.Or("terms", "Terms"), () => LegalPage.Show(Overlays, LegalContent.Terms), Theme.Gold, 14);
             W.TextLink(links, Loc.Or("privacy", "Privacy"), () => LegalPage.Show(Overlays, LegalContent.Privacy), Theme.Gold, 14);
         }
 
-        /// <summary>The game in one picture: an ace and a king, fanned as they are at the table.</summary>
-        private static void FirstHand(RectTransform host)
-        {
-            const float w = FeltMetrics.HeroCardWidth, h = FeltMetrics.HeroCardHeight;
-            var hand = Ui.Node("FirstHand", host);
-            hand.Size(w * 1.8f, h + Theme.Lg);
-            FeltBits.Glow(hand, h * 2f, Theme.Gold.WithAlpha(0.3f));
-            Place(CardViews.Face(hand, new PlayingCard("A", "♠"), w, h), -w * 0.3f, 8f);
-            Place(CardViews.Face(hand, new PlayingCard("K", "♥"), w, h), w * 0.3f, -7f);
-
-            void Place(RectTransform card, float x, float turn)
-            {
-                card.PinCentre(new Vector2(x, 0), new Vector2(w, h));
-                card.localRotation = Quaternion.Euler(0, 0, turn);
-            }
-        }
-
         private RectTransform GoogleButton(RectTransform host)
         {
-            var card = Ui.Card(host, Color.white, Theme.RadiusMd, null, 0, Ui.Pad(0, Theme.Lg), 0, true, "Google");
+            var card = Ui.Card(host, Color.white, Theme.RadiusLg, null, 0, Ui.Pad(0, Theme.Lg), 0, true, "Google");
             card.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
             var row = Ui.HStack(card, 10, null, TextAnchor.MiddleCenter, false);
             var g = Ui.Box(row, Color.white, 0, "G");
             g.sprite = Sprites.Circle; g.type = Image.Type.Simple;
             g.rectTransform.Size(20, 20);
-            Ui.Text(g.transform, "G", 15, Theme.GoogleBlue, FontKind.SoraBold, TextAlignmentOptions.Center, false).rectTransform.Fill();
-            Ui.Text(row, Loc.T("continueGoogle"), 17, Theme.PillInk, FontKind.SoraBold, TextAlignmentOptions.Center, false);
+            Ui.Text(g.transform, "G", 15, Theme.GoogleBlue, FontKind.Bold, TextAlignmentOptions.Center, false).rectTransform.Fill();
+            Ui.Text(row, Loc.T("continueGoogle"), 17, Theme.GoldInk, FontKind.Bold, TextAlignmentOptions.Center, false);
             card.MakePressable(() => { AcceptScreen.AcceptNow(); G.SignInGoogle(); });
             card.GetComponent<Image>().raycastTarget = true;
             return card;
@@ -115,11 +91,11 @@ namespace Blackjack.Game.UI
 
         private RectTransform VoiceToggle(RectTransform host, bool on)
         {
-            var card = Ui.Card(host, Color.black.WithAlpha(0.22f), Theme.RadiusMd, null, 0, Ui.Pad(Theme.Md, Theme.Sm, Theme.Sm, Theme.Sm), 0, true, "Voice");
+            var card = Ui.Card(host, Theme.Panel, Theme.RadiusLg, null, 0, Ui.Pad(Theme.Md, Theme.Sm, Theme.Sm, Theme.Sm), 0, true, "Voice");
             card.MinSize(null, Theme.MinTarget);
             var row = Ui.HStack(card, 10, null, TextAnchor.MiddleLeft, false);
             W.Icon(row, on ? "volume_up" : "volume_off", 20, on ? Theme.Gold : Theme.TextPrimary.WithAlpha(0.55f));
-            var label = Ui.Text(row, Loc.T("voiceCalloutsLabel"), 15, Theme.TextPrimary.WithAlpha(on ? 0.95f : 0.6f), FontKind.SoraBold,
+            var label = Ui.Text(row, Loc.T("voiceCalloutsLabel"), 15, Theme.TextPrimary.WithAlpha(on ? 0.95f : 0.6f), FontKind.Bold,
                 TextAlignmentOptions.Left, true);
             label.rectTransform.FlexW();
             // The card is the target; the switch only shows the state.
@@ -138,22 +114,22 @@ namespace Blackjack.Game.UI
             overlays.Page((safe, close) =>
             {
                 var col = Ui.VStack(safe, 0, null, TextAnchor.UpperLeft, true, "Legal").Fill();
-                var head = Ui.HStack(col, Theme.Xs, Ui.Pad(Theme.Sm, Theme.Sm, Theme.Xl, Theme.Sm), TextAnchor.MiddleLeft, false);
-                W.CircleIconButton(head, "chevron_left", close, 26).GetComponent<Image>().color = Color.clear;
-                var title = Ui.Text(head, doc.Title, 32, Theme.TextPrimary, FontKind.SerifItalic, TextAlignmentOptions.Left, true, 0, -10);
+                var head = Ui.HStack(col, Theme.Md, Ui.Pad(Theme.Lg, Theme.Sm, Theme.Xl, Theme.Sm), TextAnchor.MiddleLeft, false);
+                W.IconButton(head, "chevron_left", close);
+                var title = Ui.Text(head, doc.Title, 36, Theme.TextPrimary, FontKind.Display, TextAlignmentOptions.Left, true);
                 title.rectTransform.FlexW();
 
                 var scrollRoot = W.Scroll(col, Ui.Pad(Theme.Xl, 0, Theme.Xl, Theme.Xxl), 0, true, false, out var sr);
                 scrollRoot.Flex();
-                Ui.Text(sr.content, doc.Updated, 12, Theme.TextMuted, FontKind.Sora, TextAlignmentOptions.TopLeft, true);
+                Ui.Text(sr.content, doc.Updated, 12, Theme.TextMuted, FontKind.Text, TextAlignmentOptions.TopLeft, true);
                 Ui.Spacer(sr.content, Theme.Md);
-                Ui.Text(sr.content, doc.Intro, 15, Theme.TextPrimary, FontKind.Sora, TextAlignmentOptions.TopLeft, true, 0, 20);
+                Ui.Text(sr.content, doc.Intro, 15, Theme.TextPrimary, FontKind.Text, TextAlignmentOptions.TopLeft, true, 0, 20);
                 foreach (var section in doc.Sections)
                 {
                     Ui.Spacer(sr.content, Theme.Xl);
-                    Ui.Text(sr.content, section.Heading, 17, Theme.Gold, FontKind.SoraBold, TextAlignmentOptions.TopLeft, true);
+                    Ui.Text(sr.content, section.Heading, 17, Theme.Gold, FontKind.Bold, TextAlignmentOptions.TopLeft, true);
                     Ui.Spacer(sr.content, Theme.Xs);
-                    Ui.Text(sr.content, section.Body, 15, Theme.TextMuted, FontKind.Sora, TextAlignmentOptions.TopLeft, true, 0, 20);
+                    Ui.Text(sr.content, section.Body, 15, Theme.TextMuted, FontKind.Text, TextAlignmentOptions.TopLeft, true, 0, 20);
                 }
             });
         }

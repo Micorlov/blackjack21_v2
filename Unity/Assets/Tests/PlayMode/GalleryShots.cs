@@ -16,12 +16,12 @@ namespace Blackjack.PlayTests
             var stage = Shots.Create();
             var page = Ui.VStack(stage.Root.Safe, 16, Ui.Pad(20, 40)).Fill();
 
-            Ui.Text(page, "Blackjack 21", 40, Theme.TextPrimary, FontKind.SerifItalic);
+            Ui.Text(page, "Blackjack 21", 40, Theme.TextPrimary, FontKind.Display);
             Ui.Text(page, "Big, readable cards. Learn as you play, one hand at a time.", 15, Theme.TextMuted);
 
             var card = Ui.Card(page, Theme.Panel, 16, Theme.Border, 1, Ui.Pad(16), 8);
-            Ui.Text(card, "SWEEP POT", 13, Theme.TextFaint, FontKind.SoraSemiBold);
-            Ui.Text(card, "$1,250", 32, Theme.Gold, FontKind.MonoBold);
+            Ui.Text(card, "SWEEP POT", 13, Theme.TextFaint, FontKind.Bold);
+            Ui.Text(card, "$1,250", 32, Theme.Gold, FontKind.Display);
 
             var suits = Ui.HStack(page, 16);
             foreach (var s in new[] { "♠", "♥", "♦", "♣" })
@@ -33,7 +33,7 @@ namespace Blackjack.PlayTests
 
             var btn = Ui.Box(page, Theme.Gold, 16, "Button");
             btn.rectTransform.Size(null, 56);
-            var label = Ui.Text(btn.transform, "DEAL", 17, Theme.GoldInk, FontKind.SoraBold, TextAlignmentOptions.Center);
+            var label = Ui.Text(btn.transform, "DEAL", 17, Theme.GoldInk, FontKind.Bold, TextAlignmentOptions.Center);
             label.rectTransform.Fill();
 
             yield return Shots.Capture(stage, "gallery");

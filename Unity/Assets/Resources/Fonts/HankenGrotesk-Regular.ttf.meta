@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: 6139953c371ef4a7095ec0b4c66cb3a5
+guid: 742b09bd3de1047888f094565c15c48e
 TrueTypeFontImporter:
   externalObjects: {}
   serializedVersion: 4
@@ -9,7 +9,7 @@ TrueTypeFontImporter:
   characterPadding: 1
   includeFontData: 1
   fontNames:
-  - Instrument Serif
+  - Hanken Grotesk
   fallbackFontReferences: []
   customCharacters: 
   fontRenderingMode: 0

@@ -55,8 +55,7 @@ namespace Blackjack.Game.UI
             }
             go.AddComponent<GraphicRaycaster>();
 
-            // Every screen sits in the Seat's room: warm light from above, out-of-focus lamps, near-black below.
-            var background = W.Raw(go.transform, Gfx.Room(), "Background");
+            var background = Ui.Box(go.transform, Theme.ShellBlack, 0, "Background");
             background.rectTransform.Fill();
 
             root.Safe = Ui.Node("Safe", go.transform).Fill();

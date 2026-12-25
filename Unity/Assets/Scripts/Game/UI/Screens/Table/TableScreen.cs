@@ -7,21 +7,19 @@ using UnityEngine.UI;
 
 namespace Blackjack.Game.UI
 {
-    /// <summary>The table: header, phase banner, the felt, and the action panel for whichever phase is live.</summary>
+    /// <summary>The table: a header that names the room and the moment, the felt, and the action panel for whichever phase is live.</summary>
     public sealed class TableScreen : ScreenView
     {
         private const float HeaderHeight = 64f;
         private const float PanelShare = 0.62f;
         private const float SheetShare = 0.6f;
-        private const float PhaseLineHeight = 28f;
-        private const float HeaderIcon = 20f;
-        private static readonly Color HeaderRing = Theme.Gold.WithAlpha(0.3f);
 
-        private RectTransform _headerHost, _bannerHost, _panelScroll, _panelHost, _coachHost, _menuHost, _chatHost;
+        private RectTransform _headerHost, _panelScroll, _panelHost, _coachHost, _menuHost, _chatHost;
         private ScrollRect _panelScrollRect;
-        private Dyn _header, _banner, _coach, _menu, _chat;
+        private Dyn _header, _coach, _menu, _chat;
         private FeltView _felt;
         private TablePanels _panels;
+        private UiText _moment;
         private RectTransform _content;
         private float _availableHeight;
         private LayoutElement _reserve;
@@ -44,16 +42,12 @@ namespace Blackjack.Game.UI
         public override void Build(RectTransform parent)
         {
             Root = Ui.Node("TableScreen", parent).Fill();
-            // The room around the table: warm light from above, out-of-focus lamps, falling to near black.
-            var bg = W.Raw(Root, Gfx.Room(), "Background");
+            var bg = Ui.Box(Root, Theme.ShellBlack, 0, "Background");
             bg.rectTransform.Fill();
 
             _content = Ui.VStack(Root, 0, null, TextAnchor.UpperCenter, true, "Content").Fill();
             _headerHost = Ui.Node("Header", _content);
             _header = new Dyn(_headerHost);
-            _bannerHost = Ui.Node("Banner", _content);
-            _banner = new Dyn(_bannerHost);
-
             _felt = new FeltView(G);
             _felt.Build(_content);
 
@@ -83,7 +77,9 @@ namespace Blackjack.Game.UI
             _state = s;
             var r = s.Round;
             _header.Update($"{r.Stake?.Key}|{s.TableChatOpen}|{s.TableMenuOpen}|{Loc.Code}", h => BuildHeader(h, s));
-            _banner.Update($"{r.Phase}|{r.ActingSeat}|{r.ActiveHandIndex}|{r.Hands.Count}|{Loc.Code}|{s.Friends.Count}", h => BuildBanner(h, s));
+            // Written in place: rebuilding the header mid-press would swallow a tap on its buttons.
+            var moment = Moment(s);
+            if (_moment.text != moment) _moment.text = moment;
             _felt.Refresh(s);
             _coach.Update($"{s.TutorialRoundsSeen}|{s.TutorialDismissed}|{r.Phase}|{Loc.Code}|{r.Stake?.Key}", h => CoachCard.Build(h, s, G, Overlays));
             _panels.Refresh(s);
@@ -194,11 +190,11 @@ namespace Blackjack.Game.UI
         {
             var r = s.Round;
             var stake = r.Stake;
-            var row = Ui.HStack(host, Theme.Sm, Ui.Pad(Theme.Md, Theme.Sm), TextAnchor.MiddleCenter, false, "HeaderRow");
+            var row = Ui.HStack(host, Theme.Sm, Ui.Pad(Theme.Md, Theme.Sm), TextAnchor.MiddleLeft, false, "HeaderRow");
             row.Fill();
-            W.CircleIconButton(row, "chevron_left", G.ExitTable, HeaderIcon + Theme.Xs, Theme.Gold, HeaderRing);
+            W.IconButton(row, "chevron_left", G.ExitTable);
 
-            var col = Ui.VStack(row, 0, null, TextAnchor.MiddleCenter, true);
+            var col = Ui.VStack(row, 0, null, TextAnchor.MiddleLeft, true);
             col.FlexW();
             var title = stake?.Key switch
             {
@@ -209,17 +205,14 @@ namespace Blackjack.Game.UI
                 "headsup" => Loc.T("gameHeadsUpTable"),
                 _ => stake?.Name ?? "",
             };
-            Ui.Text(col, title, Type.H2, Theme.Ivory, TextAlignmentOptions.Center, false).Shrink();
-            if (stake != null)
-                Ui.Text(col, $"${TableCatalog.FormatChips(stake.Min)} – ${TableCatalog.FormatChips(stake.Max)}", Type.Numeral(Type.Floor, bold: false),
-                    Theme.Gold, TextAlignmentOptions.Center, false);
+            Ui.Text(col, title, Type.H2, Theme.TextPrimary, TextAlignmentOptions.Left, false).Shrink();
+            _moment = Ui.Text(col, Moment(s), Type.BodySm, Theme.TextMuted, TextAlignmentOptions.Left, false);
+            _moment.Shrink();
 
-            W.CircleIconButton(row, "chat", G.ToggleTableChat, HeaderIcon, Theme.Gold, HeaderRing);
-            W.CircleIconButton(row, "more_vert", G.ToggleTableMenu, HeaderIcon, Theme.Gold, HeaderRing);
+            W.IconButton(row, "chat", G.ToggleTableChat);
+            W.IconButton(row, "more_vert", G.ToggleTableMenu);
             _headerHost.Size(null, HeaderHeight);
         }
-
-        // ---- phase banner ---------------------------------------------------------------------------
 
         private string ActingName(AppState s)
         {
@@ -228,7 +221,8 @@ namespace Blackjack.Game.UI
             return seat == null || seat.Value >= seats.Count ? Loc.Or("theTable", "The table") : seats[seat.Value].FirstName;
         }
 
-        private void BuildBanner(RectTransform host, AppState s)
+        /// <summary>The line under the room's name: its limits, and what the table is waiting for.</summary>
+        private string Moment(AppState s)
         {
             var r = s.Round;
             var split = r.Hands.Count > 1;
@@ -243,12 +237,8 @@ namespace Blackjack.Game.UI
                 RoundPhase.Dealer => Loc.T("gameDealerPlaying"),
                 _ => Loc.T("gameRoundResult"),
             };
-            // One quiet line naming the moment, in sentence case: the felt itself shows whose turn it is.
-            var line = Ui.HStack(host, 0, null, TextAnchor.MiddleCenter, false, "PhaseLine");
-            line.Fill();
-            var row = FeltBits.Pill(line, Color.black.WithAlpha(0.55f), out _, Theme.Gold.WithAlpha(0.35f), "Phase", Theme.Md, Theme.Xxs);
-            Ui.Text(row, label, Type.Caption, Theme.Gold, TextAlignmentOptions.Center, false).Shrink();
-            _bannerHost.Size(null, PhaseLineHeight);
+            var stake = r.Stake;
+            return stake == null ? label : $"${TableCatalog.FormatChips(stake.Min)} – ${TableCatalog.FormatChips(stake.Max)} · {label}";
         }
 
         // ---- menu and chat ----------------------------------------------------------------------------
@@ -260,16 +250,16 @@ namespace Blackjack.Game.UI
             scrim.raycastTarget = true;
             scrim.rectTransform.MakePressable(G.ToggleTableMenu);
 
-            var card = Ui.Card(host, Theme.NavSurface, Theme.RadiusMd, Color.white.WithAlpha(0.1f), 1, Ui.Pad(Theme.Lg, Theme.Sm), 0, false, "MenuItem");
+            var card = Ui.Card(host, Theme.DarkButton, Theme.RadiusLg, Color.white.WithAlpha(0.1f), 1, Ui.Pad(Theme.Lg, Theme.Sm), 0, false, "MenuItem");
             var outer = (RectTransform)card.parent;
             outer.anchorMin = outer.anchorMax = new Vector2(1, 1);
             outer.pivot = new Vector2(1, 1);
-            outer.anchoredPosition = new Vector2(-TableLayout.GutterOf(412), -50);
+            outer.anchoredPosition = new Vector2(-Theme.Md, -HeaderHeight);
             outer.FitContent(true, true);
             outer.MinSize(null, Theme.MinTarget);
             card.MinSize(null, Theme.MinTarget - 2f);
             card.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
-            Ui.Text(card, Loc.Or("leaveTable", "Leave Table"), 17, Theme.LoseSoft, FontKind.Sora, TextAlignmentOptions.Center, false);
+            Ui.Text(card, Loc.Or("leaveTable", "Leave Table"), 17, Theme.Lose, FontKind.Text, TextAlignmentOptions.Center, false);
             outer.MakePressable(G.ExitTable);
             outer.GetComponent<Image>().raycastTarget = true;
         }
@@ -281,7 +271,7 @@ namespace Blackjack.Game.UI
             scrim.raycastTarget = true;
             scrim.rectTransform.MakePressable(G.ToggleTableChat);
 
-            var sheet = Ui.Card(host, Theme.Surface, Theme.RadiusXxl, Theme.Gold.WithAlpha(0.3f), 1, Ui.Pad(Theme.Lg, Theme.Sm, Theme.Lg, Theme.Xxl), 0, true, "Sheet");
+            var sheet = Ui.Card(host, Theme.Panel, Theme.RadiusXxl, Color.white.WithAlpha(0.08f), 1, Ui.Pad(Theme.Lg, Theme.Sm, Theme.Lg, Theme.Xxl), 0, true, "Sheet");
             var outer = (RectTransform)sheet.parent;
             outer.anchorMin = new Vector2(0, 0); outer.anchorMax = new Vector2(1, 0); outer.pivot = new Vector2(0.5f, 0);
             outer.offsetMin = outer.offsetMax = Vector2.zero;
@@ -295,13 +285,13 @@ namespace Blackjack.Game.UI
 
             var atTable = Roster.TableSeats(s.Friends, s.Round.Stake?.Key).Count + 1;
             var head = Ui.HStack(sheet, Theme.Sm, null, TextAnchor.LowerLeft, false);
-            Ui.Text(head, Loc.Or("tableChat", "Table chat"), 24, Theme.TextPrimary, FontKind.SerifItalic, TextAlignmentOptions.Left, false);
-            Ui.Text(head, Loc.Or("atTheTable", "{n} at the table", ("n", atTable)), 13, Theme.TextFaint, FontKind.Mono, TextAlignmentOptions.Left, false);
+            Ui.Text(head, Loc.Or("tableChat", "Table chat"), 28, Theme.TextPrimary, FontKind.Display, TextAlignmentOptions.Left, false);
+            Ui.Text(head, Loc.Or("atTheTable", "{n} at the table", ("n", atTable)), 13, Theme.TextFaint, FontKind.Text, TextAlignmentOptions.Left, false);
             Ui.Spacer(sheet, 12);
 
             var list = Ui.VStack(sheet, 10, null, TextAnchor.UpperLeft, true, "Messages");
             if (s.ChatMessages.Count == 0)
-                Ui.Text(list, Loc.Or("noTableTalk", "No table talk yet — say GG below."), 15, Theme.TextFaint, FontKind.Sora, TextAlignmentOptions.Center, true);
+                Ui.Text(list, Loc.Or("noTableTalk", "No table talk yet — say GG below."), 15, Theme.TextFaint, FontKind.Text, TextAlignmentOptions.Center, true);
             foreach (var m in s.ChatMessages) ChatBubble(list, m);
             Ui.Spacer(sheet, 6);
 
@@ -314,7 +304,7 @@ namespace Blackjack.Game.UI
                 shell.MinSize(Theme.MinTarget, Theme.MinTarget);
                 pill.MinSize(null, Theme.MinTarget - 2f);
                 pill.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
-                Ui.Text(pill, reaction, 13, Theme.Gold, FontKind.SoraBold, TextAlignmentOptions.Center, false);
+                Ui.Text(pill, reaction, 13, Theme.Gold, FontKind.Bold, TextAlignmentOptions.Center, false);
                 shell.MakePressable(() => G.SendChatMessage(reaction));
                 shell.GetComponent<Image>().raycastTarget = true;
             }
@@ -326,8 +316,8 @@ namespace Blackjack.Game.UI
             var row = Ui.HStack(parent, 0, null, self ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft, false);
             var bubble = Ui.Card(row, self ? Theme.Gold.WithAlpha(0.14f) : Color.white.WithAlpha(0.07f), Theme.RadiusMd,
                 self ? Theme.Gold.WithAlpha(0.3f) : Color.white.WithAlpha(0.1f), 1, Ui.Pad(13, 9), 2, false, "Bubble");
-            Ui.Text(bubble, m.Name, 12, self ? Theme.Gold : Theme.TextFaint, FontKind.SoraBold, TextAlignmentOptions.Left, false);
-            Ui.Text(bubble, m.Text, 15, Theme.TextPrimary, FontKind.Sora, TextAlignmentOptions.Left, true);
+            Ui.Text(bubble, m.Name, 12, self ? Theme.Gold : Theme.TextFaint, FontKind.Bold, TextAlignmentOptions.Left, false);
+            Ui.Text(bubble, m.Text, 15, Theme.TextPrimary, FontKind.Text, TextAlignmentOptions.Left, true);
         }
     }
 }

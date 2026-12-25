@@ -44,22 +44,21 @@ namespace Blackjack.Game.UI
         public static void Build(RectTransform parent, GameController g, Action accepted)
         {
             var root = Ui.Node("Accept", parent).Fill();
-            var table = Ui.Box(root, Theme.Felt, 0, "Table");
+            var table = Ui.Box(root, Theme.ShellBlack, 0, "Table");
             table.rectTransform.Fill();
             table.raycastTarget = true; // swallows every tap behind the screen
-            Ui.Box(root, Color.black.WithAlpha(0.68f), 0, "Dim").rectTransform.Fill();
 
             var col = Ui.VStack(root, 0, Ui.Pad(Theme.Xl, Theme.Xxl), TextAnchor.MiddleCenter, true, "Column").Fill();
             Ui.Text(col, "Blackjack <color=#" + ColorUtility.ToHtmlStringRGB(Theme.Gold) + ">21</color>", Type.Display, Theme.TextPrimary,
                 TextAlignmentOptions.Center, false);
             Ui.Spacer(col, Theme.Space48);
 
-            var card = Ui.Card(col, Color.black.WithAlpha(0.78f), Theme.RadiusMd, Theme.Gold.WithAlpha(0.6f), 1,
+            var card = Ui.Card(col, Theme.Panel, Theme.RadiusXxl, Color.white.WithAlpha(0.08f), 1,
                 Ui.Pad(Theme.Xl, Theme.Xxxl, Theme.Xl, Theme.Xl), 0, true, "Modal");
             card.GetComponent<UnityEngine.UI.VerticalLayoutGroup>().childAlignment = TextAnchor.UpperCenter;
-            Ui.Text(card, Loc.Or("acceptTitle", "READY TO PLAY?"), 24, Theme.TextPrimary, FontKind.SoraBold, TextAlignmentOptions.Center, true, 0.05f);
+            Ui.Text(card, Loc.Or("acceptTitle", "READY TO PLAY?"), 36, Theme.TextPrimary, FontKind.Display, TextAlignmentOptions.Center, true);
             Ui.Spacer(card, Theme.Lg);
-            Ui.Box(card, Theme.Gold.WithAlpha(0.35f), 0, "Divider").rectTransform.Size(null, 1);
+            Ui.Box(card, Theme.Border, 0, "Divider").rectTransform.Size(null, 1);
             Ui.Spacer(card, Theme.Xl);
 
             var body = Ui.Text(card, Links(Loc.Or("acceptBody",
@@ -69,7 +68,7 @@ namespace Blackjack.Game.UI
             body.gameObject.AddComponent<LinkTap>().Init(body, id => g.Services.Platform?.OpenUrl(id == "terms" ? TermsUrl : PrivacyUrl));
 
             Ui.Spacer(card, Theme.Xxxl);
-            W.ActionPill(card, Loc.Or("acceptButton", "ACCEPT"), Theme.Gold, Theme.ChipGreen, Theme.TextPrimary, () =>
+            W.GoldButton(card, Loc.Or("acceptButton", "ACCEPT"), () =>
             {
                 PlayerPrefs.SetInt(Pref, 1);
                 PlayerPrefs.Save();
@@ -79,11 +78,11 @@ namespace Blackjack.Game.UI
             Ui.Text(card, Loc.Or("acceptTip", "Tip: Stand on 17 or higher."), Type.BodySm, Theme.TextMuted, TextAlignmentOptions.Center, true);
         }
 
-        // "[a] ... [b]" becomes red underlined links, the first for the Terms and the second for the Privacy Policy.
+        // "[a] ... [b]" becomes gold underlined links, the first for the Terms and the second for the Privacy Policy.
         private static string Links(string text)
         {
             var n = 0;
-            var hex = ColorUtility.ToHtmlStringRGB(Theme.LoseSoft);
+            var hex = ColorUtility.ToHtmlStringRGB(Theme.Gold);
             return Regex.Replace(text, @"\[(.+?)\]", m => $"<link=\"{(n++ == 0 ? "terms" : "privacy")}\"><u><color=#{hex}>{m.Groups[1].Value}</color></u></link>");
         }
 

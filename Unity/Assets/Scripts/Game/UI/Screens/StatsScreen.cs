@@ -66,7 +66,7 @@ namespace Blackjack.Game.UI
             var recent = r.History.Skip(System.Math.Max(0, r.History.Count - 10)).ToList();
             if (recent.Count == 0)
             {
-                Ui.Text(panel, Loc.Or("statEmpty", "Play a hand to see your streak here."), 15, Theme.TextMuted, FontKind.Sora, TextAlignmentOptions.TopLeft, true, 0, 15);
+                Ui.Text(panel, Loc.Or("statEmpty", "Play a hand to see your streak here."), 15, Theme.TextMuted, FontKind.Text, TextAlignmentOptions.TopLeft, true, 0, 15);
                 return;
             }
             var dots = Ui.HStack(panel, Theme.Sm, null, TextAnchor.MiddleLeft, false);
@@ -76,7 +76,7 @@ namespace Blackjack.Game.UI
             {
                 var item = Ui.HStack(legend, Theme.Xs, null, TextAnchor.MiddleLeft, false);
                 HistoryDot(item, result, 16, 11);
-                Ui.Text(item, Label(result), 12, Theme.TextMuted, FontKind.Sora, TextAlignmentOptions.Left, false);
+                Ui.Text(item, Label(result), 12, Theme.TextMuted, FontKind.Text, TextAlignmentOptions.Left, false);
             }
         }
 
@@ -106,8 +106,8 @@ namespace Blackjack.Game.UI
         {
             var tile = W.Panel(parent, Ui.Pad(16), 0);
             var outer = (RectTransform)tile.parent;
-            Ui.Text(tile, value, 30, valueColor ?? Theme.Gold, FontKind.MonoBold, TextAlignmentOptions.Left, false);
-            Ui.Text(tile, label, 15, Theme.TextMuted, FontKind.Sora, TextAlignmentOptions.TopLeft, true);
+            Ui.Text(tile, value, 36, valueColor ?? Theme.TextPrimary, FontKind.Display, TextAlignmentOptions.Left, false);
+            Ui.Text(tile, label, 15, Theme.TextMuted, FontKind.Text, TextAlignmentOptions.TopLeft, true);
             return outer;
         }
     }

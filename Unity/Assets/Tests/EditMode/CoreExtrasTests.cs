@@ -117,6 +117,8 @@ namespace Blackjack.Core.Tests
             Assert.AreEqual(1f, m.Scale, 1e-4, "cards keep their size");
             Assert.Less(m.VerticalFit, 1f);
             Assert.AreEqual(FeltMetrics.HeroCardsTop * m.VerticalFit, m.Y(FeltMetrics.HeroCardsTop), 1e-3);
+            Assert.AreEqual(FeltMetrics.HeroCardsTop - FeltMetrics.HeroBadgeTop, m.Y(FeltMetrics.HeroCardsTop) - m.YAboveHero(FeltMetrics.HeroBadgeTop), 1e-3,
+                "the hand's total keeps its distance from the cards");
             Assert.AreEqual(FeltMetrics.BetTop - FeltMetrics.HeroCardsTop, m.Y(FeltMetrics.BetTop) - m.Y(FeltMetrics.HeroCardsTop), 1e-3,
                 "the rows under the hand keep their spacing");
             Assert.AreEqual(490f, m.Y(FeltMetrics.DesignHeight), 0.01f, "the design fills the room exactly");
@@ -201,10 +203,10 @@ namespace Blackjack.Core.Tests
         }
 
         [Test]
-        public void TheHeroHandSitsAboveItsBetAndTheBetAboveTheRail()
+        public void TheHeroHandSitsAboveItsBet_andTheBetStaysOnTheFelt()
         {
             Assert.LessOrEqual(FeltMetrics.HeroCardsTop + FeltMetrics.HeroCardHeight, FeltMetrics.BetTop + 2f);
-            Assert.Less(FeltMetrics.BetTop, FeltMetrics.RailMiddle);
+            Assert.Less(FeltMetrics.HeroBadgeTop, FeltMetrics.HeroCardsTop);
             Assert.Less(FeltMetrics.BalanceTop, FeltMetrics.DesignHeight);
         }
     }

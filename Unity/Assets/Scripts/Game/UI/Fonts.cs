@@ -5,8 +5,8 @@ using UnityEngine.TextCore.LowLevel;
 
 namespace Blackjack.Game.UI
 {
-    /// <summary>The bundled faces. <see cref="Cinzel"/> is only for print on the felt, in Latin-script languages.</summary>
-    public enum FontKind { Sora, SoraSemiBold, SoraBold, SerifItalic, Mono, MonoBold, Cinzel }
+    /// <summary>The bundled faces: Hanken Grotesk for reading, Big Shoulders (condensed) for headlines, figures and card ranks.</summary>
+    public enum FontKind { Text, Bold, Display }
 
     /// <summary>
     /// TextMeshPro font assets built at runtime from the bundled TTFs (Resources/Fonts), with the
@@ -19,13 +19,9 @@ namespace Blackjack.Game.UI
 
         private static readonly Dictionary<FontKind, string> Files = new Dictionary<FontKind, string>
         {
-            { FontKind.Sora, "Fonts/Sora-Regular" },
-            { FontKind.SoraSemiBold, "Fonts/Sora-SemiBold" },
-            { FontKind.SoraBold, "Fonts/Sora-Bold" },
-            { FontKind.SerifItalic, "Fonts/InstrumentSerif-Italic" },
-            { FontKind.Mono, "Fonts/SpaceMono-Regular" },
-            { FontKind.MonoBold, "Fonts/SpaceMono-Bold" },
-            { FontKind.Cinzel, "Fonts/Cinzel-Bold" },
+            { FontKind.Text, "Fonts/HankenGrotesk-Regular" },
+            { FontKind.Bold, "Fonts/HankenGrotesk-Bold" },
+            { FontKind.Display, "Fonts/BigShoulders-Bold" },
         };
 
         // File-name fragments of the system fonts that cover each script we localise into. System fonts
@@ -64,9 +60,8 @@ namespace Blackjack.Game.UI
                 AtlasPopulationMode.Dynamic, true);
             asset.name = kind.ToString();
             asset.fallbackFontAssetTable = new List<TMP_FontAsset>(_fallbacks);
-            // Sora has the ellipsis and the general punctuation the display and mono faces lack; without a fallback
-            // TMP drops a whole line when it tries to ellipsise it in a font with no "…".
-            if (kind != FontKind.Sora) asset.fallbackFontAssetTable.Insert(0, Get(FontKind.Sora));
+            // What the condensed face lacks comes from the bold text face before any system font.
+            if (kind == FontKind.Display) asset.fallbackFontAssetTable.Insert(0, Get(FontKind.Bold));
             Cache[kind] = asset;
             // A dynamic atlas only learns a glyph when it is first drawn, but layout measures text before that, so a
             // freshly built label can be measured too narrow. Load the everyday characters up front.

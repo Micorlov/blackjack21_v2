@@ -5,22 +5,24 @@ using UnityEngine.UI;
 namespace Blackjack.Game.UI
 {
     /// <summary>
-    /// The dealer's side of the Seat felt: the dealer's cards fanned below the chip tray with a "Dealer 6 + ?" box
-    /// beside them, the "Place your bets" call while the table is betting, and the sweep pot pill.
+    /// The dealer's side of the felt: the dealer behind the rail with their cards in front of them and the total under
+    /// those, the "Place your bets" call while the table is betting, and the sweep pot.
     /// </summary>
     public sealed class DealerView
     {
-        private const float BoxGap = Theme.Sm;
-        private const float CallGap = Theme.Xs;
-        private const float PotChip = 18f;
-        private const float PotChipOverlap = -8f;
+        private const float FaceSize = 68f;
+        private const float FaceTop = 2f;
+        private const float PotChip = 20f;
+        private const float PotChipOverlap = -10f;
+
+        /// <summary>The widest the dealer's row may grow between the two seats beside it.</summary>
+        private const float RowWidth = 172f;
         private const float RevealWait = 0.5f;
 
-        private static readonly Color BoxBorder = Theme.Gold.WithAlpha(0.5f);
         private static readonly Color[] PotChips = { Theme.ChipRed, Theme.ChipBlack, Theme.ChipGreen };
 
-        private RectTransform _cards, _boxHost, _callHost, _potHost;
-        private Dyn _box, _call, _pot;
+        private RectTransform _cards, _totalHost, _callHost, _potHost, _face;
+        private Dyn _total, _call, _pot;
         private CardFan _fan;
         private RoundState _round;
         private bool _potWaitsForFlip;
@@ -30,12 +32,14 @@ namespace Blackjack.Game.UI
 
         public void Build(RectTransform canvas)
         {
+            _face = W.Portrait(canvas, Gfx.Dealer, FaceSize).rectTransform;
             _cards = Ui.Node("DealerCards", canvas);
             _cards.sizeDelta = new Vector2(FeltMetrics.CardWidth, FeltMetrics.CardHeight);
             _fan = new CardFan(_cards);
-            _boxHost = Ui.Node("DealerBox", canvas);
-            _box = new Dyn(_boxHost);
-            _callHost = Ui.VStack(canvas, CallGap, null, TextAnchor.UpperCenter, false, "Call");
+            _totalHost = Ui.HStack(canvas, Theme.Xs, null, TextAnchor.MiddleCenter, false, "DealerTotal");
+            _totalHost.FitContent(true, true);
+            _total = new Dyn(_totalHost);
+            _callHost = Ui.VStack(canvas, Theme.Xxs, null, TextAnchor.UpperCenter, false, "Call");
             _callHost.FitContent(true, true);
             _call = new Dyn(_callHost);
             _potHost = Ui.HStack(canvas, Theme.Sm, null, TextAnchor.MiddleCenter, false, "Pot");
@@ -43,46 +47,35 @@ namespace Blackjack.Game.UI
             _pot = new Dyn(_potHost);
         }
 
-        /// <param name="placard">The table-limits placard in canvas units (x right, y down), or empty when there is none.</param>
-        public void Refresh(AppState s, FeltMetrics m, Rect placard)
+        public void Refresh(AppState s, FeltMetrics m)
         {
             var r = s.Round;
             var count = r.DealerHand.Count;
-            var label = DealerLabel(r);
-            var bust = TableCalc.DealerBusted(r);
-            _box.Update(count == 0 ? "" : $"{label}|{bust}|{Loc.Code}", host => { if (count > 0) BuildBox(host, label, bust); });
-            LayoutRebuilder.ForceRebuildLayoutImmediate(_boxHost);
-            var boxWidth = _boxHost.childCount > 0 ? LayoutUtility.GetPreferredWidth((RectTransform)_boxHost.GetChild(_boxHost.childCount - 1)) : 0f;
+            _face.At(m.CentreX, FaceTop);
 
-            // A squeezed felt closes the gaps, never the one under the tray: the cards stay clear of the chips.
-            var top = Mathf.Max(m.Y(FeltMetrics.DealerTop), FeltView.TrayBottom + Theme.Xs);
-            // The cards keep clear of the limits placard on their left when they share its rows, as of the box on their right.
-            var left = m.Inset + Theme.Xs;
-            if (placard.width > 0f && placard.yMax > top && placard.yMin < top + FeltMetrics.CardHeight)
-                left = Mathf.Max(left, placard.xMax + Theme.Xs);
-            var right = m.Inset + m.ContentWidth - Theme.Xs - boxWidth - BoxGap;
-            // The box is measured first so a long hand tightens its overlap instead of pushing the box off the felt.
-            var rowRoom = Mathf.Min(m.ContentWidth - 2 * Theme.Xxxl, right - left);
-            var step = FeltMetrics.DealerCardStep(count, rowRoom);
+            var top = m.Y(FeltMetrics.DealerTop);
+            var step = FeltMetrics.DealerCardStep(count, RowWidth);
             var rowWidth = FeltMetrics.CardWidth + Mathf.Max(0, count - 1) * step;
-            // Centred under the tray; a long hand with a wide box slides left so the box never covers a card.
-            var cardsX = Mathf.Min(m.CentreX - rowWidth / 2f, right - rowWidth);
-            cardsX = Mathf.Max(cardsX, left);
-            _cards.At(cardsX, top, new Vector2(0, 1));
+            _cards.At(m.CentreX, top);
             _cards.sizeDelta = new Vector2(rowWidth, FeltMetrics.CardHeight);
             RefreshCards(r, step);
-            _boxHost.At(cardsX + rowWidth + BoxGap, top + Theme.Sm, new Vector2(0, 1));
+
+            var label = DealerLabel(r);
+            var bust = TableCalc.DealerBusted(r);
+            _total.Update(count == 0 ? "" : $"{label}|{bust}|{Loc.Code}", host =>
+            {
+                if (count == 0) return;
+                Ui.Text(host, Loc.T("seatDealer"), Type.BodySm, Theme.TextMutedOnFelt, TMPro.TextAlignmentOptions.Left, false);
+                Ui.Text(host, label, Type.Numeral(22), bust ? Theme.LoseOnFelt : Theme.TextPrimary, TMPro.TextAlignmentOptions.Left, false);
+            });
+            _totalHost.At(m.CentreX, top + FeltMetrics.CardHeight + Theme.Xxs);
 
             var callSig = count == 0 && r.Phase == RoundPhase.Betting ? "call" + Loc.Code : "";
             _call.Update(callSig, host => { if (callSig.Length > 0) BuildCall(host); });
-            LayoutRebuilder.ForceRebuildLayoutImmediate(_callHost);
-            var callTop = m.Y(FeltMetrics.CallTop);
-            if (placard.width > 0f && placard.xMax + Theme.Xs > m.CentreX - _callHost.rect.width / 2f)
-                callTop = Mathf.Max(callTop, placard.yMax + Theme.Xs);
-            _callHost.At(m.CentreX, callTop);
+            _callHost.At(m.CentreX, m.Y(FeltMetrics.CallTop));
 
-            // The pot pill sits under the dealer's cards, never over them.
-            _potHost.At(m.CentreX, Mathf.Max(m.Y(FeltMetrics.PotTop), top + FeltMetrics.CardHeight + Theme.Xs));
+            // The pot sits under the dealer's total, however much the felt is squeezed.
+            _potHost.At(m.CentreX, Mathf.Max(m.Y(FeltMetrics.PotTop), top + FeltMetrics.CardHeight + Theme.Xxl + Theme.Xs));
             _round = r;
             RefreshPot(r);
         }
@@ -107,22 +100,10 @@ namespace Blackjack.Game.UI
             return label;
         }
 
-        private static void BuildBox(RectTransform host, string label, bool bust)
-        {
-            var card = Ui.Card(host, FeltBits.PillFill, Theme.RadiusMd, bust ? Theme.LoseOnPanel.WithAlpha(0.7f) : BoxBorder, 1,
-                Ui.Pad(Theme.Sm, Theme.Xs), 0, false, "Box");
-            var outer = (RectTransform)card.parent;
-            outer.At(0, 0, new Vector2(0, 1));
-            outer.FitContent(true, true);
-            Ui.Text(card, Loc.T("seatDealer"), Type.Caption.WithFont(FontKind.Sora), Theme.TextBody);
-            Ui.Text(card, label, Type.Numeral(15), bust ? Theme.LoseOnPanel : Theme.Ivory, TMPro.TextAlignmentOptions.Left, false);
-        }
-
         private static void BuildCall(RectTransform host)
         {
-            var title = Ui.Text(host, Loc.T("feltPlaceBets"), Type.FeltPrint, Theme.Gold, TMPro.TextAlignmentOptions.Center, false);
-            title.fontSize = 18;
-            Ui.Text(host, Loc.T("feltDealerWaits"), new TextStyle(16, FontKind.SerifItalic), Theme.Ivory, TMPro.TextAlignmentOptions.Center, false);
+            Ui.Text(host, Loc.T("feltPlaceBets"), Type.H2, Theme.TextPrimary, TMPro.TextAlignmentOptions.Center, false);
+            Ui.Text(host, Loc.T("feltDealerWaits"), Type.BodySm, Theme.TextMutedOnFelt, TMPro.TextAlignmentOptions.Center, false);
         }
 
         private void RefreshPot(RoundState r)
@@ -135,22 +116,18 @@ namespace Blackjack.Game.UI
             _pot.Update(sig, host =>
             {
                 if (!show) return;
-                // "You lead" sits on its own line under the pill: one wide row would reach into the upper seats' name pills.
-                var col = Ui.VStack(host, Theme.Xxs, null, TextAnchor.UpperCenter, false, "PotColumn");
+                var col = Ui.VStack(host, 0, null, TextAnchor.UpperCenter, false, "PotColumn");
                 col.FitContent(true, true);
                 var line = Ui.HStack(col, Theme.Sm, null, TextAnchor.MiddleCenter, false, "PotLine");
                 line.FitContent(true, true);
                 var chips = Ui.HStack(line, PotChipOverlap, null, TextAnchor.MiddleCenter, false, "Chips");
                 foreach (var colour in PotChips) W.ChipDisc(chips, colour, PotChip);
-                var swept = settled && r.SweepInfo != null;
-                var row = FeltBits.Pill(line, swept ? Theme.Gold : Color.black.WithAlpha(0.55f), out _, null, "PotPill", Theme.Md);
-                var ink = swept ? Theme.PillInk : Theme.Gold;
-                Ui.Text(row, settled ? pot.PotLabelText : Loc.T("gameSweepPot"), Type.Caption, ink, TMPro.TextAlignmentOptions.Left, false);
-                Ui.Text(row, pot.PotValueLabel, Type.Numeral(15), swept ? Theme.PillInk : Theme.Ivory, TMPro.TextAlignmentOptions.Left, false);
+                var ink = settled && r.SweepInfo != null ? Theme.GoldOnFelt : Theme.TextPrimary;
+                Ui.Text(line, settled ? pot.PotLabelText : Loc.T("gameSweepPot"), Type.BodySm.WithFont(FontKind.Bold), ink, TMPro.TextAlignmentOptions.Left, false);
+                Ui.Text(line, pot.PotValueLabel, Type.Numeral(26), ink, TMPro.TextAlignmentOptions.Left, false);
                 if (pot.HeroLeads && !settled)
                 {
-                    var lead = FeltBits.Pill(col, FeltBits.PillFill, out _lead, null, "Lead");
-                    Ui.Text(lead, Loc.T("gameYouLead"), Type.Caption, Theme.Gold, TMPro.TextAlignmentOptions.Center, false);
+                    _lead = Ui.Text(col, Loc.T("gameYouLead"), Type.Caption, Theme.GoldOnFelt, TMPro.TextAlignmentOptions.Center, false).rectTransform;
                 }
             });
         }

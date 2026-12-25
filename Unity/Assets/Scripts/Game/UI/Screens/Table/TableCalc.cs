@@ -95,7 +95,7 @@ namespace Blackjack.Game.UI
 
             var breakdown = Loc.T("gamePotBreakdown", ("bet", "$" + Chips(info.WinnerBet)), ("pot", "$" + Chips(info.Pot)));
             if (info.Winner == "Nobody")
-                return new PotWinnerInfo("D", Theme.Hex(0xFF5A6763), Theme.LoseLight, Theme.Lose.WithAlpha(0.12f), Theme.Lose.WithAlpha(0.35f),
+                return new PotWinnerInfo("D", Theme.Hex(0xFF5A6763), Theme.Lose, Theme.Lose.WithAlpha(0.12f), Theme.Lose.WithAlpha(0.35f),
                     Loc.T("gameDealerPot"), Loc.T("gameNobodyBeat"));
             if (info.HeroTook)
             {

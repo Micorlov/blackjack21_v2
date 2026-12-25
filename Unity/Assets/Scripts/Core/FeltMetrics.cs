@@ -3,11 +3,11 @@ using System;
 namespace Blackjack.Core
 {
     /// <summary>
-    /// The Seat's felt: one design canvas, 384 x 520 units (docs/design-concepts/the-seat), scaled uniformly to the
+    /// The felt: one design canvas, 384 x 520 units, scaled uniformly to the
     /// room it is given. A short room first squeezes the gaps above the hero's cards (to
     /// <see cref="MinVerticalFit"/>) so nothing changes size, and everything from the hero's cards down keeps its
     /// spacing (the bet ring must stay clear of 128-unit cards); only past that does the whole felt scale down. A
-    /// tall room spreads every gap a little (to <see cref="MaxVerticalFit"/>) and leaves the rest below the rail.
+    /// tall room spreads every gap a little (to <see cref="MaxVerticalFit"/>) and leaves the rest below the bets.
     /// </summary>
     public sealed record FeltMetrics
     {
@@ -40,29 +40,24 @@ namespace Blackjack.Core
         // First base (the dealer's left) is on the right of the screen in every language.
         private static readonly (float x, float y, float tilt)[] SeatCurve =
         {
-            (144f, 0f, -14f),   // first base
-            (124f, 96f, -7f),
-            (-124f, 96f, 7f),
-            (-144f, 0f, 14f),   // third base
+            (140f, 0f, -4f),    // first base
+            (136f, 138f, -3f),
+            (-136f, 138f, 3f),
+            (-140f, 0f, 4f),    // third base
         };
 
-        // Design rows, in units below the wooden edge (the mockup's screen y minus 100).
-        public const float WoodEdge = 10f;
-        public const float FixturesTop = 4f;
-        public const float PlacardTop = 46f;
-        public const float DealerTop = 50f;
-        public const float CallTop = 82f;
-        public const float PotTop = 154f;
-        public const float PrintTop = 186f;
-        public const float SeatsTop = 226f;
-        public const float HeroBadgeTop = 232f;
-        public const float SplitLabelTop = 248f;
-        public const float HeroCardsTop = 276f;
-        public const float BetTop = 406f;
-        public const float RailSide = 332f;
-        public const float RailMiddle = 478f;
-        public const float RailChipsTop = 450f;
-        public const float BalanceTop = 488f;
+        // Design rows, in units from the top of the felt.
+        public const float RailTop = 26f;
+        public const float DealerTop = 48f;
+        public const float CallTop = 92f;
+        public const float PotTop = 178f;
+        public const float PrintTop = 218f;
+        public const float SeatsTop = 58f;
+        public const float HeroBadgeTop = 274f;
+        public const float SplitLabelTop = 288f;
+        public const float HeroCardsTop = 316f;
+        public const float BetTop = 446f;
+        public const float BalanceTop = 448f;
 
         public float Scale { get; init; }
         public float CanvasWidth { get; init; }
@@ -84,12 +79,15 @@ namespace Blackjack.Core
             ? designY * VerticalFit
             : HeroCardsTop * VerticalFit + (designY - HeroCardsTop);
 
+        /// <summary>The y of a label over the hero's cards. It keeps its distance from them, so a squeezed felt never slides it under a card.</summary>
+        public float YAboveHero(float designY) => Y(HeroCardsTop) - (HeroCardsTop - designY);
+
         /// <summary>A design x offset from the centre line, widened with the table.</summary>
         public float X(float designOffset) => CentreX + designOffset * ContentWidth / ReferenceWidth;
 
         /// <summary>
         /// Where opponent seat <paramref name="index"/> (seats 0-3 act in that order, all before the hero)
-        /// sits: the centre line of its column, the top of its name pill, the tilt of its fan, and its side
+        /// sits: the centre line of its column, the top of its portrait, the tilt of its fan, and its side
         /// (+1 right, -1 left).
         /// </summary>
         public SeatPlace SeatSlot(int index, int seatCount = 4)

@@ -39,12 +39,13 @@ A Unity (Android) blackjack game with a multi-seat table and a friends race. Fou
   42x60 for the other seats), 64-unit chips, 20–24 unit action buttons, and no character anywhere
   smaller than 12 units on screen — the felt's scaling included, which `RulesAudit` checks on four
   phone sizes. A short phone squeezes the gaps on the felt before it shrinks a single card
-- **The Seat** — the whole app is drawn as a first-person seat at a casino table
-  (`docs/design-concepts/the-seat/`): a dark room with warm lamps, a wooden dealer's edge, green felt with
-  its print curved along the table, a stitched leather rail, the dealer's tray, shoe and discard holder, and
-  every screen in the same browns, brass gold and ivory. Court cards carry drawn art (a crown for K, a tiara for Q, a
-  plumed cap for J); the felt holds one size for a whole hand and fades its print back while cards are out; lobby
-  rooms are marked by the chip their minimum bet is made of. Portrait only
+- **Private room** — the whole app wears the look of the poker trainer and the blackjack trainer: near-black rooms,
+  lamp-lit cloth in the room's own colour (green, midnight blue for Silver and Heads-Up, burgundy for VIP) inside a curved
+  wood-and-brass rail, portraits that sit behind the rail with their cards in front, white cards with a very large rank,
+  and condensed headlines and figures. Gold marks the next step, everything else is dark wood or white. The lobby opens
+  on the host's photo with the recommended table and one **Play now** over it. Practice bots, the dealer and the host have
+  AI-generated portraits, and the lobby says so; a real friend is always shown by initial, never with a made-up face.
+  The rules engine and the game controller are the ones from before. Portrait only
 - **Hero acts last** — every opponent seat (Maya, Jordan, Sam and Priya, right to left across the felt)
   plays before you, then you decide with their busts and totals on the table, then the dealer. A bust,
   surrender or natural on your side goes straight to the dealer; the seats have already played and their
@@ -320,7 +321,7 @@ Unity/
 │   ├── Scripts/GameFirebase/  # Firebase-backed services, compiled only when FIREBASE_SDK is defined
 │   ├── Scripts/GameAds/       # AdMob service with consent, compiled only when ADMOB_SDK is defined
 │   ├── Scripts/Editor/        # BuildTools (configure + Android build), ProjectSetup, audio import
-│   ├── Resources/             # Locales (10 JSON files), Sfx (+ spoken amounts), Fonts, Felt shader
+│   ├── Resources/             # Locales (10 JSON files), Sfx (+ spoken amounts), Fonts, Portraits, Felt shader
 │   ├── Plugins/Android/       # BlackjackExtras.androidlib: permissions, invite-link intent filter, GoogleIdToken.java (Google account picker)
 │   └── Tests/                 # EditMode (NUnit) and PlayMode (offscreen screenshots)
 ├── tools/                     # install_firebase.sh, install_admob.sh, unpack_unitypackage.py
@@ -353,16 +354,16 @@ its `assets/` and `android/` output paths; point them at `Unity/Assets/Resources
   `FeltMetrics.SeatSlot(i)` places each seat on the curve of the felt in that order (first base on the
   right in every language). The turn clock is `GameController.TurnTimer.cs` (`RoundState.TurnDeadline`)
   and `TurnTimerView` draws it.
-- The Seat's art: `Resources/Shaders/Felt.shader` (room, wood edge, felt, seat arc, leather rail — the
-  rail's curve comes in as `_Rail`), `Game/UI/Gfx.Seat.cs` (cards, chips, chip stacks, tray, shoe,
-  discard holder, the room backdrop with its bokeh, each baked once with mip maps and cached) and `Game/UI/ArcText.cs`.
-  `FaceLight` (`Game/UI/Ui.cs`) lights the gold and leather buttons from above.
-- The felt (`Game/UI/Screens/Table/`): `FeltView` owns the canvas, fixtures and print and lays out
-  `DealerView`, four `SeatView`s (cards on one layer, name pills on a layer above every card) and
+- Private-room art: `Resources/Shaders/Felt.shader` (the rail and the lamp-lit cloth; the room's colours come from
+  `Theme.ClothOf`), `Game/UI/Gfx.Seat.cs` (cards, backs, crowns, chips, portraits, each baked once and cached) and
+  `Game/UI/ArcText.cs`. `W.Portrait`, `W.Face` and `W.HeroPhoto` (`Widgets.cs`) draw the people; `FaceLight`
+  (`Game/UI/Ui.cs`) lights the filled buttons from above.
+- The felt (`Game/UI/Screens/Table/`): `FeltView` owns the canvas, cloth and print and lays out
+  `DealerView`, four `SeatView`s (portrait, cards over its lower half, name and total) and
   `HeroView`; `FeltBits` holds the shared pills, chip stacks, bet rings and glows; `FeltEffects` flies
   chips from each seat's ring to yours, and pins the ribbons and the result float. Every row comes from
   `FeltMetrics` (`Y()`, `X()`, `SeatSlot`). `TablePanels` builds the controls from `W.SeatButton` (gold,
-  leather, felt and loss finishes) and `W.OutlineChip` in `Game/UI/Widgets.Seat.cs`; `TurnTimerView`
+  light, wood and loss finishes) and `W.OutlineChip` in `Game/UI/Widgets.Seat.cs`; `TurnTimerView`
   is the turn row.
 
 Firebase (Auth, Firestore, Analytics, Crashlytics — SDK 13.17.0) is **not committed**: it is ~760 MB of
@@ -544,13 +545,14 @@ build and on a Play-distributed one. If Play's signing key ever changes, repeat 
 ## Assets
 
 - `Unity/Assets/Resources/Locales/*.json` — the 10 UI languages (en, he, ar, es, fr, de, pt, ru, ja, zh),
-  202 keys each; `ar` and `he` render right-to-left.
+  412 keys each; `ar` and `he` render right-to-left.
 - `Unity/Assets/Resources/Sfx/` — sound effects and the spoken call-outs (`Sfx/num/` holds the spoken
   amounts, so adding a clip is just adding the file).
-- `Unity/Assets/Resources/Fonts/` — Sora (Regular/SemiBold/Bold static instances), Instrument Serif
-  Italic, Space Mono, and Cinzel Bold (a static 700 instance cut from the OFL variable font in
-  `google/fonts`, used only for print on the felt; licence in `Unity/Assets/Licenses/Cinzel-OFL.txt`).
+- `Unity/Assets/Resources/Fonts/` — Hanken Grotesk (Regular, Bold) for reading and Big Shoulders Bold (condensed) for
+  headlines, figures and card ranks; both OFL, licences in `Unity/Assets/Licenses/`.
   OS fonts are added as fallbacks per language.
+- `Unity/Assets/Resources/Portraits/` — AI-generated portraits shared with the blackjack trainer: `emily` (the host),
+  `calder` (the dealer) and `anna`, `ben`, `carla`, `iris` (the practice bots). None is a real person.
 - `Unity/Assets/Icons/` — launcher (adaptive foreground/background, legacy) and notification icons.
 - `hosting/` — `privacy-policy.html` is the Privacy Policy URL the Play listing requires, served at
   `https://blackjack21-v2.web.app/privacy-policy.html`; `delete-account.html` is the account-deletion
@@ -614,6 +616,14 @@ lines show the SDK initialising and the anonymous sign-in.
 ## Changelog
 
 ### 2026-12-25
+- feat: **the whole game has a new look, "Private room"**, the design of the poker trainer and the blackjack trainer: new
+  table, cards, portraits, buttons, lobby, first screen, dialogs and fonts. It replaces The Seat, including the table art
+  listed further down under this date. Rules, payouts, betting and turn order are unchanged.
+- feat: practice bots, the dealer and the lobby host have AI-generated portraits, with a line in the lobby that says so (new
+  text `aiPortraits` in all 10 languages). Friends keep their initial.
+- feat: each room has its own cloth colour, on the table and on its lobby card.
+- fix: in Hebrew and Arabic a card's rank stays at the left, so a fanned hand never hides it under the next card.
+- refactor: Sora, Instrument Serif, Space Mono and Cinzel are gone; Hanken Grotesk and Big Shoulders replace them.
 - feat: **the table looks like a real one.** The felt has a fine nap and falls into shade beside the padded rail, the leather
   catches the light and has a grain, the wooden edge has streaks, the shoe shows the deck at its mouth, and chips have a
   moulded rim and edge spots on top (`Felt.shader`, `Gfx.Seat.cs`).

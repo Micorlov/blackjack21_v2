@@ -33,39 +33,19 @@ namespace Blackjack.Game.UI
             return img;
         }
 
-        // ---- text helpers -------------------------------------------------------------------------------
-
-        public static TextMeshProUGUI Label(Transform parent, string text, float size, Color color,
-            FontKind font = FontKind.Sora, TextAlignmentOptions align = TextAlignmentOptions.Left, bool wrap = true,
-            float spacing = 0, float lineSpacing = 0)
-        {
-            var t = Ui.Text(parent, text, size, color, font, align, wrap, spacing, lineSpacing);
-            return t;
-        }
-
-        public static TextMeshProUGUI Mono(Transform parent, string text, float size, Color color,
-            bool bold = false, TextAlignmentOptions align = TextAlignmentOptions.Left, float spacing = 0)
-            => Ui.Text(parent, text, size, color, bold ? FontKind.MonoBold : FontKind.Mono, align, false, spacing);
-
-        public static TextMeshProUGUI Sora(Transform parent, string text, float size, Color color,
-            bool bold = false, TextAlignmentOptions align = TextAlignmentOptions.Left, bool wrap = true)
-            => Ui.Text(parent, text, size, color, bold ? FontKind.SoraBold : FontKind.Sora, align, wrap);
-
-        public static TextMeshProUGUI Serif(Transform parent, string text, float size, Color color,
-            TextAlignmentOptions align = TextAlignmentOptions.Left)
-            => Ui.Text(parent, text, size, color, FontKind.SerifItalic, align, true);
+        // ---- text ---------------------------------------------------------------------------------------
 
         public static RectTransform SectionLabel(Transform parent, string text)
         {
             var box = Ui.VStack(parent, 0, Ui.Pad(2, 4, 2, 10));
-            Ui.Text(box, text, Type.BodySm.WithFont(FontKind.SoraSemiBold), Theme.TextMuted);
+            Ui.Text(box, text, Type.Title, Theme.TextPrimary);
             return box;
         }
 
         public static RectTransform ScreenTitle(Transform parent, string text)
         {
             var box = Ui.VStack(parent, 0, Ui.Pad(0, 0, 0, 16));
-            Ui.Text(box, text, Type.H1, Theme.TextPrimary, TextAlignmentOptions.TopLeft, true, -10);
+            Ui.Text(box, text, Type.H1, Theme.TextPrimary);
             return box;
         }
 
@@ -100,61 +80,49 @@ namespace Blackjack.Game.UI
             return shell;
         }
 
+        /// <summary>The next step: one per screen wherever the screen has one.</summary>
         public static RectTransform GoldButton(Transform parent, string label, Action onClick, float vPad = 16,
             float hPad = 0, float fontSize = 17, bool enabled = true)
+            => FilledButton(parent, label, onClick, Theme.GoldTop, Theme.GoldBottom, Theme.GoldInk, vPad, hPad, fontSize, enabled, "GoldButton");
+
+        /// <summary>The white button: an action worth taking that is not the screen's next step.</summary>
+        public static RectTransform LightButton(Transform parent, string label, Action onClick, float vPad = 12,
+            float hPad = 18, float fontSize = 15, bool enabled = true)
+            => FilledButton(parent, label, onClick, Theme.LightTop, Theme.LightBottom, Theme.GoldInk, vPad, hPad, fontSize, enabled, "LightButton");
+
+        private static RectTransform FilledButton(Transform parent, string label, Action onClick, Color top, Color foot, Color ink,
+            float vPad, float hPad, float fontSize, bool enabled, string name)
         {
-            var shell = ButtonShell(parent, GoldFill, null, Theme.RadiusMd, vPad, hPad, onClick, enabled, "GoldButton", out var content);
-            content.gameObject.AddComponent<FaceLight>();
-            Ui.Text(content, label, fontSize, GoldInkDeep, FontKind.SoraBold, TextAlignmentOptions.Center, false, 0.2f);
+            var shell = ButtonShell(parent, foot, null, Theme.RadiusLg, vPad, hPad, onClick, enabled, name, out var content);
+            content.gameObject.AddComponent<FaceLight>().Top = top;
+            Ui.Text(content, label, fontSize, ink, FontKind.Bold, TextAlignmentOptions.Center, false);
             return shell;
         }
 
-        public static RectTransform ActionPill(Transform parent, string label, Color border, Color background, Color text,
-            Action onClick, float vPad = 20, float hPad = 0, float fontSize = 20, bool enabled = true)
-        {
-            var shell = ButtonShell(parent, background, border, Theme.RadiusLg, vPad, hPad, onClick, enabled, "ActionPill", out var content);
-            Ui.Text(content, label, fontSize, text, FontKind.SoraBold, TextAlignmentOptions.Center, false, 0.2f);
-            return shell;
-        }
-
-        public static RectTransform OutlinePill(Transform parent, string label, Action onClick, float vPad = 15,
-            float fontSize = 16, Color? color = null, bool neutral = false, bool enabled = true)
-        {
-            var c = color ?? Theme.Gold;
-            return ActionPill(parent, label,
-                neutral ? Theme.BorderStrong : c.WithAlpha(0.7f),
-                neutral ? Color.clear : c.WithAlpha(0.1f),
-                neutral ? Theme.TextPrimary : c, onClick, vPad, 0, fontSize, enabled);
-        }
+        /// <summary>The dark wood button: everything that is neither the next step nor worth a white one.</summary>
+        public static RectTransform WoodButton(Transform parent, string label, Action onClick, float vPad = 15,
+            float fontSize = 16, Color? color = null, bool enabled = true)
+            => FilledButton(parent, label, onClick, Theme.DarkButtonTop, Theme.DarkButton, color ?? Theme.TextPrimary, vPad, 0, fontSize, enabled, "WoodButton");
 
         public static RectTransform TextLink(Transform parent, string label, Action onClick, Color? color = null,
             float fontSize = 15, bool enabled = true)
         {
             var box = Ui.VStack(parent, 0, Ui.Pad(Theme.Sm, 14), TextAnchor.MiddleCenter, false, "TextLink");
             box.MinSize(null, Theme.MinTarget);
-            Ui.Text(box, label, fontSize, color ?? Theme.Gold, FontKind.SoraBold, TextAlignmentOptions.Center, false);
+            Ui.Text(box, label, fontSize, color ?? Theme.Gold, FontKind.Bold, TextAlignmentOptions.Center, false);
             var p = box.MakePressable(onClick);
             p.Interactable = enabled;
             return box;
         }
 
-        public static RectTransform CircleIconButton(Transform parent, string icon, Action onClick, float iconSize = 24,
-            Color? iconColor = null, Color? ring = null)
+        /// <summary>A round-cornered dark square with an icon; <paramref name="bare"/> leaves only the icon.</summary>
+        public static RectTransform IconButton(Transform parent, string icon, Action onClick, float iconSize = 24, bool bare = false)
         {
-            var box = Ui.Box(parent, Color.black.WithAlpha(ring.HasValue ? 0.35f : 0.32f), 0, "CircleIconButton");
-            box.sprite = Sprites.Circle;
-            box.type = Image.Type.Simple;
+            var box = Ui.Box(parent, bare ? Color.clear : Theme.DarkButton, Theme.RadiusLg, "IconButton");
             box.rectTransform.Size(Theme.MinTarget, Theme.MinTarget);
-            if (ring.HasValue)
-            {
-                var outline = Ui.Box(box.transform, ring.Value, 0, "Ring");
-                Ui.StyleRing(outline, ring.Value, Theme.MinTarget / 2f, 1f);
-                outline.rectTransform.IgnoreLayout();
-                outline.rectTransform.Fill();
-            }
-            var ic = Icon(box.transform, icon, iconSize, iconColor ?? Theme.TextPrimary);
+            var ic = Icon(box.transform, icon, iconSize, Theme.TextPrimary);
             ic.rectTransform.PinCentre(Vector2.zero, new Vector2(iconSize, iconSize));
-            ic.rectTransform.Ensure<LayoutElement>().ignoreLayout = true;
+            ic.rectTransform.IgnoreLayout();
             box.rectTransform.MakePressable(onClick);
             return box.rectTransform;
         }
@@ -175,7 +143,7 @@ namespace Blackjack.Game.UI
             rt.Size(size, size);
             if (label != null)
             {
-                var t = Ui.Text(rt, label, Mathf.Max(Type.Floor, size * 0.25f), Theme.InkOn(color), FontKind.MonoBold, TextAlignmentOptions.Center, false);
+                var t = Ui.Text(rt, label, Mathf.Max(Type.Floor, size * 0.32f), Theme.InkOn(color), FontKind.Display, TextAlignmentOptions.Center, false);
                 t.rectTransform.Fill();
             }
             return rt;
@@ -194,32 +162,74 @@ namespace Blackjack.Game.UI
 
         // ---- avatar -------------------------------------------------------------------------------------
 
-        public static RectTransform Avatar(Transform parent, string initial, Color color, float size, bool goldRing = false,
-            Color? textColor = null)
+        public static RectTransform Avatar(Transform parent, string initial, Color color, float size)
         {
             var rt = Ui.Node("Avatar", parent);
             rt.Size(size, size);
-            var inner = rt;
-            if (goldRing)
-            {
-                var outer = Ui.Box(rt, Theme.ShellBlack, 0, "RingOuter");
-                outer.sprite = Sprites.Circle; outer.type = Image.Type.Simple; outer.rectTransform.Fill();
-                var ring = Ui.Box(rt, Theme.Gold, 0, "Ring");
-                ring.sprite = Sprites.Circle; ring.type = Image.Type.Simple; ring.rectTransform.Fill(2, 2, 2, 2);
-                inner = Ui.Node("Inner", rt).Fill(4, 4, 4, 4);
-            }
-            var disc = Ui.Box(inner, color, 0, "Disc");
+            var disc = Ui.Box(rt, color, 0, "Disc");
             disc.sprite = Sprites.Circle; disc.type = Image.Type.Simple; disc.rectTransform.Fill();
-            var t = Ui.Text(inner, initial, Mathf.Max(Type.Floor, size * 0.42f), textColor ?? Theme.InkOn(color), FontKind.SoraBold,
+            var t = Ui.Text(rt, initial, Mathf.Max(Type.Floor, size * 0.42f), Theme.InkOn(color), FontKind.Bold,
                 TextAlignmentOptions.Center, false);
             t.rectTransform.Fill();
             return rt;
         }
 
+        /// <summary>
+        /// A portrait from Resources/Portraits as a rounded tile, or a disc. Only practice bots, the dealer and the coach
+        /// have one (they are AI-made, and the lobby says so); a real friend is always drawn as an <see cref="Avatar"/>.
+        /// </summary>
+        public static Image Portrait(Transform parent, string who, float size, bool round = false)
+        {
+            var img = Ui.Box(parent, Color.white, 0, "Portrait_" + who);
+            img.sprite = Gfx.Portrait(who, round);
+            img.type = Image.Type.Simple;
+            img.rectTransform.Size(size, size);
+            return img;
+        }
+
+        /// <summary>How far the photo reaches above its parent, to run under the status bar to the edge of the screen.</summary>
+        // shortcut: a fixed reach, taller than today's status bars and notches; read the safe area if one is ever taller.
+        public const float PhotoOverhang = 72f;
+
+        /// <summary>
+        /// The coach's photo filling the top of a screen, darkened toward its head and foot so text reads over it. Fills
+        /// <paramref name="parent"/>; what stands on it is laid out over it by the caller.
+        /// </summary>
+        public static void HeroPhoto(RectTransform parent)
+        {
+            var frame = Ui.Node("Photo", parent).Fill();
+            frame.offsetMax = new Vector2(0, PhotoOverhang);
+            frame.IgnoreLayout();
+            frame.gameObject.AddComponent<RectMask2D>();
+            var photo = Raw(frame, Resources.Load<Texture2D>("Portraits/" + Gfx.Coach), "Image");
+            var fit = photo.gameObject.AddComponent<AspectRatioFitter>();
+            fit.aspectRatio = 1f;
+            fit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+            var shade = Ui.Box(frame, Color.white, 0, "Shade");
+            shade.sprite = Gfx.PhotoShade();
+            shade.type = Image.Type.Simple;
+            shade.rectTransform.Fill();
+        }
+
+        /// <summary>A player's face: the portrait of a practice bot, the initial of a real friend.</summary>
+        public static RectTransform Face(Transform parent, Core.Friend friend, float size, bool round = false)
+        {
+            if (Gfx.PortraitOf(friend.Id) is { } who) return Portrait(parent, who, size, round).rectTransform;
+            return round ? Avatar(parent, friend.Initial, Theme.DarkButtonTop, size) : InitialTile(parent, friend.Initial, size);
+        }
+
+        private static RectTransform InitialTile(Transform parent, string initial, float size)
+        {
+            var tile = Ui.Box(parent, Theme.DarkButtonTop, size * Gfx.PortraitRadius, "InitialTile");
+            tile.rectTransform.Size(size, size);
+            Ui.Text(tile.transform, initial, size * 0.5f, Theme.TextPrimary, FontKind.Display, TextAlignmentOptions.Center, false).rectTransform.Fill();
+            return tile.rectTransform;
+        }
+
         // ---- panels -------------------------------------------------------------------------------------
 
         public static RectTransform Panel(Transform parent, RectOffset padding = null, float spacing = 0,
-            Color? border = null, Color? background = null, float radius = Theme.RadiusLg)
+            Color? border = null, Color? background = null, float radius = Theme.RadiusXxl)
             => Ui.Card(parent, background ?? Theme.Panel, radius, border ?? Theme.Border, 1, padding ?? Ui.Pad(16), spacing);
 
         public static RectTransform Divider(Transform parent, Color? color = null, float height = 1)
@@ -307,15 +317,15 @@ namespace Blackjack.Game.UI
         public static TMP_InputField Input(Transform parent, string placeholder, string initial, float fontSize,
             Action<string> onChanged, int characterLimit = 0, TMP_InputField.CharacterValidation validation = TMP_InputField.CharacterValidation.None)
         {
-            var box = Ui.Card(parent, Color.black.WithAlpha(0.3f), Theme.RadiusMd, Theme.BorderStrong, 1.5f, Ui.Pad(14, 12), 0, true, "Input");
+            var box = Ui.Card(parent, Theme.ShellBlack, Theme.RadiusLg, Theme.BorderStrong, 1.5f, Ui.Pad(14, 12), 0, true, "Input");
             var area = Ui.Node("TextArea", box).Fill();
             var areaLayout = area.Ensure<LayoutElement>();
             areaLayout.minHeight = fontSize * 1.6f;
             areaLayout.flexibleWidth = 1;   // fills the field even when the field sits in a content-sized row
             area.gameObject.AddComponent<RectMask2D>();
-            var hint = Ui.Text(area, placeholder, fontSize, Theme.TextFaint, FontKind.Mono, TextAlignmentOptions.Left, false);
+            var hint = Ui.Text(area, placeholder, fontSize, Theme.TextFaint, FontKind.Text, TextAlignmentOptions.Left, false);
             hint.rectTransform.Fill();
-            var text = Ui.Text(area, initial ?? "", fontSize, Theme.TextPrimary, FontKind.Mono, TextAlignmentOptions.Left, false);
+            var text = Ui.Text(area, initial ?? "", fontSize, Theme.TextPrimary, FontKind.Text, TextAlignmentOptions.Left, false);
             text.rectTransform.Fill();
             var field = box.parent.gameObject.AddComponent<TMP_InputField>();
             field.textViewport = area;

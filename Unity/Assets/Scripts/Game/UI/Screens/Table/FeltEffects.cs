@@ -19,8 +19,8 @@ namespace Blackjack.Game.UI
         private const int ParticleCount = 60;
         private const float Gravity = 1.35f;
 
-        /// <summary>How far below a seat's name pill its bet ring sits.</summary>
-        private const float SeatRingDrop = 96f;
+        /// <summary>How far below the top of a seat its bet stands.</summary>
+        private const float SeatRingDrop = 24f;
 
         private sealed class Particle
         {
@@ -120,7 +120,7 @@ namespace Blackjack.Game.UI
             _flights.Clear();
             var info = s.Round.SweepInfo;
             var seats = Roster.TableSeats(s.Friends, s.Round.Stake?.Key);
-            // Every chip lands in the hero's bet ring; each starts from its seat's own ring on the curve.
+            // Every chip lands in the hero's bet ring; each starts from its seat's own bet.
             var target = new Vector2(m.CentreX, m.Y(FeltMetrics.BetTop));
 
             var index = 0;
@@ -193,9 +193,9 @@ namespace Blackjack.Game.UI
             _ribbon = null;
             if (token.Length == 0) return;
 
-            var row = FeltBits.Pill(_layer, loss ? Theme.LoseOnFelt : Theme.BrassLight, out var root, null, "Ribbon", Theme.Lg, Theme.Xs);
-            Ui.Text(row, title, new TextStyle(15, Type.FeltPrint.Font, Type.FeltPrint.Tracking), Theme.PillInk, TextAlignmentOptions.Center, false);
-            Ui.Text(row, detail, Type.Numeral(Type.Floor), Theme.PillInk, TextAlignmentOptions.Center, false);
+            var row = FeltBits.Pill(_layer, loss ? Theme.LoseOnFelt : Theme.GoldTop, out var root, null, "Ribbon", Theme.Lg, Theme.Xs);
+            Ui.Text(row, title, Type.Title, Theme.GoldInk, TextAlignmentOptions.Center, false);
+            Ui.Text(row, detail, Type.Numeral(Type.Floor), Theme.GoldInk, TextAlignmentOptions.Center, false);
             root.At(m.CentreX, m.Y(FeltMetrics.PrintTop) - RibbonDrop);
             _ribbon = root;
             _ribbonGroup = root.Ensure<CanvasGroup>();
@@ -227,7 +227,7 @@ namespace Blackjack.Game.UI
             var won = r.RoundNet > 0;
             var row = FeltBits.Pill(_layer, Color.black.WithAlpha(0.72f), out var root, null, "Float", Theme.Md, Theme.Xxs);
             Ui.Text(row, (won ? "+$" : "−$") + TableCatalog.FormatChips(Mathf.Abs(r.RoundNet)), Type.Numeral(18),
-                won ? Theme.WinLight : Theme.LoseOnFelt, TextAlignmentOptions.Center, false);
+                won ? Theme.Win : Theme.LoseOnFelt, TextAlignmentOptions.Center, false);
             _float = root;
             _floatGroup = root.Ensure<CanvasGroup>();
             _floatStart = Time.unscaledTime;

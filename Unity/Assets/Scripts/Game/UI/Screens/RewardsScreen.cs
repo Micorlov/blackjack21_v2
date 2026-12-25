@@ -103,7 +103,7 @@ namespace Blackjack.Game.UI
                 ("chips", TableCatalog.FormatChips(Levels.RewardFor(level + 1)))), Type.BodySm, Theme.TextMuted, TextAlignmentOptions.TopLeft, true);
             if (Levels.NextUnlock(level) is { } next)
                 Ui.Text(card, Loc.T("nextUnlock", ("what", Loc.T("unlock_" + next.what)), ("level", next.level)), Type.BodySm,
-                    Theme.TextBody, TextAlignmentOptions.TopLeft, true);
+                    Theme.TextMuted, TextAlignmentOptions.TopLeft, true);
         }
 
         // ---- missions ---------------------------------------------------------------------------------
@@ -276,7 +276,7 @@ namespace Blackjack.Game.UI
                 }
                 var col = Ui.VStack(row, Theme.Xxs, null, TextAnchor.MiddleLeft, true);
                 col.FlexW();
-                Ui.Text(col, Loc.T("ach_" + a.Id), Type.Body, done ? Theme.TextPrimary : Theme.TextBody, TextAlignmentOptions.Left, true);
+                Ui.Text(col, Loc.T("ach_" + a.Id), Type.Body, done ? Theme.TextPrimary : Theme.TextMuted, TextAlignmentOptions.Left, true);
                 Ui.Text(col, done ? Loc.T("achDone") : $"{TableCatalog.FormatChips(value)} / {TableCatalog.FormatChips(a.Target)}",
                     Type.BodySm, Theme.TextMuted, TextAlignmentOptions.Left, false);
                 Ui.Text(row, "+" + TableCatalog.FormatChips(a.Chips), Type.Numeral(15), done ? Theme.TextMuted : Theme.Gold, TextAlignmentOptions.Right, false);
@@ -288,7 +288,7 @@ namespace Blackjack.Game.UI
         /// <summary>A thin gold progress bar, 0..1.</summary>
         public static void Bar(RectTransform parent, float fraction)
         {
-            var track = Ui.Box(parent, Theme.Border, Theme.RadiusSm, "Bar");
+            var track = Ui.Box(parent, Color.black.WithAlpha(0.45f), Theme.RadiusSm, "Bar");
             track.rectTransform.Size(null, 8);
             var fill = Ui.Box(track.transform, Theme.Gold, Theme.RadiusSm, "Fill");
             fill.rectTransform.IgnoreLayout();

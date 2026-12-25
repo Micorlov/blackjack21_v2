@@ -7,7 +7,7 @@ using UnityEngine.UI;
 
 namespace Blackjack.Game.UI
 {
-    /// <summary>Playing-card visuals: the cream face with its rank and suits, the gold-striped back, soft shadows.</summary>
+    /// <summary>Playing-card visuals: the white face with its large index, the gold-latticed back, soft shadows.</summary>
     public static class CardViews
     {
         private static void AddShadow(RectTransform host, float w, float h, float scale, float alpha, float inset, float offset)
@@ -31,20 +31,12 @@ namespace Blackjack.Game.UI
         private const float CardShadowInset = 2f;
         private const float CardShadowDrop = 58f * 0.04f;
 
-        /// <summary>Below this width a card is drawn compact (the other seats' cards): one corner index, the pip low.</summary>
-        private const float CompactBelow = 60f;
-
-        /// <summary>The mirrored bottom-right index only fits clear of the centre pip on a card this wide (the hero's).</summary>
-        private const float MirroredIndexFrom = 80f;
-
-        /// <summary>A court card's face is warmed a little and lit gold behind its emblem, so J/Q/K read apart at a glance.</summary>
-        private static readonly Color CourtFace = Theme.Hex(0xFFFFF6E2);
-        private static readonly Color CourtGlow = Theme.Gold.WithAlpha(0.45f);
+        /// <summary>Below this width a card is one of the other seats' small ones, whose shadow is kept light.</summary>
+        private const float SmallBelow = 60f;
 
         /// <summary>
-        /// A card face in the Seat's classic style: the rank and suit in the corner (mirrored in the opposite one on
-        /// full-size cards), a large centre pip, and for the court cards a crown, tiara or plumed cap over the suit. Ranks are Sora and never
-        /// smaller than <see cref="Type.Floor"/>. The returned node is the layout-sized root; its first child
+        /// A card face with a jumbo index: the rank tall and condensed at the top left with its suit under it, a big suit at
+        /// the foot, and a small crown over that for J, Q and K. The returned node is the layout-sized root; its first child
         /// carries the animation.
         /// </summary>
         public static RectTransform Face(Transform parent, PlayingCard card, float width, float height, bool shadow = true)
@@ -52,94 +44,37 @@ namespace Blackjack.Game.UI
             var root = Ui.Node("Card", parent);
             root.Size(width, height);
             var anim = Ui.Node("Anim", root).Fill();
-            var scale = width / 58f;
-            // A compact card's shadow falls on the index of the card beneath it; it is kept lighter.
-            if (shadow) AddShadow(anim, width, height, scale, width < CompactBelow ? 0.32f : 0.5f, CardShadowInset, CardShadowDrop);
+            // A small card's shadow falls on the index of the card beneath it; it is kept lighter.
+            if (shadow) AddShadow(anim, width, height, width / 58f, width < SmallBelow ? 0.32f : 0.5f, CardShadowInset, CardShadowDrop);
 
             var face = Ui.Box(anim, Color.white, 0, "Face");
             face.sprite = Gfx.CardFace();
             face.type = Image.Type.Simple;
             face.rectTransform.Fill();
 
-            var color = card.IsRed ? Theme.CardRed : Theme.CardBlack;
-            var compact = width < CompactBelow;
-            var court = card.Rank == "J" || card.Rank == "Q" || card.Rank == "K";
-            // The art goes down first so the corner index always reads on top of it.
-            if (court)
-            {
-                face.color = CourtFace;
-                Court(anim, card, color, width, height, compact);
-            }
-            else Pip(anim, card.Suit, color, width, height, compact);
-            Index(anim, card, color, width, compact, mirrored: false);
-            if (width >= MirroredIndexFrom) Index(anim, card, color, width, compact, mirrored: true);
+            var ink = card.IsRed ? Theme.CardRed : Theme.CardBlack;
+            Art(anim, Sprites.Suit(card.Suit), ink, new Vector2(1, 0), new Vector2(-0.07f, 0.07f) * width, Vector2.one * 0.56f * width, "BigPip");
+            if (card.Rank == "J" || card.Rank == "Q" || card.Rank == "K")
+                Art(anim, Gfx.Crown(card.Rank), Color.white, new Vector2(1, 0), new Vector2(-0.13f, 0.66f) * width, new Vector2(0.44f, 0.24f) * width, "Crown");
+            Art(anim, Sprites.Suit(card.Suit), ink, new Vector2(0, 1), new Vector2(0.09f, -0.62f) * width, Vector2.one * 0.25f * width, "Pip");
+
+            var size = width * 0.58f;
+            var rank = Ui.Text(anim, card.Rank, size, ink, FontKind.Display, TextAlignmentOptions.TopLeft, false, card.Rank == "10" ? -4f : 0f, 0, "Rank");
+            // A card reads the same in every language: the index stays at the left, where the fan leaves it showing.
+            rank.alignment = TextAlignmentOptions.TopLeft;
+            rank.rectTransform.IgnoreLayout();
+            rank.rectTransform.Pin(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0.09f * width, 0.01f * width), new Vector2(width * 0.7f, size * 1.15f));
             return root;
         }
 
-        private static void Index(RectTransform anim, PlayingCard card, Color color, float w, bool compact, bool mirrored)
+        private static void Art(RectTransform anim, Sprite sprite, Color colour, Vector2 corner, Vector2 offset, Vector2 size, string name)
         {
-            var corner = Ui.Node(mirrored ? "IndexBR" : "Index", anim);
-            corner.IgnoreLayout();
-            var rankSize = Mathf.Max(Type.Floor, w * (compact ? 0.34f : 0.3f));
-            var suitSize = w * (compact ? 0.26f : 0.19f);
-            var boxW = Mathf.Max(w * 0.3f, rankSize * (card.Rank == "10" ? 1.25f : 0.8f));
-            var boxH = rankSize + suitSize + w * 0.02f;
-            // Pinned by its centre so the mirrored copy turns in place rather than swinging out past the corner.
-            var anchor = mirrored ? new Vector2(1, 0) : new Vector2(0, 1);
-            var inset = new Vector2(w * 0.035f + boxW / 2f, w * 0.06f + boxH / 2f);
-            corner.Pin(anchor, new Vector2(0.5f, 0.5f), mirrored ? new Vector2(-inset.x, inset.y) : new Vector2(inset.x, -inset.y), new Vector2(boxW, boxH));
-            if (mirrored) corner.localRotation = Quaternion.Euler(0, 0, 180);
-
-            var rank = Ui.Text(corner, card.Rank, rankSize, color, FontKind.SoraBold, TextAlignmentOptions.Top, false, -6f, 0, "Rank");
-            rank.rectTransform.IgnoreLayout();
-            rank.rectTransform.Pin(new Vector2(0.5f, 1), new Vector2(0.5f, 1), Vector2.zero, new Vector2(boxW, rankSize * 1.05f));
-            var pip = Ui.Box(corner, color, 0, "Pip");
-            pip.sprite = Sprites.Suit(card.Suit);
-            pip.type = Image.Type.Simple;
-            pip.preserveAspect = true;
-            pip.rectTransform.IgnoreLayout();
-            pip.rectTransform.Pin(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -rankSize - w * 0.02f), new Vector2(suitSize, suitSize));
-        }
-
-        private static void Pip(RectTransform anim, string suit, Color color, float w, float h, bool compact)
-        {
-            var size = w * (compact ? 0.5f : 0.52f);
-            var big = Ui.Box(anim, color, 0, "BigPip");
-            big.sprite = Sprites.Suit(suit);
-            big.type = Image.Type.Simple;
-            big.preserveAspect = true;
-            big.rectTransform.IgnoreLayout();
-            // A compact card shows its pip low and to the right, clear of the corner index the next card leaves showing.
-            var offset = compact ? new Vector2(w * 0.11f, -h * 0.14f) : Vector2.zero;
-            big.rectTransform.PinCentre(offset, new Vector2(size, size));
-        }
-
-        private static void Court(RectTransform anim, PlayingCard card, Color color, float w, float h, bool compact)
-        {
-            // A compact card keeps its art low and to the right, clear of the index the next card leaves showing.
-            // A full-size one sits a little right of centre, so the crown's points clear the corner suit.
-            var centre = compact ? new Vector2(w * 0.1f, -h * 0.12f) : new Vector2(w * 0.03f, h * 0.07f);
-            var size = w * (compact ? 0.6f : 0.5f);
-            var glow = W.Raw(anim, Gfx.Glow(), "CourtGlow");
-            glow.color = CourtGlow;
-            glow.raycastTarget = false;
-            glow.rectTransform.IgnoreLayout();
-            glow.rectTransform.PinCentre(centre, new Vector2(size * 1.5f, size * 1.5f));
-
-            var emblem = Ui.Box(anim, color, 0, "Emblem");
-            emblem.sprite = Sprites.Court(card.Rank);
-            emblem.type = Image.Type.Simple;
-            emblem.preserveAspect = true;
-            emblem.rectTransform.IgnoreLayout();
-            emblem.rectTransform.PinCentre(centre, new Vector2(size, size));
-            if (compact) return;
-
-            var suit = Ui.Box(anim, color, 0, "Suit");
-            suit.sprite = Sprites.Suit(card.Suit);
-            suit.type = Image.Type.Simple;
-            suit.preserveAspect = true;
-            suit.rectTransform.IgnoreLayout();
-            suit.rectTransform.PinCentre(new Vector2(0, -h * 0.2f), new Vector2(w * 0.22f, w * 0.22f));
+            var img = Ui.Box(anim, colour, 0, name);
+            img.sprite = sprite;
+            img.type = Image.Type.Simple;
+            img.preserveAspect = true;
+            img.rectTransform.IgnoreLayout();
+            img.rectTransform.Pin(corner, corner, offset, size);
         }
 
         /// <summary>The field colour of the player's chosen card back; set from the state by <see cref="AppRoot"/>.</summary>

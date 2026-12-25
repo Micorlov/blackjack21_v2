@@ -6,137 +6,132 @@ using UnityEngine;
 namespace Blackjack.Game.UI
 {
     /// <summary>
-    /// One opponent on the curve of the Seat felt: a dark pill with the name, the hand's total and what they did,
-    /// their cards fanned and turned toward the dealer, and the ring their bet sits in. A seat that busts is
-    /// cleared like a real table: the cards go, the ring is left empty and dashed, and the pill says "bust".
+    /// One opponent round the table: their portrait (a friend's initial) with the cards fanned over its lower half, the
+    /// name and what they hold in plain text under those, and the chips they bet beside them. A seat that busts is
+    /// cleared like a real table: the cards go, the portrait dims and the line says "bust".
     /// </summary>
     public sealed class SeatView
     {
-        private const float UpperRing = 40f, LowerRing = 46f, RingDepth = 0.37f;
-        private const float LowerCardWidth = 46f;
+        private const float FaceSize = 58f;
+        private const float CardsTop = 40f;
+        private const float RingWidth = 3f;
         private const float GlowSize = 150f;
         private const float StackDiameter = 20f;
 
-        /// <summary>Room left at the top of the column for the pill, which is drawn on its own layer above.</summary>
-        private const float PillRoom = 36f;
+        /// <summary>A long hand closes up rather than reaching over the hero's cards.</summary>
+        private const float WidestFan = 90f;
 
-        /// <summary>How far a fan turned toward the dealer drops at its far end (a three-card hand at the outer seats' tilt).</summary>
-        private const float TiltDrop = 12f;
+        /// <summary>The whole column, cards and both lines of text included.</summary>
+        private const float ColumnHeight = CardsTop + FeltMetrics.SeatCardHeight + 34f;
 
-        private static readonly Color RingColour = Theme.Gold.WithAlpha(0.55f);
-        private static readonly Color ActingGlow = Theme.GoldLight.WithAlpha(0.22f);
-        private static readonly Color ActingNote = Theme.Hex(0xFF5A4210);
+        private static readonly Color ActingGlow = Theme.GoldLight.WithAlpha(0.3f);
+        private static readonly Color OutTint = Theme.Hex(0xFF6A6468);
 
         private int _index;
-        private RectTransform _root, _pillHost, _fanHost, _ringHost;
-        private Dyn _pill, _ring;
+        private RectTransform _root, _faceHost, _textHost, _fanHost, _betHost;
+        private Dyn _face, _text, _bet;
         private CardFan _fan;
         private UnityEngine.UI.RawImage _glow;
 
-        public RectTransform Root => _root;
-
-        /// <param name="pills">The layer above the hero's cards: a name is never hidden under a card.</param>
-        public void Build(RectTransform canvas, RectTransform pills, int index)
+        public void Build(RectTransform canvas, int index)
         {
             _index = index;
-            _root = Ui.VStack(canvas, Theme.Xs, null, TextAnchor.UpperCenter, false, "Seat" + index);
-            _root.FitContent(true, true);
+            _root = Ui.Node("Seat" + index, canvas);
+            _root.sizeDelta = new Vector2(WidestFan, ColumnHeight);
             _glow = FeltBits.Glow(_root, GlowSize, ActingGlow);
-            Ui.Spacer(_root, PillRoom);
-            _pillHost = Ui.VStack(pills, 0, null, TextAnchor.MiddleCenter, false, "SeatPill" + index);
-            _pillHost.FitContent(true, true);
-            _pill = new Dyn(_pillHost);
+            _faceHost = Ui.Node("Face", _root);
+            _faceHost.sizeDelta = new Vector2(FaceSize, FaceSize);
+            _faceHost.At(WidestFan / 2f, 0);
+            _face = new Dyn(_faceHost);
+            _betHost = Ui.VStack(_root, 0, null, TextAnchor.LowerCenter, false, "Bet");
+            _betHost.FitContent(true, true);
+            _bet = new Dyn(_betHost);
             _fanHost = Ui.Node("Fan", _root);
             _fan = new CardFan(_fanHost);
-            _ringHost = Ui.VStack(_root, 0, null, TextAnchor.MiddleCenter, false, "RingHost");
-            _ring = new Dyn(_ringHost);
+            _textHost = Ui.VStack(_root, 0, null, TextAnchor.UpperCenter, false, "Name");
+            _textHost.FitContent(true, true);
+            _text = new Dyn(_textHost);
         }
 
-        private int _slot;
-        private bool Lower => _slot == 1 || _slot == 2;
-        private float CardW => Lower ? LowerCardWidth : FeltMetrics.SeatCardWidth;
-        private float CardH => CardW * FeltMetrics.SeatCardHeight / FeltMetrics.SeatCardWidth;
-        private float RingWidth => Lower ? LowerRing : UpperRing;
-
-        /// <param name="seatCount">How many opponents sit at this room: it decides which places on the curve are used.</param>
+        /// <param name="seatCount">How many opponents sit at this room: it decides which places round the table are used.</param>
         public void Refresh(AppState s, FeltMetrics m, Friend friend, int seatCount = TableCatalog.OpponentSeats)
         {
             var r = s.Round;
-            var seated = friend != null;
-            _root.gameObject.SetActive(seated);
-            _pillHost.gameObject.SetActive(seated);
-            if (!seated) return;
-            _slot = FeltMetrics.CurveIndex(_index, seatCount);
+            _root.gameObject.SetActive(friend != null);
+            if (friend == null) return;
             var place = m.SeatSlot(_index, seatCount);
-            var y = TopOf(place, m, seatCount);
-            _root.At(place.X, y);
+            _root.At(place.X, TopOf(place, m, seatCount));
 
             var npc = _index < r.NpcSeats.Count ? r.NpcSeats[_index] : null;
             var cards = npc?.Cards ?? System.Array.Empty<PlayingCard>();
             var busted = npc != null && npc.Action == "BUST";
             var acting = r.ActingSeat == _index;
             _glow.gameObject.SetActive(acting);
+            _face.Update($"{friend.Id}|{friend.Initial}|{acting}|{busted}", host =>
+            {
+                var face = W.Face(host, friend, FaceSize);
+                face.Fill();
+                if (busted) face.GetComponent<UnityEngine.UI.Image>().color = OutTint;
+                if (!acting) return;
+                var ring = Ui.Box(face, Theme.Gold, 0, "Ring");
+                Ui.StyleRing(ring, Theme.Gold, FaceSize * Gfx.PortraitRadius, RingWidth);
+                ring.rectTransform.Fill();
+            });
 
-            // The fan, turned toward the dealer (the design's angles are CSS, clockwise; Unity turns the other way).
+            // The fan leans a little toward the dealer (the design's angles are clockwise; Unity turns the other way).
+            const float w = FeltMetrics.SeatCardWidth, h = FeltMetrics.SeatCardHeight;
             var showCards = cards.Count > 0 && !busted;
             _fanHost.gameObject.SetActive(showCards);
-            var step = CardW * (1f - FeltMetrics.SeatOverlap);
-            var width = CardW + Mathf.Max(0, cards.Count - 1) * step;
-            _fanHost.Size(width, CardH);
+            var step = w * (1f - FeltMetrics.SeatOverlap);
+            if (cards.Count > 1) step = Mathf.Min(step, (WidestFan - w) / (cards.Count - 1));
+            var width = w + Mathf.Max(0, cards.Count - 1) * step;
+            _fanHost.sizeDelta = new Vector2(width, h);
+            _fanHost.At(WidestFan / 2f, CardsTop);
             _fanHost.localRotation = Quaternion.Euler(0, 0, -place.Tilt);
-            if (showCards)
-                _fan.Sync(cards, CardW, CardH, (card, i, n) => card.anchoredPosition = new Vector2(CardW / 2f + i * step, -CardH / 2f));
+            if (showCards) _fan.Sync(cards, w, h, (card, i, n) => card.anchoredPosition = new Vector2(w / 2f + i * step, -h / 2f));
             else _fan.Clear();
 
-            var pill = PillContent(s, npc, friend, busted);
-            _pill.Update($"{pill.total}|{pill.note}|{pill.delta}|{pill.tone}|{acting}|{friend.FirstName}|{Loc.Code}",
-                host => BuildPill(host, friend.FirstName, pill, acting));
+            var line = LineContent(s, npc, friend, busted);
+            _text.Update($"{line.total}|{line.note}|{line.delta}|{line.tone}|{friend.FirstName}|{Loc.Code}", host => BuildText(host, friend.FirstName, line));
+            _textHost.At(WidestFan / 2f, (showCards ? CardsTop + h : FaceSize) + Theme.Xs);
 
-            var bet = npc?.Bet ?? 0;
-            var empty = busted || bet == 0;
-            _ring.Update($"{RingWidth}|{bet}|{empty}", host => BuildRing(host, bet, empty));
-
-            // An outer seat with a long hand or a long name keeps the whole column on the felt.
-            UnityEngine.UI.LayoutRebuilder.ForceRebuildLayoutImmediate(_root);
-            UnityEngine.UI.LayoutRebuilder.ForceRebuildLayoutImmediate(_pillHost);
-            var widest = Mathf.Max(UnityEngine.UI.LayoutUtility.GetPreferredWidth(_root), UnityEngine.UI.LayoutUtility.GetPreferredWidth(_pillHost),
-                width + CardH * Mathf.Abs(Mathf.Sin(place.Tilt * Mathf.Deg2Rad)));
-            var x = Mathf.Clamp(place.X, m.Inset + widest / 2f + Theme.Xs, m.Inset + m.ContentWidth - widest / 2f - Theme.Xs);
-            _root.At(x, y);
-            _pillHost.At(x, y);
+            // The bet stands on the table's side of the player, above the cards.
+            var bet = busted ? 0 : npc?.Bet ?? 0;
+            _bet.Update(bet.ToString(), host => { if (bet > 0) FeltBits.ChipStacks(host, FeltBits.StacksFor(bet).Take(1), StackDiameter); });
+            var inner = WidestFan / 2f - place.Side * (FaceSize / 2f + Theme.Xs);
+            _betHost.At(inner, CardsTop - Theme.Xs, new Vector2(place.Side > 0 ? 1f : 0f, 0f));
         }
 
         /// <summary>
-        /// An upper seat sits high enough that its cards end above the name pill of the seat below it, however much the
-        /// felt is squeezed. Fixed per room, so a seat never moves as its cards arrive.
+        /// An upper seat sits high enough that its text ends above the seat below it, however much the felt is squeezed.
+        /// Fixed per room, so a seat never moves as its cards arrive.
         /// </summary>
         private float TopOf(SeatPlace place, FeltMetrics m, int seatCount)
         {
-            if (Lower || seatCount < TableCatalog.OpponentSeats) return place.Y;
-            var below = m.SeatSlot(_slot == 0 ? 1 : 2, seatCount).Y;
-            var column = PillRoom + Theme.Xs + FeltMetrics.SeatCardHeight + TiltDrop + Theme.Xs;
-            return Mathf.Min(place.Y, below - column);
+            var slot = FeltMetrics.CurveIndex(_index, seatCount);
+            if (slot == 1 || slot == 2 || seatCount < TableCatalog.OpponentSeats) return place.Y;
+            return Mathf.Max(0f, Mathf.Min(place.Y, m.SeatSlot(slot == 0 ? 1 : 2, seatCount).Y - ColumnHeight - Theme.Xs));
         }
 
         private enum Tone { Plain, Good, Bad }
 
-        private readonly struct PillText
+        private readonly struct LineText
         {
             public readonly string total, note, delta;
             public readonly Tone tone, deltaTone;
 
-            public PillText(string total, string note, Tone tone, string delta = "", Tone deltaTone = Tone.Plain)
+            public LineText(string total, string note, Tone tone, string delta = "", Tone deltaTone = Tone.Plain)
             {
                 this.total = total; this.note = note; this.tone = tone; this.delta = delta; this.deltaTone = deltaTone;
             }
         }
 
-        /// <summary>What the seat's pill says: the bet while betting, then the total and the last thing they did, then the result.</summary>
-        private static PillText PillContent(AppState s, NpcSeat npc, Friend friend, bool busted)
+        /// <summary>What the seat's second line says: the bet while betting, then the total and the last thing they did, then the result.</summary>
+        private static LineText LineContent(AppState s, NpcSeat npc, Friend friend, bool busted)
         {
             var r = s.Round;
-            if (npc == null) return new PillText("", "", Tone.Plain);
-            if (npc.Cards.Count == 0) return new PillText("$" + TableCatalog.FormatChips(npc.Bet), "", Tone.Plain);
+            if (npc == null) return new LineText("", "", Tone.Plain);
+            if (npc.Cards.Count == 0) return new LineText("$" + TableCatalog.FormatChips(npc.Bet), "", Tone.Plain);
 
             var total = BlackjackRules.HandValue(npc.Cards).ToString();
             if (r.Phase == RoundPhase.Settlement)
@@ -147,56 +142,35 @@ namespace Blackjack.Game.UI
                 var won = takes ? r.SweepInfo.TotalWin : npc.Bet;
                 // Short at the result: the total (red if it bust) and what the seat won or lost.
                 if (TablePot.SeatPushed(npc, dealer))
-                    return new PillText(total, "", Tone.Plain, "$0", Tone.Plain);
-                return new PillText(total, "", busted ? Tone.Bad : Tone.Plain,
+                    return new LineText(total, "", Tone.Plain, "$0", Tone.Plain);
+                return new LineText(total, "", busted ? Tone.Bad : Tone.Plain,
                     (lost ? "−$" : "+$") + TableCatalog.FormatChips(lost ? npc.Bet : won), lost ? Tone.Bad : Tone.Good);
             }
             switch (npc.Action)
             {
-                case "BUST": return new PillText("", Loc.T("seatBust"), Tone.Bad);
-                case "STAND": return new PillText(total, Loc.T("seatStand"), Tone.Good);
-                case "HIT": return new PillText(total, Loc.T("seatHits"), Tone.Plain);
+                case "BUST": return new LineText("", Loc.T("seatBust"), Tone.Bad);
+                case "STAND": return new LineText(total, Loc.T("seatStand"), Tone.Good);
+                case "HIT": return new LineText(total, Loc.T("seatHits"), Tone.Plain);
             }
             var soft = BlackjackRules.IsSoft(npc.Cards) && BlackjackRules.HandValue(npc.Cards) < 21;
-            return new PillText(total, soft ? Loc.T("handSoft") : "", Tone.Plain);
+            return new LineText(total, soft ? Loc.T("handSoft") : "", Tone.Plain);
         }
 
-        private static Color ToneColour(Tone tone, bool acting) => acting ? Theme.PillInk : tone switch
+        private static Color ToneColour(Tone tone) => tone switch
         {
-            Tone.Good => Theme.WinLight,
-            Tone.Bad => Theme.LoseOnPanel,
-            _ => Theme.Ivory,
+            Tone.Good => Theme.WinOnFelt,
+            Tone.Bad => Theme.LoseOnFelt,
+            _ => Theme.TextPrimary,
         };
 
-        private static void BuildPill(RectTransform host, string name, PillText p, bool acting)
+        private static void BuildText(RectTransform host, string name, LineText p)
         {
-            var row = FeltBits.Pill(host, acting ? Theme.Gold : FeltBits.PillFill, out _, null, "Pill");
-            Ui.Text(row, name, Type.Caption.WithFont(FontKind.SoraSemiBold), acting ? Theme.PillInk : Theme.Ivory, TextAlignmentOptions.Left, false);
-            if (p.total.Length > 0)
-                Ui.Text(row, p.total, Type.Numeral(14), ToneColour(p.tone, acting), TextAlignmentOptions.Left, false);
+            Ui.Text(host, name, Type.BodySm.WithFont(FontKind.Bold), Theme.TextPrimary, TextAlignmentOptions.Center, false);
+            var row = Ui.HStack(host, Theme.Xs, null, TextAnchor.MiddleCenter, false, "Line");
+            if (p.total.Length > 0) Ui.Text(row, p.total, Type.Numeral(15), ToneColour(p.tone), TextAlignmentOptions.Left, false);
             if (p.note.Length > 0)
-                Ui.Text(row, p.note, Type.Caption.WithFont(FontKind.Sora), acting ? ActingNote : p.tone == Tone.Bad ? Theme.LoseOnPanel : Theme.TextBody,
-                    TextAlignmentOptions.Left, false);
-            if (p.delta.Length > 0)
-                Ui.Text(row, p.delta, Type.Numeral(Type.Floor), ToneColour(p.deltaTone, acting), TextAlignmentOptions.Left, false);
-        }
-
-        private void BuildRing(RectTransform host, int bet, bool empty)
-        {
-            var w = RingWidth;
-            var h = w * RingDepth;
-            var holder = Ui.Node("Spot", host);
-            holder.Size(w, h);
-            var ring = FeltBits.Ring(holder, w, h, empty, empty ? RingColour.WithAlpha(0.33f) : RingColour);
-            ring.rectTransform.IgnoreLayout();
-            ring.rectTransform.Fill();
-            if (empty) return;
-            // The chips stand in the ring, their base a little above its lower edge.
-            var stacks = FeltBits.ChipStacks(holder, FeltBits.StacksFor(bet).Take(1), StackDiameter);
-            stacks.IgnoreLayout();
-            stacks.anchorMin = stacks.anchorMax = new Vector2(0.5f, 0f);
-            stacks.pivot = new Vector2(0.5f, 0f);
-            stacks.anchoredPosition = new Vector2(0, Theme.Xxs);
+                Ui.Text(row, p.note, Type.Caption.WithFont(FontKind.Text), p.tone == Tone.Bad ? Theme.LoseOnFelt : Theme.TextMutedOnFelt, TextAlignmentOptions.Left, false);
+            if (p.delta.Length > 0) Ui.Text(row, p.delta, Type.Numeral(Type.Floor), ToneColour(p.deltaTone), TextAlignmentOptions.Left, false);
         }
     }
 }
