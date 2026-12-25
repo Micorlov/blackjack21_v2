@@ -340,7 +340,7 @@ namespace Blackjack.Core.Tests
         }
 
         [Test]
-        public void TheEveningGiftAndAdPacingStillRunInAnyRoom()
+        public void TheEveningGiftStillRunsInAnyRoom()
         {
             _rig = new Rig(seed: 2, boot: true);
             _rig.C.EnterTable(TableCatalog.ByKey("headsup"));

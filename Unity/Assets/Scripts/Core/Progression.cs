@@ -114,17 +114,6 @@ namespace Blackjack.Core
             Countdown.Label(lastRewardAt.Add(Cooldown) - now);
     }
 
-    /// <summary>When a full-screen ad may break between hands: never during the tutorial, and capped by hands and by time.</summary>
-    public static class AdPacing
-    {
-        /// <summary>Hands that must be finished since the last full-screen ad. Both limits apply: this many hands AND <see cref="MinGap"/>.</summary>
-        public const int HandsBetween = 5;
-        public static readonly TimeSpan MinGap = TimeSpan.FromMinutes(4);
-
-        public static bool IsDue(int handsSinceAd, DateTime? lastAdAt, DateTime now, bool tutorialDone) =>
-            tutorialDone && handsSinceAd >= HandsBetween && (lastAdAt == null || now - lastAdAt.Value >= MinGap);
-    }
-
     public static class Countdown
     {
         /// <summary>"3h 12m" / "45m", rounded up to the minute; empty once the time has passed.</summary>

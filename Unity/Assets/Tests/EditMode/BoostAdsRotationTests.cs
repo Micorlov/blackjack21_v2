@@ -91,7 +91,7 @@ namespace Blackjack.Core.Tests
         }
     }
 
-    /// <summary>Interstitial pacing, the rewarded offer and its caps. Numbers are asserted so a silent change fails a test.</summary>
+    /// <summary>The rewarded offer and its caps. Numbers are asserted so a silent change fails a test.</summary>
     public sealed class AdPolicyTests
     {
         private Rig _rig;
@@ -101,35 +101,9 @@ namespace Blackjack.Core.Tests
         [Test]
         public void Constants_areTheShippedNumbers()
         {
-            Assert.AreEqual(5, AdPacing.HandsBetween);
-            Assert.AreEqual(TimeSpan.FromMinutes(4), AdPacing.MinGap);
             Assert.AreEqual(500, AdReward.Chips);
             Assert.AreEqual(TimeSpan.FromMinutes(30), AdReward.Cooldown);
             Assert.AreEqual(5, AdReward.DailyCap);
-        }
-
-        [Test]
-        public void Interstitial_needsBothTheHandsAndTheGap()
-        {
-            var t0 = new DateTime(2026, 8, 10, 14, 0, 0);
-            Assert.IsFalse(AdPacing.IsDue(AdPacing.HandsBetween, t0, t0.AddSeconds(239), true));
-            Assert.IsFalse(AdPacing.IsDue(AdPacing.HandsBetween - 1, t0, t0.AddMinutes(10), true));
-            Assert.IsTrue(AdPacing.IsDue(AdPacing.HandsBetween, t0, t0.AddMinutes(4), true));
-        }
-
-        [Test]
-        public void Interstitial_neverComesMidHand()
-        {
-            _rig = new Rig();
-            _rig.Ads.InterstitialReady = true;
-            _rig.C.Set(s => s with { TutorialDismissed = true });
-            _rig.C.EnterTable(T.Bronze);
-            _rig.Advance(2);
-            _rig.C.PlaceBet(25);
-            _rig.C.DealRound();
-            // A whole hand is dealt and played out (the turn timer stands for the hero); the ad can only be asked for by Next Hand.
-            _rig.Advance(60);
-            Assert.AreEqual(0, _rig.Ads.InterstitialsShown, "no ad while a hand is being dealt or played");
         }
 
         [Test]
@@ -191,29 +165,12 @@ namespace Blackjack.Core.Tests
         }
 
         [Test]
-        public void LowChipsOffer_isNotStackedOnABetweenHandsAd()
-        {
-            _rig = new Rig();
-            _rig.Ads.RewardedReady = true;
-            _rig.Ads.InterstitialReady = true;
-            _rig.C.Set(s => s with { TutorialDismissed = true, Round = s.Round with { Stake = T.Bronze, Chips = 20 } });
-            var offers = 0;
-            _rig.C.LowChipsOffer += () => offers++;
-            for (var i = 1; i < AdPacing.HandsBetween; i++) _rig.C.NextHand();
-            var before = offers;
-            _rig.C.NextHand(); // the ad is due on this one
-            Assert.AreEqual(1, _rig.Ads.InterstitialsShown);
-            Assert.AreEqual(before, offers, "an interstitial and a rewarded offer never land together");
-        }
-
-        [Test]
         public void NoSdkOrNoConsent_justMeansNoAds_andNothingThrows()
         {
             _rig = new Rig(); // NullAds: nothing loaded, consent unknown
             Assert.IsFalse(_rig.C.RewardedOfferAvailable);
             Assert.DoesNotThrow(() => _rig.C.WatchAdForChips());
             Assert.DoesNotThrow(() => { for (var i = 0; i < 6; i++) _rig.C.NextHand(); });
-            Assert.AreEqual(0, _rig.Ads.InterstitialsShown);
             Assert.IsNull(_rig.C.State.LastAdRewardAt);
         }
     }
