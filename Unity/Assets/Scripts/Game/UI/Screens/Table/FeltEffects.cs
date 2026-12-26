@@ -19,8 +19,7 @@ namespace Blackjack.Game.UI
         private const int ParticleCount = 60;
         private const float Gravity = 1.35f;
 
-        /// <summary>How far below a seat's name pill its bet ring sits.</summary>
-        private const float SeatRingDrop = 96f;
+        private readonly SeatView[] _seats;
 
         private sealed class Particle
         {
@@ -46,8 +45,9 @@ namespace Blackjack.Game.UI
             Theme.Gold, Theme.GoldLight, Theme.Win, Theme.TextPrimary, Theme.GoldDark,
         };
 
-        public FeltEffects(RectTransform canvas)
+        public FeltEffects(RectTransform canvas, SeatView[] seats)
         {
+            _seats = seats;
             _layer = Ui.Node("Effects", canvas).Fill();
         }
 
@@ -127,9 +127,9 @@ namespace Blackjack.Game.UI
             foreach (var c in info.Contributors)
             {
                 var seat = seats.ToList().FindIndex(f => f.FirstName == c.Name);
-                if (seat < 0 || seat >= 4) continue;
-                var place = m.SeatSlot(seat);
-                var from = new Vector2(place.X, place.Y + SeatRingDrop);
+                if (seat < 0 || seat >= _seats.Length || !_seats[seat].Root.gameObject.activeSelf) continue;
+                var centre = _layer.InverseTransformPoint(_seats[seat].BetCentre);
+                var from = new Vector2(centre.x - _layer.rect.xMin, _layer.rect.yMax - centre.y);
                 var chip = W.ChipDisc(_layer, FeltBits.StacksFor(c.Amount).Select(st => st.colour).DefaultIfEmpty(Theme.ChipRed).First(), 30f);
                 chip.Pin(new Vector2(0, 1), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(30, 30));
                 chip.IgnoreLayout();

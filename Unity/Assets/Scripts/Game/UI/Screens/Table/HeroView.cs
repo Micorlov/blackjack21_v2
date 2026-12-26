@@ -8,23 +8,23 @@ using UnityEngine.UI;
 namespace Blackjack.Game.UI
 {
     /// <summary>
-    /// The hero's own place at the Seat table: the hand's total in a gold badge, 88-unit cards fanned toward the
+    /// The hero's own place at the Seat table: the hand's total in a gold badge, oversized cards fanned toward the
     /// player, and the bet ring with its chips. A double turns the third card
     /// sideways; a split lays the two hands side by side, the one in play lit and the other dimmed.
     /// </summary>
     public sealed class HeroView
     {
         private const float W = FeltMetrics.HeroCardWidth, H = FeltMetrics.HeroCardHeight;
-        // Two hands side by side only fit a 384-wide felt at the dealer's card size; ranks stay over the floor.
-        private const float SplitCardWidth = FeltMetrics.CardWidth;
-        private const float SplitCardHeight = FeltMetrics.CardHeight;
-        private const float SplitOffset = 60f;
-        private const float SplitOverlap = 0.5f;
+        // Split hands use a tighter fan so both sets of ranks stay visible.
+        private const float SplitCardWidth = FeltMetrics.CardWidth * 1.1f;
+        private const float SplitCardHeight = FeltMetrics.CardHeight * 1.1f;
+        private const float SplitOffset = 56f;
+        private const float SplitOverlap = 0.58f;
 
         /// <summary>A long hand closes up rather than reaching over the lower seats.</summary>
         private const float WidestFan = 168f;
         private const float IdleAlpha = 0.8f;
-        private const float BetRingWidth = 84f, BetRingHeight = 30f, BigRingWidth = 104f, BigRingHeight = 38f;
+        private const float BetRingWidth = 84f, BetRingHeight = 26f, BigRingWidth = 104f, BigRingHeight = 38f;
         private const float BadgeDisc = 36f;
         private const float SidewaysDrop = 20f;
 
@@ -108,7 +108,7 @@ namespace Blackjack.Game.UI
             var sideways = hand.Doubled && n == 3;
             var inRow = sideways ? 2 : n;
             var step = w * (1f - (split ? SplitOverlap : FeltMetrics.HeroOverlap));
-            if (inRow > 1) step = Mathf.Min(step, (WidestFan - w) / (inRow - 1));
+            if (inRow > 1) step = Mathf.Min(step, ((split ? SplitOffset * 2f : WidestFan) - w) / (inRow - 1));
             var width = w + Mathf.Max(0, inRow - 1) * step;
             slot.Root.At(x, top);
             slot.Root.sizeDelta = new Vector2(width, h);
@@ -192,14 +192,16 @@ namespace Blackjack.Game.UI
         private static void BuildBets(RectTransform host, RoundState r, FeltMetrics m)
         {
             var betting = r.Phase == RoundPhase.Betting;
-            var y = m.Y(FeltMetrics.BetTop);
+            var y = r.Hands.Count > 1
+                ? m.Y(FeltMetrics.HeroCardsTop) + SplitCardHeight + Theme.Sm
+                : m.Y(FeltMetrics.BetTop);
             if (betting)
             {
                 var label = FeltBits.Pill(host, Theme.Gold, out var labelRoot, null, "YourBet", Theme.Md, Theme.Xs);
                 labelRoot.At(m.CentreX, m.Y(FeltMetrics.HeroCardsTop) + Theme.Space48);
                 Ui.Text(label, "$" + TableCatalog.FormatChips(r.Bet), Type.Numeral(20), Theme.PillInk, TextAlignmentOptions.Left, false);
                 Ui.Text(label, Loc.T("heroYourBet"), new TextStyle(14, FontKind.SoraSemiBold), Theme.PillInk, TextAlignmentOptions.Left, false);
-                Spot(host, m.CentreX, y - Theme.Xs, BigRingWidth, BigRingHeight, r.Bet, true);
+                Spot(host, m.CentreX, y - Theme.Xl, BigRingWidth, BigRingHeight, r.Bet, true);
                 return;
             }
             for (var i = 0; i < r.Hands.Count; i++)

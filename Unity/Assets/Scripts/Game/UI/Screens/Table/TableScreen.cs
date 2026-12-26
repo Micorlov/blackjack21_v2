@@ -165,7 +165,7 @@ namespace Blackjack.Game.UI
         {
             var r = s.Round;
             var stake = r.Stake;
-            var row = Ui.HStack(host, Theme.Sm, Ui.Pad(Theme.Xs, Theme.Xs), TextAnchor.MiddleCenter, false, "HeaderRow");
+            var row = Ui.HStack(host, Theme.Xs, Ui.Pad(Theme.Xs, Theme.Xs), TextAnchor.MiddleCenter, false, "HeaderRow");
             row.Fill();
             W.CircleIconButton(row, "chevron_left", G.ExitTable, HeaderIcon + Theme.Xs, Theme.Gold, HeaderRing);
 
@@ -186,7 +186,7 @@ namespace Blackjack.Game.UI
                     Theme.Gold, TextAlignmentOptions.Center, false);
 
             W.ChipDisc(row, Theme.ChipYellow, 24);
-            var chips = Ui.Text(row, "", Type.Title, Theme.Gold, TextAlignmentOptions.Right, false);
+            var chips = Ui.Text(row, "", Type.Title, Theme.Gold, TextAlignmentOptions.Right, false).Shrink();
             _balance = CountUpText.Make(chips, s.Round.Chips, "$");
             W.CircleIconButton(row, "chat", G.ToggleTableChat, HeaderIcon, Theme.Gold, HeaderRing);
             W.CircleIconButton(row, "more_vert", G.ToggleTableMenu, HeaderIcon, Theme.Gold, HeaderRing);

@@ -329,6 +329,18 @@ namespace Blackjack.PlayTests
                     game.DealRound();
                     Assert.IsFalse(sound.DealerVoice.isPlaying);
                     yield return Shots.Capture(stage, "maya_" + stake.Key, 4, .55f);
+                    var seats = stage.Root.GetComponentsInChildren<RectTransform>()
+                        .Where(t => t.parent && t.parent.name == "Seats").ToArray();
+                    Assert.AreEqual(stake.Opponents, seats.Length, stake.Key);
+                    foreach (var seat in seats)
+                    {
+                        var fan = (RectTransform)seat.Find("Fan");
+                        var ring = (RectTransform)seat.Find("RingHost");
+                        if (!fan.gameObject.activeSelf) continue;
+                        var centre = fan.InverseTransformPoint(ring.TransformPoint(ring.rect.center));
+                        Assert.Less(centre.y, fan.rect.yMin, stake.Key + " " + seat.name);
+                        Assert.AreEqual(fan.position.x, ring.position.x, .001f, stake.Key + " " + seat.name);
+                    }
                     game.ExitTable();
                     Assert.IsFalse(sound.DealerVoice.isPlaying);
                     yield return null;

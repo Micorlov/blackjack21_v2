@@ -54,7 +54,7 @@ namespace Blackjack.Game.UI
                 _seats[i] = new SeatView();
                 _seats[i].Build(seatsLayer, pillsLayer, i);
             }
-            _effects = new FeltEffects(_canvas);
+            _effects = new FeltEffects(_canvas, _seats);
         }
 
         /// <summary>The print on the felt, bent along the table's curve.</summary>

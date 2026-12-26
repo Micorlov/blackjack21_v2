@@ -184,11 +184,12 @@ namespace Blackjack.Core.Tests
         [Test]
         public void CardSizesFollowTheDesignRules()
         {
-            Assert.AreEqual(88f, FeltMetrics.HeroCardWidth);
-            Assert.LessOrEqual(FeltMetrics.HeroCardWidth / FeltMetrics.CardWidth, 1.4f);
+            Assert.AreEqual(88f * 1.10f, FeltMetrics.HeroCardWidth, .001f);
+            Assert.AreEqual(66f, FeltMetrics.CardWidth);
             Assert.AreEqual(FeltMetrics.CardHeight / FeltMetrics.CardWidth, FeltMetrics.HeroCardHeight / FeltMetrics.HeroCardWidth, 0.001f);
-            Assert.GreaterOrEqual(FeltMetrics.SeatCardWidth, 42f);
-            Assert.GreaterOrEqual(FeltMetrics.SeatCardHeight, 60f);
+            Assert.AreEqual(42f * 1.15f, FeltMetrics.SeatCardWidth, .001f);
+            Assert.AreEqual(46f * 1.15f, FeltMetrics.LowerSeatCardWidth, .001f);
+            Assert.AreEqual(60f * 1.15f, FeltMetrics.SeatCardHeight, .001f);
         }
 
         [Test]

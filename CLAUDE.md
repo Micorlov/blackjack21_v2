@@ -100,7 +100,7 @@ breaks a rule is fixed, never added to the baseline.
 | Fonts | Sora (UI, card ranks) · Instrument Serif italic (titles) · Space Mono (numbers) · Cinzel only for felt print |
 | Tokens | spacing 2/4/8/12/16/20/24/32/48 · radius 8/12/16/20/24/pill — no other values |
 | Labels | sentence case as in `en.json`; button captions stay in caps as `en.json` has them |
-| Cards | dealer 66×96 · hero 88 wide (≤ 1.4×) · other seats ≥ 42×60 · rank text ≥ 12 |
+| Cards | dealer 66×96 · hero 96.8 wide (72.6 split) · opponents 48.3 wide (52.9 lower pair) · rank text ≥ 12 |
 | Felt | `Theme.Felt #175943`; text on felt uses the `…OnFelt` tokens |
 
 A unit is never smaller than one dp (`DensityFloorScaler` in `UiRoot.cs`), so the unit rules above are also Android's

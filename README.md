@@ -48,14 +48,14 @@ A Unity (Android) blackjack game with a multi-seat table and a friends race. Fiv
   plus an export-based funnel and day-one retention report. See [growth measurement](docs/growth/README.md) and the
   [promotion plan](docs/growth/promotion-plan.md).
 
-- **Blackjack table** — Maya appears in a larger portrait above a compact felt.
-  The betting and action controls keep their size. The table supports multiple seats, insurance,
-  splits, doubles and settlement panels.
+- **Blackjack table** — Four opponents sit in an arc on Bronze, Silver and VIP. Trio has
+  one opponent on each side. Heads-Up keeps the player and Maya centered. Each bet
+  sits below its hand, and the lower seats move outward to make room for a split.
 - **Drawn for large type** — the game is for players in their sixties and up, so the table is
-  big by default rather than behind a setting: 88-unit hero cards (66 for the dealer, never under
-  42x60 for the other seats), 64-unit chips, 20–24 unit action buttons, and no character anywhere
-  smaller than 12 units on screen — the felt's scaling included, which `RulesAudit` checks on four
-  phone sizes. A short phone squeezes the gaps on the felt before it shrinks a single card
+  big by default. Player cards are 96.8 units wide (72.6 when split), dealer cards are 66,
+  and opponent cards are 48.3 or 52.9. The controls use 64-unit chips and 20–24 unit
+  action labels. `RulesAudit` checks the 12-unit text minimum on five screen sizes.
+  Short screens reduce the gaps between hands before scaling down the cards.
 - **Cards and chips** use the original blackjack ranks and suits. The deck has a navy back with
   a gold spade. Larger queens carry Maya’s portrait. Each lobby row shows the city skyline and
   a chip for the minimum bet.
@@ -614,6 +614,7 @@ lines show the SDK initialising and the anonymous sign-in.
 ## Changelog
 
 ### 2026-12-26
+- fix: Moved the upper opponents closer to Maya, brought the lower pair inward and aligned chips under each hand. Player cards are 10% larger and opponent cards are 15% larger.
 - feat: Maya tells ten voiced jokes between hands or on tap, with lip sync and timed punchlines.
 - feat: Maya now addresses players by first name when announcing their hand totals, including in Heads-Up.
 - feat: Maya calls out players who go over 21 by name with 20 playful lines, captions and lip sync.

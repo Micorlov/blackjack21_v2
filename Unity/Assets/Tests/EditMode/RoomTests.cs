@@ -238,6 +238,7 @@ namespace Blackjack.Core.Tests
             Assert.AreEqual(1, a.Side);
             Assert.AreEqual(-1, b.Side);
             Assert.AreEqual(a.Y, b.Y, 0.001f, "level with each other");
+            Assert.That(a.Y, Is.InRange(m.SeatSlot(0).Y + 1, m.SeatSlot(1).Y - 1));
             Assert.AreEqual(m.CentreX, (a.X + b.X) / 2f, 0.001f, "centred about the hero");
             Assert.AreEqual(m.SeatSlot(0).X, a.X, 0.001f);
             Assert.AreEqual(m.SeatSlot(3).X, b.X, 0.001f);

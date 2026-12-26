@@ -6,7 +6,7 @@ namespace Blackjack.Core
     /// The Seat's felt: one design canvas, 384 x 520 units (docs/design-concepts/the-seat), scaled uniformly to the
     /// room it is given. A short room first squeezes the gaps above the hero's cards (to
     /// <see cref="MinVerticalFit"/>) so nothing changes size, and everything from the hero's cards down keeps its
-    /// spacing (the bet ring must stay clear of 128-unit cards); only past that does the whole felt scale down. A
+    /// spacing (the bet ring must stay clear of the player’s cards); only past that does the whole felt scale down. A
     /// tall room spreads every gap a little (to <see cref="MaxVerticalFit"/>) and leaves the rest below the rail.
     /// </summary>
     public sealed record FeltMetrics
@@ -25,14 +25,15 @@ namespace Blackjack.Core
         /// <summary>The dealer's cards overlap by 30% of a card, as in the design.</summary>
         public const float DealerOverlap = 0.3f;
 
-        /// <summary>The hero's own cards: larger than the dealer's (88 vs 66), no more than 1.4x.</summary>
-        public const float HeroCardWidth = 88f;
+        /// <summary>Player cards keep the dealer card aspect ratio, including after a split.</summary>
+        public const float HeroCardWidth = 96.8f;
         public const float HeroCardHeight = HeroCardWidth * CardHeight / CardWidth;
         public const float HeroOverlap = 0.48f;
 
         /// <summary>The other seats' cards: never smaller than this, so their rank stays readable.</summary>
-        public const float SeatCardWidth = 42f;
-        public const float SeatCardHeight = 60f;
+        public const float SeatCardWidth = 48.3f;
+        public const float LowerSeatCardWidth = 52.9f;
+        public const float SeatCardHeight = 69f;
         public const float SeatOverlap = 0.4f;
 
         // Where each opponent sits on the curve of the felt, for a 384-unit-wide table: horizontal offset from the
@@ -40,10 +41,10 @@ namespace Blackjack.Core
         // First base (the dealer's left) is on the right of the screen in every language.
         private static readonly (float x, float y, float tilt)[] SeatCurve =
         {
-            (144f, 0f, -14f),   // first base
-            (124f, 96f, -7f),
-            (-124f, 96f, 7f),
-            (-144f, 0f, 14f),   // third base
+            (143f, 0f, -14f),   // first base
+            (116f, 166f, -7f),
+            (-116f, 166f, 7f),
+            (-143f, 0f, 14f),   // third base
         };
 
         // Design rows, in units below the wooden edge (the mockup's screen y minus 100).
@@ -54,11 +55,11 @@ namespace Blackjack.Core
         public const float CallTop = 82f;
         public const float PotTop = 154f;
         public const float PrintTop = 186f;
-        public const float SeatsTop = 226f;
+        public const float SeatsTop = 128f;
         public const float HeroBadgeTop = 232f;
         public const float SplitLabelTop = 248f;
         public const float HeroCardsTop = 276f;
-        public const float BetTop = 406f;
+        public const float BetTop = 420f;
         public const float RailSide = 332f;
         public const float RailMiddle = 478f;
         public const float RailChipsTop = 450f;
@@ -95,7 +96,9 @@ namespace Blackjack.Core
         public SeatPlace SeatSlot(int index, int seatCount = 4)
         {
             var (x, y, tilt) = SeatCurve[CurveIndex(index, seatCount)];
-            return new SeatPlace(X(x), Y(SeatsTop + y), tilt, Math.Sign(x));
+            // With just one pair, centre the opponents between the dealer and the player.
+            var row = seatCount == 2 ? 190f : SeatsTop + y;
+            return new SeatPlace(X(x), Y(row), tilt, Math.Sign(x));
         }
 
         /// <summary>

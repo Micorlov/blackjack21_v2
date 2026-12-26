@@ -13,15 +13,13 @@ namespace Blackjack.Game.UI
     public sealed class SeatView
     {
         private const float UpperRing = 40f, LowerRing = 46f, RingDepth = 0.37f;
-        private const float LowerCardWidth = 46f;
         private const float GlowSize = 150f;
         private const float StackDiameter = 24f;
 
         /// <summary>Room left at the top of the column for the pill, which is drawn on its own layer above.</summary>
         private const float PillRoom = 36f;
 
-        /// <summary>How far a fan turned toward the dealer drops at its far end (a three-card hand at the outer seats' tilt).</summary>
-        private const float TiltDrop = 12f;
+        public Vector3 BetCentre => _ringHost.TransformPoint(_ringHost.rect.center);
 
         private static readonly Color RingColour = Theme.Gold.WithAlpha(0.55f);
         private static readonly Color ActingGlow = Theme.GoldLight.WithAlpha(0.22f);
@@ -54,7 +52,7 @@ namespace Blackjack.Game.UI
 
         private int _slot;
         private bool Lower => _slot == 1 || _slot == 2;
-        private float CardW => Lower ? LowerCardWidth : FeltMetrics.SeatCardWidth;
+        private float CardW => Lower ? FeltMetrics.LowerSeatCardWidth : FeltMetrics.SeatCardWidth;
         private float CardH => CardW * FeltMetrics.SeatCardHeight / FeltMetrics.SeatCardWidth;
         private float RingWidth => Lower ? LowerRing : UpperRing;
 
@@ -68,8 +66,9 @@ namespace Blackjack.Game.UI
             if (!seated) return;
             _slot = FeltMetrics.CurveIndex(_index, seatCount);
             var place = m.SeatSlot(_index, seatCount);
-            var y = TopOf(place, m, seatCount);
-            _root.At(place.X, y);
+            var y = place.Y;
+            if (r.Phase == RoundPhase.Betting && !Lower)
+                y = m.Y(FeltMetrics.PrintTop);
 
             var npc = _index < r.NpcSeats.Count ? r.NpcSeats[_index] : null;
             var cards = npc?.Cards ?? System.Array.Empty<PlayingCard>();
@@ -80,7 +79,14 @@ namespace Blackjack.Game.UI
             // The fan, turned toward the dealer (the design's angles are CSS, clockwise; Unity turns the other way).
             var showCards = cards.Count > 0 && !busted;
             _fanHost.gameObject.SetActive(showCards);
+            // Keep long fans out of the central hand and away from the sweep pot.
+            var split = r.Hands.Count > 1;
             var step = CardW * (1f - FeltMetrics.SeatOverlap);
+            if (cards.Count > 1)
+            {
+                var fanLimit = m.ContentWidth * (split ? .21f : .23f);
+                step = Mathf.Min(step, (fanLimit - CardW) / (cards.Count - 1));
+            }
             var width = CardW + Mathf.Max(0, cards.Count - 1) * step;
             _fanHost.Size(width, CardH);
             _fanHost.localRotation = Quaternion.Euler(0, 0, -place.Tilt);
@@ -89,8 +95,9 @@ namespace Blackjack.Game.UI
             else _fan.Clear();
 
             var pill = PillContent(s, npc, friend, busted);
-            _pill.Update($"{pill.total}|{pill.note}|{pill.delta}|{pill.tone}|{acting}|{friend.FirstName}|{Loc.Code}",
-                host => BuildPill(host, friend.FirstName, pill, acting));
+            var twoLines = Lower && pill.total.Length > 0 && (pill.note.Length > 0 || pill.delta.Length > 0);
+            _pill.Update($"{twoLines}|{pill.total}|{pill.note}|{pill.delta}|{pill.tone}|{acting}|{friend.FirstName}|{Loc.Code}",
+                host => BuildPill(host, friend.FirstName, pill, acting, twoLines));
 
             var bet = npc?.Bet ?? 0;
             var empty = busted || bet == 0;
@@ -101,21 +108,12 @@ namespace Blackjack.Game.UI
             UnityEngine.UI.LayoutRebuilder.ForceRebuildLayoutImmediate(_pillHost);
             var widest = Mathf.Max(UnityEngine.UI.LayoutUtility.GetPreferredWidth(_root), UnityEngine.UI.LayoutUtility.GetPreferredWidth(_pillHost),
                 width + CardH * Mathf.Abs(Mathf.Sin(place.Tilt * Mathf.Deg2Rad)));
-            var x = Mathf.Clamp(place.X, m.Inset + widest / 2f + Theme.Xs, m.Inset + m.ContentWidth - widest / 2f - Theme.Xs);
+            // Split hands need both halves of the middle lane.
+            var seatX = Lower && split ? m.SeatSlot(_slot == 1 ? 0 : 3).X : place.X;
+            var edge = widest / 2f + (Lower ? Theme.Xs : Theme.Sm);
+            var x = Mathf.Clamp(seatX, m.Inset + edge, m.Inset + m.ContentWidth - edge);
             _root.At(x, y);
-            _pillHost.At(x, y);
-        }
-
-        /// <summary>
-        /// An upper seat sits high enough that its cards end above the name pill of the seat below it, however much the
-        /// felt is squeezed. Fixed per room, so a seat never moves as its cards arrive.
-        /// </summary>
-        private float TopOf(SeatPlace place, FeltMetrics m, int seatCount)
-        {
-            if (Lower || seatCount < TableCatalog.OpponentSeats) return place.Y;
-            var below = m.SeatSlot(_slot == 0 ? 1 : 2, seatCount).Y;
-            var column = PillRoom + Theme.Xs + FeltMetrics.SeatCardHeight + TiltDrop + Theme.Xs;
-            return Mathf.Min(place.Y, below - column);
+            _pillHost.At(x, y - (twoLines ? Theme.Sm : 0));
         }
 
         private enum Tone { Plain, Good, Bad }
@@ -168,12 +166,16 @@ namespace Blackjack.Game.UI
             _ => Theme.Ivory,
         };
 
-        private static void BuildPill(RectTransform host, string name, PillText p, bool acting)
+        private static void BuildPill(RectTransform host, string name, PillText p, bool acting, bool twoLines)
         {
-            var row = FeltBits.Pill(host, acting ? Theme.Gold : FeltBits.PillFill, out _, null, "Pill");
+            var fill = acting ? Theme.Gold : FeltBits.PillFill;
+            var card = Ui.Card(host, fill, twoLines ? Theme.RadiusMd : Theme.RadiusPill, padding: Ui.Pad(Theme.Sm, Theme.Xxs), stretch: false, name: "Pill");
+            card.GetComponent<UnityEngine.UI.VerticalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
+            var row = Ui.HStack(card, Theme.Xs, null, TextAnchor.MiddleCenter, false, "Row");
             Ui.Text(row, name, Type.Caption.WithFont(FontKind.SoraSemiBold), acting ? Theme.PillInk : Theme.Ivory, TextAlignmentOptions.Left, false);
             if (p.total.Length > 0)
                 Ui.Text(row, p.total, Type.Numeral(14), ToneColour(p.tone, acting), TextAlignmentOptions.Left, false);
+            if (twoLines) row = card;
             if (p.note.Length > 0)
                 Ui.Text(row, p.note, Type.Caption.WithFont(FontKind.Sora), acting ? ActingNote : p.tone == Tone.Bad ? Theme.LoseOnPanel : Theme.TextBody,
                     TextAlignmentOptions.Left, false);
