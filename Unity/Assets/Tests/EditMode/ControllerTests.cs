@@ -85,7 +85,8 @@ namespace Blackjack.Core.Tests
         public void ReportScore(string code, string name, int chips, int hourly, int daily, string hourKey, string dayKey,
             string tableKey, string appVersion, string platform, string country, int playSeconds) =>
             Reports.Add($"{name}:{chips}:{tableKey}");
-        public void AddPlayTime(int seconds) { }
+        public int PlaySeconds;
+        public void AddPlayTime(int seconds) => PlaySeconds += seconds;
         public void EnsureCreatedAtStamped() { }
         public IDisposable WatchMembers(string code, Action<IReadOnlyList<Friend>> onUpdate) { Watcher = onUpdate; return new Stop(); }
         public string SignInError;
@@ -587,16 +588,40 @@ namespace Blackjack.Core.Tests
             UnityEngine.Object.DestroyImmediate(go);
         }
 
-        [Test]
-        public void PlayNow_opensTheCoachedBronzeTableWithoutBetting()
+        [TestCase(true)]
+        [TestCase(false)]
+        public void PlayNow_savesTheReportsChoiceAndStartsBronzeAsGuest(bool allowReports)
         {
             _rig = new Rig();
             _rig.C.Set(s => s with { Screen = AppScreen.Onboarding });
-            _rig.C.PlayNow();
+            _rig.C.PlayNow(allowReports);
+            Assert.IsFalse(_rig.C.State.SignedIn);
+            Assert.AreEqual(allowReports, _rig.Analytics.Enabled);
+            Assert.AreEqual(allowReports, _rig.Analytics.LastConsent.Value.AnalyticsStorage);
+            var saved = SavedGameJson.FromJson(SavedGameJson.ToJson(_rig.Store.Saved));
+            Assert.IsTrue(saved.OnboardingDone);
+            Assert.IsTrue(saved.AnalyticsChoiceMade);
+            Assert.AreEqual(allowReports, saved.AnalyticsOn);
             Assert.AreEqual(AppScreen.Table, _rig.C.State.Screen);
             Assert.AreEqual("bronze", _rig.Round.Stake.Key);
             Assert.AreEqual(0, _rig.Round.Bet);
-            CollectionAssert.Contains(_rig.Analytics.Events, AnalyticsEvent.OnboardingComplete);
+            Assert.AreEqual(allowReports, _rig.Analytics.Events.Contains(AnalyticsEvent.OnboardingComplete));
+        }
+
+        [Test]
+        public void PlayTimeOnlyIncludesTimeWithReportsEnabled()
+        {
+            _rig = new Rig(boot: true);
+            _rig.Advance(5);
+            _rig.C.SetAnalytics(true);
+            _rig.Advance(3);
+            _rig.C.OnAppPaused();
+            Assert.AreEqual(3, _rig.Social.PlaySeconds);
+            _rig.C.OnAppResumed();
+            _rig.C.SetAnalytics(false);
+            _rig.Advance(4);
+            _rig.C.OnAppPaused();
+            Assert.AreEqual(3, _rig.Social.PlaySeconds);
         }
 
         [Test]

@@ -23,7 +23,7 @@ namespace Blackjack.Core.Tests
         }
 
         [Test]
-        public void Analytics_isOnByDefault_followsTheSwitch_andWhereRequiredTheConsentAnswer()
+        public void Analytics_requiresOptIn_andWhereRequiredTheConsentAnswer()
         {
             Assert.IsTrue(AnalyticsPolicy.Allowed(true, "US", null));
             Assert.IsTrue(AnalyticsPolicy.Allowed(true, "", null), "an unknown region is not restricted: UMP decides");
@@ -36,15 +36,17 @@ namespace Blackjack.Core.Tests
         }
 
         [Test]
-        public void AnalyticsIsOnByDefault_forNewPlayers()
+        public void AnalyticsIsOffByDefault_forNewPlayers()
         {
-            var rig = new Rig();
-            Assert.IsTrue(rig.C.State.AnalyticsOn);
+            var rig = BootWith(null);
+            Assert.AreEqual(false, rig.Analytics.Enabled);
+            Assert.IsFalse(rig.Analytics.LastConsent.Value.AnalyticsStorage);
+            Assert.IsFalse(rig.C.State.AnalyticsOn);
             Assert.IsFalse(rig.C.State.AnalyticsChoiceMade);
             rig.Dispose();
 
             var fresh = new SavedGame();
-            Assert.IsTrue(fresh.AnalyticsOn);
+            Assert.IsFalse(fresh.AnalyticsOn);
             Assert.IsFalse(fresh.AnalyticsChoiceMade);
         }
 
@@ -62,12 +64,14 @@ namespace Blackjack.Core.Tests
             return rig;
         }
 
-        [Test]
-        public void ASaveWithNoExplicitChoice_isOn_evenWhenOldVersionsSavedFalse()
+        [TestCase(false)]
+        [TestCase(true)]
+        public void ASaveWithNoExplicitChoice_staysOff(bool oldDefault)
         {
-            var rig = BootWith(new SavedGame { AnalyticsOn = false, AnalyticsChoiceMade = false, OnboardingDone = true });
-            Assert.IsTrue(rig.C.State.AnalyticsOn);
-            Assert.AreEqual(true, rig.Analytics.Enabled);
+            var rig = BootWith(new SavedGame { AnalyticsOn = oldDefault, OnboardingDone = true });
+            Assert.IsFalse(rig.C.State.AnalyticsOn);
+            Assert.IsFalse(rig.C.State.AnalyticsChoiceMade);
+            Assert.AreEqual(false, rig.Analytics.Enabled);
             rig.Dispose();
         }
 
@@ -81,13 +85,14 @@ namespace Blackjack.Core.Tests
 
             var on = BootWith(new SavedGame { AnalyticsOn = true, AnalyticsChoiceMade = true, OnboardingDone = true });
             Assert.IsTrue(on.C.State.AnalyticsOn);
+            Assert.AreEqual(true, on.Analytics.Enabled);
             on.Dispose();
         }
 
         [Test]
         public void InTheEea_collectionWaitsForTheConsentAnswer_andIsPassedAsConsentMode()
         {
-            var rig = BootWith(new SavedGame { OnboardingDone = true }, "DE", null, true);
+            var rig = BootWith(new SavedGame { OnboardingDone = true, AnalyticsOn = true, AnalyticsChoiceMade = true }, "DE", null, true);
             Assert.AreEqual(false, rig.Analytics.Enabled, "denied until UMP answers");
             Assert.IsFalse(rig.Analytics.LastConsent.Value.AnalyticsStorage);
 
@@ -104,17 +109,20 @@ namespace Blackjack.Core.Tests
         }
 
         [Test]
-        public void InTheEea_theSwitchOpensTheConsentForm_insteadOfLocking()
+        public void RegionalConsentDoesNotOverrideThePlayersChoice()
         {
             var rig = BootWith(new SavedGame { OnboardingDone = true }, "FR", ConsentSignals.AllGranted, true);
-            Assert.IsTrue(rig.C.AnalyticsUsesConsentForm);
-            var us = BootWith(new SavedGame { OnboardingDone = true }, "US");
-            Assert.IsFalse(us.C.AnalyticsUsesConsentForm);
-            us.C.SetAnalytics(false);
-            Assert.AreEqual(false, us.Analytics.Enabled);
-            Assert.IsTrue(us.C.State.AnalyticsChoiceMade);
+            Assert.AreEqual(false, rig.Analytics.Enabled);
+            Assert.IsFalse(rig.Analytics.LastConsent.Value.AnalyticsStorage);
+            Assert.IsTrue(rig.Analytics.LastConsent.Value.AdStorage);
+            rig.C.SetAnalytics(true);
+            Assert.AreEqual(true, rig.Analytics.Enabled);
+            rig.C.SetAnalytics(false);
+            rig.Ads.RaiseConsentChanged();
+            Assert.AreEqual(false, rig.Analytics.Enabled);
+            Assert.IsFalse(rig.Analytics.LastConsent.Value.AnalyticsStorage);
+            Assert.IsTrue(rig.C.State.AnalyticsChoiceMade);
             rig.Dispose();
-            us.Dispose();
         }
 
         private sealed class FixedCountry : IPlatform

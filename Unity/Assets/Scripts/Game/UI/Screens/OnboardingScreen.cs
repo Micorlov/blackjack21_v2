@@ -5,7 +5,7 @@ using UnityEngine.UI;
 
 namespace Blackjack.Game.UI
 {
-    /// <summary>The first screen: play now as a guest, or continue with Google. The voice switch is offered up front.</summary>
+    /// <summary>Both reporting choices start a guest game.</summary>
     public sealed class OnboardingScreen : ScreenView
     {
         private MayaStage _stage;
@@ -45,40 +45,34 @@ namespace Blackjack.Game.UI
             host.gameObject.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
             host.gameObject.GetComponent<VerticalLayoutGroup>().childForceExpandWidth = false;
 
-            var benefit = Ui.Text(host, Loc.T("welcomeBenefit"), 17, Theme.TextPrimary.WithAlpha(0.85f), FontKind.Sora,
-                TextAlignmentOptions.Top, true, 0, 18);
-            benefit.rectTransform.Size(280);
-            Ui.Spacer(host, 40);
-
-            var playNow = W.GoldButton(host, Loc.T("playNow"), G.PlayNow);
-            playNow.Size(300);
-            Ui.Spacer(host, 12);
-            GoogleButton(host).Size(300);
-            Ui.Spacer(host, 24);
+            BuildReportsChoice(host, G.PlayNow, 300);
+            Ui.Spacer(host, Theme.Lg);
             VoiceToggle(host, s.VoiceOn).Size(300);
             Ui.Spacer(host, Theme.Sm);
 
-            var consent = Ui.Text(host, Loc.Or("consentLine", "By continuing you agree to the Terms & Privacy Policy."), 13,
-                Theme.TextPrimary.WithAlpha(0.7f), FontKind.Sora, TextAlignmentOptions.Top, true);
-            consent.rectTransform.Size(300);
             var links = Ui.HStack(host, Theme.Sm, null, TextAnchor.MiddleCenter, false);
-            W.TextLink(links, Loc.Or("terms", "Terms"), () => LegalPage.Show(Overlays, LegalContent.Terms), Theme.Gold, 14);
-            W.TextLink(links, Loc.Or("privacy", "Privacy"), () => LegalPage.Show(Overlays, LegalContent.Privacy), Theme.Gold, 14);
+            W.TextLink(links, Loc.T("terms"), () => LegalPage.Show(Overlays, LegalContent.Terms), Theme.Gold, 14);
+            W.TextLink(links, Loc.T("privacy"), () => LegalPage.Show(Overlays, LegalContent.Privacy), Theme.Gold, 14);
         }
 
-        private RectTransform GoogleButton(RectTransform host)
+        public static void ShowReportsChoice(Overlays overlays, GameController g)
         {
-            var card = Ui.Card(host, Color.white, Theme.RadiusMd, null, 0, Ui.Pad(0, Theme.Lg), 0, true, "Google");
-            card.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
-            var row = Ui.HStack(card, 10, null, TextAnchor.MiddleCenter, false);
-            var g = Ui.Box(row, Color.white, 0, "G");
-            g.sprite = Sprites.Circle; g.type = Image.Type.Simple;
-            g.rectTransform.Size(20, 20);
-            Ui.Text(g.transform, "G", 15, Theme.GoogleBlue, FontKind.SoraBold, TextAlignmentOptions.Center, false).rectTransform.Fill();
-            Ui.Text(row, Loc.T("continueGoogle"), 17, Theme.PillInk, FontKind.SoraBold, TextAlignmentOptions.Center, false);
-            card.MakePressable(G.SignInGoogle);
-            card.GetComponent<Image>().raycastTarget = true;
-            return card;
+            var allow = false;
+            overlays.Dialog((card, close) => BuildReportsChoice(card, choice => { allow = choice; close(); }),
+                onClose: () => g.SetAnalytics(allow));
+        }
+
+        private static void BuildReportsChoice(RectTransform host, System.Action<bool> choose, float? width = null)
+        {
+            Ui.Text(host, Loc.T("analyticsAskTitle"), Type.Title, Theme.TextPrimary, TextAlignmentOptions.Center, true)
+                .rectTransform.Size(width);
+            Ui.Spacer(host, Theme.Sm);
+            Ui.Text(host, Loc.T("analyticsAskBody"), Type.Body, Theme.TextMuted, TextAlignmentOptions.Center, true)
+                .rectTransform.Size(width);
+            Ui.Spacer(host, Theme.Lg);
+            W.GoldButton(host, Loc.T("analyticsAllow"), () => choose(true)).Size(width);
+            Ui.Spacer(host, Theme.Md);
+            W.OutlinePill(host, Loc.T("analyticsNotNow"), () => choose(false)).Size(width);
         }
 
         private RectTransform VoiceToggle(RectTransform host, bool on)

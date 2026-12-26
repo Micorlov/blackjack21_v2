@@ -39,7 +39,7 @@ namespace Blackjack.Game.Firebase
         internal static void ReportInstallOnce()
         {
             // Diagnostics follow the usage-and-crash-reports switch and the region rule, like Analytics and Crashlytics do.
-            if (_installReported || _social == null || !_social.Available || !FirebaseAnalyticsService.CollectionAllowed) return;
+            if (_installReported || _social?.Uid == null || !FirebaseAnalyticsService.CollectionAllowed) return;
             _installReported = true;
             Write("installs", new Dictionary<string, object>
             {

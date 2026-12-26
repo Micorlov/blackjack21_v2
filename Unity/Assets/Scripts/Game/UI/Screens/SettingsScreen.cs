@@ -29,7 +29,7 @@ namespace Blackjack.Game.UI
         public override void Refresh(AppState s)
         {
             var sig = $"{s.SignedIn}|{s.DisplayName}|{s.AvatarColor}|{s.LanguageOverride}|{s.HapticsOn}{s.SoundOn}{s.VoiceOn}{s.TurnTimerOn}{s.Round.ComebackOn}"
-                      + $"{s.NotifSocial}{s.NotifLeaderboard}{s.NotifDaily}{s.AnalyticsOn}{G.AnalyticsCollecting}{G.AnalyticsUsesConsentForm}|{s.HeroUid}|{Loc.Code}";
+                      + $"{s.NotifSocial}{s.NotifLeaderboard}{s.NotifDaily}{s.AnalyticsOn}{G.AnalyticsCollecting}{G.Services.Ads.PrivacyOptionsRequired}|{s.HeroUid}|{Loc.Code}";
             _body.Update(sig, host => Build(host, s));
         }
 
@@ -71,12 +71,9 @@ namespace Blackjack.Game.UI
 
             // Its own section: the only switch here that changes what leaves the device.
             W.SectionLabel(host, Loc.T("settingsSectionPrivacy"));
-            var viaForm = G.AnalyticsUsesConsentForm;
-            Toggles(host, (Loc.T("analyticsLabel"), G.AnalyticsCollecting,
-                // Where Google's consent form applies the switch opens it, so there is one place to answer for ads and reports.
-                viaForm ? (Action)G.Services.Ads.ShowPrivacyOptions : () => G.SetAnalytics(!s.AnalyticsOn),
-                Loc.T(viaForm ? "analyticsSublabelForm" : "analyticsSublabel"),
-                true));
+            // The switch controls the local opt-in. Regional privacy options can still restrict collection.
+            Toggles(host, (Loc.T("analyticsLabel"), s.AnalyticsOn, () => G.SetAnalytics(!s.AnalyticsOn),
+                Loc.T(s.AnalyticsOn && !G.AnalyticsCollecting ? "analyticsSublabelForm" : "analyticsSublabel"), true));
             if (G.Services.Ads.PrivacyOptionsRequired)
             {
                 Ui.Spacer(host, 8);

@@ -114,7 +114,7 @@ namespace Blackjack.Game.Services
                 AdRewardsDayKey = Str(o["adRewardsDayKey"], ""),
                 // Saves from before the switch existed (and new installs) keep the boost on, as it always was.
                 ComebackOn = Bool(o["comebackOn"], defaults.ComebackOn),
-                AnalyticsOn = Bool(o["analyticsOn"], true),
+                AnalyticsOn = Bool(o["analyticsOn"], false),
                 AnalyticsChoiceMade = Bool(o["analyticsChoiceMade"], false),
                 ReviewPromptShown = Bool(o["reviewPromptShown"], false),
                 ReviewLastAttemptAtMs = Long(o["reviewLastAttemptAtMs"], 0),

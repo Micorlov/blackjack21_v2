@@ -7,7 +7,7 @@ namespace Blackjack.Core
     /// Where Google's consent platform (UMP) is expected to ask: the EEA, the UK and Switzerland. UMP itself decides from the
     /// device's location whether a form is needed; this list only decides what the game does until UMP has answered, so
     /// nothing optional is collected there before the player has chosen. The region comes from the device's region setting.
-    /// An empty or unknown region is NOT restricted: UMP decides, and the game collects by default until the player or UMP says no.
+    /// An empty or unknown region is NOT restricted: the player must still opt in.
     /// </summary>
     public static class ConsentRegions
     {
@@ -29,12 +29,12 @@ namespace Blackjack.Core
     }
 
     /// <summary>
-    /// Whether usage and crash reports may be collected. On by default; off when the player switched them off, and in the
-    /// EEA, UK and Switzerland also off unless Google's consent platform says the player agreed (<paramref name="consentGranted"/>).
+    /// Usage and crash reports require an explicit opt-in. In the
+    /// EEA, UK and Switzerland Google's consent platform must also grant analytics storage.
     /// </summary>
     public static class AnalyticsPolicy
     {
-        /// <param name="playerOptedIn">The Settings switch (true unless the player switched it off).</param>
+        /// <param name="playerOptedIn">The choice made at entry or in Settings.</param>
         /// <param name="isoRegion">Device region; only used until consent is known.</param>
         /// <param name="consentGranted">UMP's answer for analytics storage, or null while it has not answered.</param>
         public static bool Allowed(bool playerOptedIn, string isoRegion, bool? consentGranted)

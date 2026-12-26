@@ -42,8 +42,9 @@ A Unity (Android) blackjack game with a multi-seat table and a friends race. Fiv
   bottom of every screen; the layout reserves its height, so it never covers table buttons, room cards or Settings
   switches. Each paid impression is logged to Firebase as `ad_paid` with its value. Consent comes first where the law requires it (Google's User Messaging Platform), the Teen ad treatment and
   rating cap are unchanged, and Settings offers **Privacy choices**. The game simply carries on when no ad is loaded.
-- **Play now** — guest entry opens the coached Bronze table directly, with no bet placed.
-  Google sign-in stays available.
+- **Guest play** — Choose **Allow** or **Not now** for optional usage and crash reports.
+  Both choices open the coached Bronze table with no bet placed. Google sign-in remains optional in Settings.
+  Returning players without a previous choice see the question once in the lobby.
 - **Activation measurement** — first-hand, ten-hand and tutorial milestones, entry-choice events,
   plus an export-based funnel and day-one retention report. See [growth measurement](docs/growth/README.md) and the
   [promotion plan](docs/growth/promotion-plan.md).
@@ -104,11 +105,11 @@ A Unity (Android) blackjack game with a multi-seat table and a friends race. Fiv
   its form on first launch only there; ads and Analytics wait for it (`CanRequestAds`). Ads always use Teen treatment,
   never personalised ads or remarketing; rating cap Teen. The answer is mapped to Firebase consent mode
   (`analytics_storage`, `ad_storage`, `ad_user_data`, `ad_personalization`, from the IAB TCF purpose consents UMP stores).
-  Elsewhere Firebase Analytics and Crashlytics collect from launch (the manifest no longer disables them) and the
-  Settings → Privacy "Usage & crash reports" switch opts out. **Nobody is asked about it outside the EEA/UK/CH:** collection is on by default (the manifest sets
-  `firebase_analytics_collection_enabled=true`) and only the Settings switch turns it off. In the EEA/UK/CH (`ConsentRegions`; an empty region is
-  not restricted) nothing is collected until UMP has answered and the switch opens the UMP privacy options form
-  instead of locking. The game's install/error records follow the same decision.
+  Firebase Analytics, Crashlytics, play time and the game's install and error reports require an explicit opt-in.
+  The Android manifest disables automatic collection by default. The game ignores older automatic defaults
+  and keeps explicit choices. Change the opt-in under Settings → Privacy → Usage & crash reports.
+  Regional consent also applies and can be reviewed separately under Privacy choices.
+  Guest accounts, leaderboard scores and ads operate separately from optional reports.
 - **Enforced table limits** — each table's posted `$min – $max` is a real rule: the betting tray
   only offers chips a table can legally take (no $1,000 chip at a $500 table), a chip that would
   push the bet past the maximum is refused, and DEAL stays locked until the bet reaches the minimum
@@ -242,7 +243,7 @@ A Unity (Android) blackjack game with a multi-seat table and a friends race. Fiv
 - **Multi-language gameplay** — Settings, core table controls and labels, results, the three-hand
   coaching and reference rules support English, Spanish, French, German, Portuguese, Russian,
   Chinese, Hebrew and Arabic (10 locales, `Unity/Assets/Resources/Locales/*.json`); Hebrew and
-  Arabic render right-to-left, with Arabic letter shaping. Native onboarding benefits and entry buttons
+  Arabic render right-to-left, with Arabic letter shaping. The reporting question and buttons
   are translated too. Lobby, social, legal documents and some accessibility copy remain English.
 - **"More games: Video Poker" link** — Settings → About has a row (card icon, "Free video poker,
   no ads", translated into all 10 languages) that opens the developer's Video Poker game on
@@ -251,7 +252,7 @@ A Unity (Android) blackjack game with a multi-seat table and a friends race. Fiv
   silently doing nothing
 - **Admin panel: time played per player** — `admin.html` shows each player's total time in the
   game (Overview leaderboard, and a sortable column on the Players tab), from foreground time the
-  app reports to `leaderboard/{uid}.playSeconds`
+  app reports to `leaderboard/{uid}.playSeconds` while usage reports are enabled.
 
 ## Getting Started
 
@@ -614,6 +615,7 @@ lines show the SDK initialising and the anonymous sign-in.
 ## Changelog
 
 ### 2026-12-26
+- feat: Start playing without a Google prompt and choose whether to share usage and crash reports.
 - fix: Moved the upper opponents closer to Maya, brought the lower pair inward and aligned chips under each hand. Player cards are 10% larger and opponent cards are 15% larger.
 - feat: Maya tells ten voiced jokes between hands or on tap, with lip sync and timed punchlines.
 - feat: Maya now addresses players by first name when announcing their hand totals, including in Heads-Up.

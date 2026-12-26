@@ -173,7 +173,7 @@ namespace Blackjack.Game
                 // Every room is reported as presence; firestore.rules accepts the classic keys and trio / headsup.
                 State.Screen == AppScreen.Table && Round.Stake != null ? Round.Stake.Key : "",
                 _svc.Platform.AppVersion, _svc.Platform.PlatformName, _svc.Platform.CountryCode,
-                _playTime.TakeSeconds());
+                _playTime?.TakeSeconds() ?? 0);
         }
 
         // ---- invites --------------------------------------------------------------------------------
@@ -318,9 +318,6 @@ namespace Blackjack.Game
 
         public void SignInGoogle()
         {
-            if (State.Screen == AppScreen.Onboarding)
-                _svc.Analytics.LogEvent(AnalyticsEvent.EntrySelected, new Dictionary<string, object> { ["method"] = "google" });
-
             _svc.Social.SignInWithGoogle((profile, error) =>
             {
                 if (profile == null)
@@ -332,7 +329,6 @@ namespace Blackjack.Game
                     return;
                 }
                 _svc.Analytics.LogEvent(AnalyticsEvent.Login, new Dictionary<string, object> { ["method"] = "google" });
-                var completingOnboarding = State.Screen == AppScreen.Onboarding;
                 Set(s => s with
                 {
                     SignedIn = true,
@@ -341,8 +337,6 @@ namespace Blackjack.Game
                     Screen = AppScreen.Lobby,
                     HeroUid = _svc.Social.Uid,
                 });
-                if (completingOnboarding)
-                    _svc.Analytics.LogEvent(AnalyticsEvent.OnboardingComplete, new Dictionary<string, object> { ["method"] = "google" });
                 RebindSocialIdentity();
                 ScheduleSave();
                 ReportScore();
@@ -372,12 +366,13 @@ namespace Blackjack.Game
             Set(s => s with { SignedIn = false, DisplayName = "Guest", PhotoUrl = null, Screen = AppScreen.Lobby });
 
         /// <summary>Starts a coached hand at the lowest-stakes table without signing in. Betting and dealing stay the player's actions.</summary>
-        public void PlayNow()
+        public void PlayNow(bool allowReports)
         {
+            SetAnalytics(allowReports);
             _svc.Analytics.LogEvent(AnalyticsEvent.EntrySelected, new Dictionary<string, object> { ["method"] = "guest" });
             PlayGuest();
             EnterTable(TableCatalog.Tables[0]);
-            ScheduleSave();
+            FlushSave();
             _svc.Analytics.LogEvent(AnalyticsEvent.OnboardingComplete, new Dictionary<string, object> { ["method"] = "guest" });
         }
 

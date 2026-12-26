@@ -99,7 +99,12 @@ namespace Blackjack.Game.Services
         public void SetEnabled(bool enabled) => Enabled = enabled;
         public void SetConsent(ConsentSignals consent) => LastConsent = consent;
         public IReadOnlyDictionary<string, object> LastParameters;
-        public void LogEvent(string name, IReadOnlyDictionary<string, object> parameters = null) { Events.Add(name); LastParameters = parameters; }
+        public void LogEvent(string name, IReadOnlyDictionary<string, object> parameters = null)
+        {
+            if (Enabled == false) return;
+            Events.Add(name);
+            LastParameters = parameters;
+        }
         public void LogScreen(string screen) { }
     }
 

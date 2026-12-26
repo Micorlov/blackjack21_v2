@@ -69,6 +69,8 @@ namespace Blackjack.Game.UI
             AcceptScreen.Build(host, _g, () => { Destroy(_accept); _accept = null; accepted(); });
         }
 
+        public void ShowReportsChoice() => OnboardingScreen.ShowReportsChoice(_overlays, _g);
+
         private ScreenView Create(AppScreen screen) => screen switch
         {
             AppScreen.Onboarding => new OnboardingScreen(_g, _overlays),

@@ -86,8 +86,8 @@ namespace Blackjack.Game
         /// <summary>Rewarded videos paid on the local date <see cref="AdRewardsDayKey"/>; see <see cref="AdReward.DailyCap"/>.</summary>
         public int AdRewardsToday { get; init; }
         public string AdRewardsDayKey { get; init; } = "";
-        /// <summary>Usage and crash reports. On unless the player switched them off; see <see cref="AnalyticsChoiceMade"/>.</summary>
-        public bool AnalyticsOn { get; init; } = true;
+        /// <summary>Usage and crash reports. Off until the player opts in; see <see cref="AnalyticsChoiceMade"/>.</summary>
+        public bool AnalyticsOn { get; init; }
         public bool AnalyticsChoiceMade { get; init; }
         public bool ReviewPromptShown { get; init; }
         public long ReviewLastAttemptAtMs { get; init; }

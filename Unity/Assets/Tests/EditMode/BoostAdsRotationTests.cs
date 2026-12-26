@@ -292,6 +292,7 @@ namespace Blackjack.Core.Tests
             {
                 "comebackLabel", "comebackSublabel", "guideComebackBody", "rewardOfferTitle", "rewardOfferBody", "rewardWatchAction",
                 "rewardNoThanks", "rewardCardTitle", "rewardCardReady", "rewardCardTomorrow", "notifDailySublabel", "settingsSectionPrivacy",
+                "analyticsAskTitle", "analyticsAskBody", "analyticsAllow", "analyticsNotNow",
                 "analyticsLabel", "analyticsSublabel", "analyticsSublabelForm", "privacyChoicesLabel", "deleteAccountLabel", "deleteAccountBody",
             };
             foreach (var code in Langs.Where(c => c != "en"))

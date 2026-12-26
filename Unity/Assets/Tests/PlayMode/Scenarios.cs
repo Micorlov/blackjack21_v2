@@ -143,6 +143,9 @@ namespace Blackjack.PlayTests
         private static Scenario[] Screens() => new[]
         {
             new Scenario("onboarding", () => new AppState { Screen = AppScreen.Onboarding }),
+            new Scenario("onboarding_returning", () => new AppState { Screen = AppScreen.Lobby },
+                (g, o) => OnboardingScreen.ShowReportsChoice(o, g)),
+            new Scenario("rtl_he_onboarding", () => new AppState { Screen = AppScreen.Onboarding }, null, "he"),
             new Scenario("accept_terms", () => new AppState { Screen = AppScreen.Onboarding },
                 (g, o) => o.Page((safe, close) => AcceptScreen.Build(safe, g, close))),
             new Scenario("lobby_bonus_ready", () => new AppState { Screen = AppScreen.Lobby, DisplayName = "Michael", Round = History() }),

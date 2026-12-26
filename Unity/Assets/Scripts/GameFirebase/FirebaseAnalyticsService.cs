@@ -8,26 +8,19 @@ using UnityEngine;
 
 namespace Blackjack.Game.Firebase
 {
-    /// <summary>
-    /// Anonymous usage counts and crash reports. Collection is on from launch (the manifest no longer switches it off), so
-    /// first_open is counted; switching it off, or declining Google's consent form, tells the SDKs to stop collecting, not just
-    /// this app to stop calling them.
-    /// </summary>
+    /// <summary>Usage and crash reports stay disabled until the saved choice and regional consent allow them.</summary>
     public sealed class FirebaseAnalyticsService : IAnalytics
     {
-        /// <summary>
-        /// True while usage and crash reports may be collected: on unless the player switched them off or, in the EEA, UK and
-        /// Switzerland, Google's consent form did not grant it. The install and error records in <see cref="FirebaseRegistration"/>
-        /// follow it too. Starts true because the SDKs start collecting.
-        /// </summary>
-        public static bool CollectionAllowed { get; private set; } = true;
+        public static bool CollectionAllowed { get; private set; }
 
-        private bool _enabled = !TestDevice;
+        private bool _enabled;
 
         public void SetEnabled(bool enabled)
         {
             _enabled = enabled && !TestDevice;
             CollectionAllowed = enabled;
+            // The player can opt in after anonymous authentication has already finished.
+            if (enabled) FirebaseRegistration.ReportInstallOnce();
             try
             {
 #if !BJ_FIREBASE_EMULATOR
@@ -42,8 +35,7 @@ namespace Blackjack.Game.Firebase
         /// <summary>
         /// Usage reports stay off on devices that are not players, so the funnel counts people: Play's pre-launch robots
         /// (Firebase Test Lab sets the <c>firebase.test.lab</c> system setting) and the adb test build (Google's sample ads).
-        /// Crash reports still follow the player's choice. shortcut: the SDK's automatic first_open can still land before
-        /// this runs on a robot; start funnels at terms_shown, not first_open.
+        /// Crash reports still follow the player's choice.
         /// </summary>
         private static readonly bool TestDevice = IsTestDevice();
 

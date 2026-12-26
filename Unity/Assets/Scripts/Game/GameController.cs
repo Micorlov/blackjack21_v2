@@ -51,7 +51,7 @@ namespace Blackjack.Game
         private Shoe _shoe;
         private Func<DateTime> _now = () => DateTime.Now;
         private readonly List<TimerHandle> _timers = new List<TimerHandle>();
-        private PlayTimeTracker _playTime = new PlayTimeTracker();
+        private PlayTimeTracker _playTime;
 
         public AppState State { get; private set; } = new AppState();
 
@@ -254,9 +254,8 @@ namespace Blackjack.Game
                 LastAdRewardAt = saved.LastAdRewardAtMs == 0 ? (DateTime?)null : DateTimeOffset.FromUnixTimeMilliseconds(saved.LastAdRewardAtMs).LocalDateTime,
                 AdRewardsToday = saved.AdRewardsToday,
                 AdRewardsDayKey = saved.AdRewardsDayKey,
-                // Only an explicit choice counts. Without one (every save before the switch existed, and the false that 1.8.4 and
-                // 1.8.5 wrote on their own) reports are on, as they are for a new player.
-                AnalyticsOn = !saved.AnalyticsChoiceMade || saved.AnalyticsOn,
+                // Older versions saved the default as true even when nobody had opted in.
+                AnalyticsOn = saved.AnalyticsChoiceMade && saved.AnalyticsOn,
                 AnalyticsChoiceMade = saved.AnalyticsChoiceMade,
                 ReviewPromptShown = saved.ReviewPromptShown,
                 ReviewLastAttemptAtMs = legacyReview ? new DateTimeOffset(now).ToUnixTimeMilliseconds() : saved.ReviewLastAttemptAtMs,
@@ -269,7 +268,6 @@ namespace Blackjack.Game
                 NotifPermissionAsked = saved.NotifPermissionAsked,
             });
             Loc.Use(saved.LanguageOverride);
-            ApplyAnalytics();
             if (legacyReview) _svc.Store.Save(Snapshot());
         }
 
@@ -314,7 +312,7 @@ namespace Blackjack.Game
         public void OnAppResumed()
         {
             _appInBackground = false;
-            _playTime.Resume();
+            _playTime?.Resume();
             // Re-arm the 8 PM gift (a new day, a new time zone, a moved clock) and honour a tap that brought the app back.
             SyncEveningGift();
             CheckEveningGiftTap();
@@ -330,8 +328,8 @@ namespace Blackjack.Game
             _appInBackground = true;
             PauseTurnClock();
             FlushSave();
-            _playTime.Pause();
-            if (State.SocialReady) _svc.Social.AddPlayTime(_playTime.TakeSeconds());
+            _playTime?.Pause();
+            if (State.SocialReady && _playTime != null) _svc.Social.AddPlayTime(_playTime.TakeSeconds());
         }
 
         // ---- navigation -----------------------------------------------------------------------------
@@ -504,10 +502,6 @@ namespace Blackjack.Game
             ScheduleSave();
         }
 
-        /// <summary>True where Google's consent form (EEA, UK, Switzerland) governs reports, so the Settings switch opens it instead of flipping.</summary>
-        public bool AnalyticsUsesConsentForm =>
-            ConsentRegions.IsConsentRestricted(_svc.Platform?.CountryCode) && (_svc.Ads?.PrivacyOptionsRequired ?? false);
-
         /// <summary>Whether usage and crash reports are being collected right now (the switch and, where it applies, the consent answer).</summary>
         public bool AnalyticsCollecting =>
             AnalyticsPolicy.Allowed(State.AnalyticsOn, _svc.Platform?.CountryCode, _svc.Ads?.Consent?.AnalyticsStorage);
@@ -523,8 +517,16 @@ namespace Blackjack.Game
             var region = _svc.Platform?.CountryCode;
             var consent = _svc.Ads?.Consent
                 ?? (ConsentRegions.IsConsentRestricted(region) ? ConsentSignals.AllDenied : ConsentSignals.AllGranted);
-            _svc.Analytics.SetConsent(consent);
-            _svc.Analytics.SetEnabled(AnalyticsCollecting);
+            var enabled = AnalyticsCollecting;
+            // Never accumulate time while reports are off or upload it after a later opt-in.
+            if (!enabled) _playTime = null;
+            else if (_playTime == null)
+            {
+                _playTime = new PlayTimeTracker(() => TimeSpan.FromSeconds(Clock()));
+                if (_appInBackground) _playTime.Pause();
+            }
+            _svc.Analytics.SetConsent(new ConsentSignals(enabled, consent.AdStorage, consent.AdUserData, consent.AdPersonalization));
+            _svc.Analytics.SetEnabled(enabled);
         }
 
         public void SetStatsTab(StatsTab tab) => Set(s => s with { StatsTab = tab });
