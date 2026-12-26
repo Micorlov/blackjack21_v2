@@ -218,11 +218,9 @@ namespace Blackjack.Core.Tests
         }
     }
 
-    /// <summary>The rotating 8 PM text, one per day, and that every variant exists in all ten languages.</summary>
+    /// <summary>The rotating 8 PM text, one per day, and that every variant exists in all supported languages.</summary>
     public sealed class EveningGiftCopyTests
     {
-        private static readonly string[] Langs = { "en", "de", "es", "fr", "pt", "ru", "zh", "ja", "ar", "he" };
-
         private static Dictionary<string, string> Table(string code)
         {
             var path = Path.Combine(Application.dataPath, "Resources", "Locales", code + ".json");
@@ -275,7 +273,7 @@ namespace Blackjack.Core.Tests
                     var key = kind + n;
                     Assert.IsTrue(en.ContainsKey(key), key);
                     foreach (var b in banned) StringAssert.DoesNotContain(b, en[key].ToLowerInvariant());
-                    foreach (var code in Langs.Where(c => c != "en"))
+                    foreach (var code in Loc.Supported.Where(c => c != "en"))
                     {
                         var t = Table(code);
                         Assert.IsTrue(t.ContainsKey(key), code + " " + key);
@@ -295,7 +293,7 @@ namespace Blackjack.Core.Tests
                 "analyticsAskTitle", "analyticsAskBody", "analyticsAllow", "analyticsNotNow",
                 "analyticsLabel", "analyticsSublabel", "analyticsSublabelForm", "privacyChoicesLabel", "deleteAccountLabel", "deleteAccountBody",
             };
-            foreach (var code in Langs.Where(c => c != "en"))
+            foreach (var code in Loc.Supported.Where(c => c != "en"))
             {
                 var t = Table(code);
                 foreach (var k in keys)
@@ -307,10 +305,20 @@ namespace Blackjack.Core.Tests
         }
 
         [Test]
+        public void LanguagePickerMatchesBundledLocales()
+        {
+            var files = Directory.GetFiles(Path.Combine(Application.dataPath, "Resources", "Locales"), "*.json");
+            CollectionAssert.AreEquivalent(Loc.Supported, files.Select(f => Path.GetFileNameWithoutExtension(f)));
+            var labels = Loc.Supported.Select(c => "languageName" + char.ToUpperInvariant(c[0]) + c.Substring(1));
+            foreach (var code in Loc.Supported)
+                CollectionAssert.AreEquivalent(labels, Table(code).Keys.Where(k => k.StartsWith("languageName")), code);
+        }
+
+        [Test]
         public void EveryLanguageHasEveryEnglishKey()
         {
             var en = Table("en");
-            foreach (var code in Langs.Where(c => c != "en"))
+            foreach (var code in Loc.Supported.Where(c => c != "en"))
             {
                 var t = Table(code);
                 var missing = en.Keys.Where(k => !t.ContainsKey(k)).ToArray();

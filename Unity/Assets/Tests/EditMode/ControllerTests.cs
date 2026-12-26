@@ -578,6 +578,23 @@ namespace Blackjack.Core.Tests
         }
 
         [Test]
+        public void Boot_replacesSavedHebrewWithEnglish()
+        {
+            var store = new MemorySaveStore { Saved = new SavedGame { Chips = 4321, LanguageOverride = "he" } };
+            var go = new GameObject("Boot");
+            try
+            {
+                var c = go.AddComponent<GameController>();
+                c.Init(new GameServices { Store = store });
+                Assert.AreEqual("en", c.State.LanguageOverride);
+                Assert.AreEqual("en", Loc.Code);
+                Assert.IsFalse(Loc.IsRtl);
+                Assert.AreEqual(4321, c.State.Chips);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(go); }
+        }
+
+        [Test]
         public void Boot_withNoSaveStartsAtTheOnboardingGate()
         {
             var go = new GameObject("Fresh");
@@ -699,7 +716,7 @@ namespace Blackjack.Core.Tests
         {
             var game = new SavedGame
             {
-                Chips = 777, OnboardingDone = true, LanguageOverride = "he", AvatarColor = unchecked((int)0xFFB23A2E),
+                Chips = 777, OnboardingDone = true, LanguageOverride = "ar", AvatarColor = unchecked((int)0xFFB23A2E),
                 Stats = new StatsSummary(12, 7, 4, 1, 2, 3, 5),
                 History = new[] { RoundResult.Win, RoundResult.Loss, RoundResult.Push },
                 RewardedReferralIds = new[] { "a", "b" }, LastRebuyAtMs = 1700000000000, PlayDayStreak = 4,
@@ -707,7 +724,7 @@ namespace Blackjack.Core.Tests
             };
             var back = Blackjack.Game.Services.SavedGameJson.FromJson(Blackjack.Game.Services.SavedGameJson.ToJson(game));
             Assert.AreEqual(777, back.Chips);
-            Assert.AreEqual("he", back.LanguageOverride);
+            Assert.AreEqual("ar", back.LanguageOverride);
             Assert.AreEqual(game.AvatarColor, back.AvatarColor);
             Assert.AreEqual(game.Stats, back.Stats);
             CollectionAssert.AreEqual(game.History, back.History);

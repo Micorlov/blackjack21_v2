@@ -11,7 +11,7 @@ namespace Blackjack.Game
     /// </summary>
     public static class Loc
     {
-        public static readonly string[] Supported = { "en", "es", "fr", "de", "pt", "ru", "zh", "ja", "he", "ar" };
+        public static readonly string[] Supported = { "en", "es", "fr", "de", "pt", "ru", "zh", "ja", "ar" };
 
         private static readonly Dictionary<string, Dictionary<string, string>> Tables =
             new Dictionary<string, Dictionary<string, string>>();
@@ -22,16 +22,19 @@ namespace Blackjack.Game
 
         public static string Code => _code;
 
-        public static bool IsRtl => _code == "he" || _code == "ar";
+        public static bool IsRtl => _code == "ar";
 
         /// <summary>True for the languages written in the Latin alphabet, the only ones Cinzel (the felt print) covers.</summary>
         public static bool IsLatin => _code == "en" || _code == "es" || _code == "fr" || _code == "de" || _code == "pt";
 
+        // Keep the system default (null) distinct from an explicit choice that is no longer supported.
+        internal static string NormalizeOverride(string code) =>
+            code == null || Array.IndexOf(Supported, code) >= 0 ? code : "en";
+
         /// <summary>Applies an explicit choice, or the device language when <paramref name="overrideCode"/> is null.</summary>
         public static void Use(string overrideCode)
         {
-            var code = overrideCode ?? DeviceCode();
-            if (Array.IndexOf(Supported, code) < 0) code = "en";
+            var code = NormalizeOverride(overrideCode) ?? DeviceCode();
             if (code == _code) return;
             _code = code;
             UI.Fonts.EnsureScript(code);
@@ -50,7 +53,6 @@ namespace Blackjack.Game
             SystemLanguage.Russian => "ru",
             SystemLanguage.Chinese or SystemLanguage.ChineseSimplified or SystemLanguage.ChineseTraditional => "zh",
             SystemLanguage.Japanese => "ja",
-            SystemLanguage.Hebrew => "he",
             SystemLanguage.Arabic => "ar",
             _ => "en",
         };

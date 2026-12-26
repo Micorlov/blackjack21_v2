@@ -236,7 +236,7 @@ namespace Blackjack.Game
                 HeroDayKey = dayKey,
                 SoundOn = saved.SoundOn,
                 VoiceOn = saved.VoiceOn,
-                LanguageOverride = saved.LanguageOverride,
+                LanguageOverride = Loc.NormalizeOverride(saved.LanguageOverride),
                 HapticsOn = saved.HapticsOn,
                 TurnTimerOn = saved.TurnTimerOn,
                 NotifSocial = saved.NotifSocial,
@@ -267,7 +267,7 @@ namespace Blackjack.Game
                 EveningGiftKey = saved.EveningGiftKey,
                 NotifPermissionAsked = saved.NotifPermissionAsked,
             });
-            Loc.Use(saved.LanguageOverride);
+            Loc.Use(State.LanguageOverride);
             if (legacyReview) _svc.Store.Save(Snapshot());
         }
 
@@ -449,6 +449,7 @@ namespace Blackjack.Game
 
         public void SetLanguage(string code)
         {
+            code = Loc.NormalizeOverride(code);
             Set(s => s with { LanguageOverride = code });
             Loc.Use(code);
             SyncEveningGift(); // the pending reminders are in the old language

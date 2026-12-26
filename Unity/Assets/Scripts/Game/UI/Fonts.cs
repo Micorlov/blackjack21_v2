@@ -10,7 +10,7 @@ namespace Blackjack.Game.UI
 
     /// <summary>
     /// TextMeshPro font assets built at runtime from the bundled TTFs (Resources/Fonts), with the
-    /// phone's own Noto fonts as fallbacks for Hebrew, Arabic and CJK so no script needs bundling.
+    /// phone's own Noto fonts as fallbacks for Arabic and CJK so no script needs bundling.
     /// </summary>
     public static class Fonts
     {
@@ -33,7 +33,6 @@ namespace Blackjack.Game.UI
         private static readonly Dictionary<string, string[]> ScriptHints = new Dictionary<string, string[]>
         {
             { "ar", new[] { "notosansarabic", "notonaskharabic", "geezamix", "arialunicode", "geezapro", "baghdad" } },
-            { "he", new[] { "notosanshebrew", "arialhebrew", "lucidagrande" } },
             { "ja", new[] { "notosanscjkjp", "notosansjp", "notosanscjk", "hiraginosans", "hiraginokaku", "droidsansfallback" } },
             { "zh", new[] { "notosanscjksc", "notosanssc", "notosanscjk", "pingfang", "stheiti", "droidsansfallback" } },
         };

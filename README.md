@@ -71,7 +71,7 @@ A Unity (Android) blackjack game with a multi-seat table and a friends race. Fiv
   dealer alone with no sweep pot at all (no pill, no pot call-out, no pot line on the result sheet). The hero still acts
   last among the seats in every room that has any, then the dealer. A room is a `TableStake` with `Opponents` and
   `SweepPot`; the lobby only ever *recommends* from the classic three. All rooms are open from the start; the lobby cards
-  and a "Table types" section of How to play describe them in all ten languages. Only the classic rooms are reported as
+  and a "Table types" section of How to play describe them in all nine languages. Only the classic rooms are reported as
   friends' table presence (see the Firestore note in the changelog)
 - **Turn timer** — your turn stands automatically after 20 seconds, as at a casino table; a gold bar
   and the seconds left sit above the action buttons and turn red for the last five. Each split hand
@@ -229,7 +229,7 @@ A Unity (Android) blackjack game with a multi-seat table and a friends race. Fiv
   survive relaunch. A failure does nothing: the store page never opens on its own.
 - **Evening gift at 8 PM** — a daily local notification at 20:00 on the device clock. Its text rotates through five
   play-money variants by local date ("Your free $500 chips are waiting!", "The dealer is on a losing streak", "The sweep pot is
-  up for grabs", "Keep your streak alive", "The table is open"), each localized in all ten languages. Tapping it opens the app and credits +500 play chips once per local calendar date, with a
+  up for grabs", "Keep your streak alive", "The table is open"), each localized in all nine languages. Tapping it opens the app and credits +500 play chips once per local calendar date, with a
   toast; a second tap the same day does nothing. It is separate from the daily-bonus ladder and the play
   streak (a tap never claims the ladder). Re-armed on launch, on every resume (so a new day or a time-zone
   change moves it to the next 20:00) and when the Settings → Daily reminder switch changes; off cancels it.
@@ -242,11 +242,11 @@ A Unity (Android) blackjack game with a multi-seat table and a friends race. Fiv
   "Blackjack 21: Sweep the Pot" title, and a real description, instead of a generic placeholder
 - **Multi-language gameplay** — Settings, core table controls and labels, results, the three-hand
   coaching and reference rules support English, Spanish, French, German, Portuguese, Russian,
-  Chinese, Hebrew and Arabic (10 locales, `Unity/Assets/Resources/Locales/*.json`); Hebrew and
-  Arabic render right-to-left, with Arabic letter shaping. The reporting question and buttons
+  Chinese, Japanese and Arabic (9 locales, `Unity/Assets/Resources/Locales/*.json`). Arabic
+  renders right-to-left with letter shaping. The reporting question and buttons
   are translated too. Lobby, social, legal documents and some accessibility copy remain English.
 - **"More games: Video Poker" link** — Settings → About has a row (card icon, "Free video poker,
-  no ads", translated into all 10 languages) that opens the developer's Video Poker game on
+  no ads", translated into all nine languages) that opens the developer's Video Poker game on
   Google Play in the Play app, tagged `utm_source=blackjack21` so those installs can be traced
   back here. If nothing on the device can open the link, a SnackBar says so instead of the tap
   silently doing nothing
@@ -291,7 +291,7 @@ Unity/
 │   ├── Scripts/GameFirebase/  # Firebase-backed services, compiled only when FIREBASE_SDK is defined
 │   ├── Scripts/GameAds/       # AdMob service with consent, compiled only when ADMOB_SDK is defined
 │   ├── Scripts/Editor/        # BuildTools (configure + Android build), ProjectSetup, audio import
-│   ├── Resources/             # Locales (10 JSON files), Sfx, Fonts, Maya (including voice)
+│   ├── Resources/             # Locales (9 JSON files), Sfx, Fonts, Maya (including voice)
 │   ├── Plugins/Android/       # BlackjackExtras.androidlib: permissions, invite-link intent filter, GoogleIdToken.java (Google account picker)
 │   └── Tests/                 # EditMode (NUnit) and PlayMode (offscreen screenshots)
 ├── tools/                     # install_firebase.sh, install_admob.sh, unpack_unitypackage.py
@@ -536,8 +536,8 @@ build and on a Play-distributed one. If Play's signing key ever changes, repeat 
   the 2D artwork. Its light positions use the original texture coordinates. Keep mipmaps enabled
   on the four city textures and the `Rooms` atlas for the two bloom radii.
 
-- `Unity/Assets/Resources/Locales/*.json` — the 10 UI languages (en, he, ar, es, fr, de, pt, ru, ja, zh),
-  with right-to-left layout for `ar` and `he`.
+- `Unity/Assets/Resources/Locales/*.json` — the 9 UI languages (en, es, fr, de, pt, ru, zh, ja, ar),
+  with right-to-left layout for `ar`.
 - `Unity/Assets/Resources/Sfx/` holds only nonverbal effects. All dialogue lives in `Maya/Voice/`.
   Each of the ten `joke*` clips has a pause between the first sentence and the punchline.
   Keep that pause the longest in the clip so the caption and expression change together.
@@ -597,7 +597,7 @@ BJ_SHOTS=/tmp/shots /Applications/Unity/Hub/Editor/6000.3.25f1/Unity.app/Content
 ```
 
 - `ScenarioShots` writes one PNG per entry of `Tests/PlayMode/Scenarios.cs` — every screen, the ten
-  Seat table states plus a long dealer bust, every dialog and sheet, and the Hebrew/Arabic views.
+  Seat table states plus a long dealer bust, every dialog and sheet, and the Arabic views.
 - `RulesAudit` draws every scenario on five phone sizes (1080×2340, 720×1600, 1080×1920, 1600×2560, and 1080×2400 at
   density 3.0, a 360×800 dp phone whose UI the density floor draws larger) and
   checks the design rules in `CLAUDE.md`: no character under 12 units on screen (the felt's scale
@@ -606,7 +606,7 @@ BJ_SHOTS=/tmp/shots /Applications/Unity/Hub/Editor/6000.3.25f1/Unity.app/Content
   the test, and so does a fixed one whose line is still there. `BJ_SHOTS/rules-report.txt` lists every
   violation with its worst value. `BJ_RULES_BASELINE=write` rewrites the baseline from a full run;
   `BJ_SCENARIO=seat_` narrows either test to matching scenario names. The baseline is empty: any violation
-  fails the test. The registry includes Hebrew and Arabic Seat states (`rtl_*`).
+  fails the test. The registry includes Arabic Seat states (`rtl_ar_*`).
 
 A Core change is not done until the EditMode suite passes. Check on a device or emulator
 (`adb -s <serial> logcat --pid=$(adb -s <serial> shell pidof com.micorlov.blackjack21_v2)`): the Firebase
@@ -615,6 +615,7 @@ lines show the SDK initialising and the anonymous sign-in.
 ## Changelog
 
 ### 2026-12-26
+- chore: Removed Hebrew from the language picker. Devices set to Hebrew and players with Hebrew selected now use English by default.
 - feat: Start playing without a Google prompt and choose whether to share usage and crash reports.
 - fix: Moved the upper opponents closer to Maya, brought the lower pair inward and aligned chips under each hand. Player cards are 10% larger and opponent cards are 15% larger.
 - feat: Maya tells ten voiced jokes between hands or on tap, with lip sync and timed punchlines.
