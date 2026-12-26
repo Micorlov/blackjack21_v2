@@ -22,6 +22,7 @@ namespace Blackjack.Game.UI
         private readonly RawImage[] _guests = new RawImage[2];
         private Neon _neon;
         private Material _light;
+        private Material _previews;
         private DealerActor _actor;
         private TextMeshProUGUI _subtitle;
         private RectTransform _caption, _body, _tap;
@@ -45,12 +46,13 @@ namespace Blackjack.Game.UI
             _sound = game.Services.Sound as UnitySoundService;
             _table = table;
             _room = W.Raw(root, null, "Panorama");
+            _light = new Material(Resources.Load<Shader>("Maya/LivingRoom"));
+            _room.material = _light;
             if (table)
             {
                 _room.uvRect = new Rect(0, .74f, 1, .26f);
-                _light = new Material(Resources.Load<Shader>("Maya/LivingRoom"));
-                _room.material = _light;
                 _cloth = W.Raw(root, null, "Cloth");
+                _cloth.material = _light;
                 _cloth.uvRect = new Rect(0, 0, 1, .74f);
                 var fade = Ui.Node("Fade", root).Fill().gameObject.AddComponent<VenueImage>();
                 fade.rectTransform.anchorMax = new Vector2(1, .49f);
@@ -98,14 +100,28 @@ namespace Blackjack.Game.UI
             Dress(0);
         }
 
+        // All lobby cards sample the same four-row atlas, including after a list refresh.
+        public Material PreviewMaterial
+        {
+            get
+            {
+                if (!_previews)
+                {
+                    _previews = new Material(_light.shader);
+                    _previews.EnableKeyword("CITY_PREVIEW");
+                }
+                return _previews;
+            }
+        }
+
         private void Dress(int venue)
         {
             if (_venue == venue) return;
             _venue = venue;
             _room.texture = Resources.Load<Texture2D>("Maya/" + Cities[venue]);
+            _light.SetFloat("_Venue", venue);
             if (!_table) return;
             _cloth.texture = _room.texture;
-            _light.SetFloat("_Venue", venue);
             _neon.city = venue;
             for (int i = 0; i < 2; i++)
             {
@@ -162,7 +178,7 @@ namespace Blackjack.Game.UI
         {
             Dress(Venue(hand.Stake?.Key));
             // The betting call sits directly on the pool of light beneath the rail.
-            _cloth.color = hand.Phase == RoundPhase.Betting ? Color.Lerp(Color.black, Color.white, .60f) : Color.white;
+            _cloth.color = hand.Phase == RoundPhase.Betting ? Color.Lerp(Color.black, Color.white, .52f) : Color.white;
             var state = _game.State;
             bool potLesson = TableCatalog.HasSweepPot(hand.Stake) &&
                 Tutorial.Active(state.TutorialDismissed, state.Screen == AppScreen.Table,
@@ -267,6 +283,7 @@ namespace Blackjack.Game.UI
         private void OnDestroy()
         {
             if (_light) Destroy(_light);
+            if (_previews) Destroy(_previews);
         }
     }
 }

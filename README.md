@@ -14,6 +14,9 @@ A Unity (Android) blackjack game with a multi-seat table and a friends race. Fiv
 - **City tables** use the existing stakes and seat counts. Bronze and Heads-Up use Miami,
   Silver uses Las Vegas, Trio uses Monaco and VIP uses Dubai. Maya wears black satin in every
   venue. The balance stays in the header while playing.
+- **Venue lighting** gives each city warm pools of light, soft rays through a cool haze and deep
+  blue shadows. The table rail casts a warm reflection across the felt. The welcome portrait
+  background and lobby previews use the same color grading.
 
 - **First-launch ACCEPT screen** (`AcceptScreen`, worldwide, once): "READY TO PLAY?" on the navy welcome screen, with the Terms of
   Service and Privacy Policy as red underlined links that open `https://blackjack21-v2.web.app/privacy-policy.html` (the
@@ -511,6 +514,9 @@ build and on a Play-distributed one. If Play's signing key ever changes, repeat 
   the owner’s `pokervsdeller/Unity` project. See [model and motion credits](Unity/Assets/Licenses/DealerPerformance.md).
   `Scripts/Game/UI/Maya/MayaStage.cs` connects the portrait, captions, camera and table events.
   The dress uses the shared `BlackSatin.cginc` shader function for both the actor and the queen.
+  `LivingRoom.shader` uses `VenueLighting.cginc` to simulate emission, bloom and light shafts in
+  the 2D artwork. Its light positions use the original texture coordinates. Keep mipmaps enabled
+  on the four city textures and the `Rooms` atlas for the two bloom radii.
 
 - `Unity/Assets/Resources/Locales/*.json` — the 10 UI languages (en, he, ar, es, fr, de, pt, ru, ja, zh),
   with right-to-left layout for `ar` and `he`.
@@ -585,6 +591,7 @@ lines show the SDK initialising and the anonymous sign-in.
 ## Changelog
 
 ### 2026-12-26
+- feat: Added golden highlights, cool shadows, a soft vignette and light shafts to the lobby and all five tables, with reflections along the rail and felt.
 - fix: Maya now voices every call at the table and explains how to win the sweep pot during the tutorial.
 - fix: Betting chips now have ivory centers, beveled rims and shaded edges. Stacked chips cast soft shadows on the felt and show individually rotated edge markings.
 - feat: Added Maya in black satin, voiced reactions with lip sync, city panoramas, a new lobby and redesigned blackjack tables. Renamed the practice player to Mia so she is distinct from the dealer.

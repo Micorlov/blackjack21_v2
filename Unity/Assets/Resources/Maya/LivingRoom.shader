@@ -1,10 +1,28 @@
 Shader "Blackjack/Living room"
 {
-    Properties { [PerRendererData] _MainTex ("Room", 2D) = "white" {} }
+    Properties
+    {
+        [PerRendererData] _MainTex ("Room", 2D) = "white" {}
+        _StencilComp ("Stencil Comparison", Float) = 8
+        _Stencil ("Stencil ID", Float) = 0
+        _StencilOp ("Stencil Operation", Float) = 0
+        _StencilWriteMask ("Stencil Write Mask", Float) = 255
+        _StencilReadMask ("Stencil Read Mask", Float) = 255
+        _ColorMask ("Color Mask", Float) = 15
+    }
     SubShader
     {
         Tags { "Queue"="Transparent" "RenderType"="Transparent" }
-        Cull Off ZWrite Off ZTest Always
+        Stencil
+        {
+            Ref [_Stencil]
+            Comp [_StencilComp]
+            Pass [_StencilOp]
+            ReadMask [_StencilReadMask]
+            WriteMask [_StencilWriteMask]
+        }
+        ColorMask [_ColorMask]
+        Cull Off ZWrite Off ZTest [unity_GUIZTestMode]
         Blend SrcAlpha OneMinusSrcAlpha
         Pass
         {
@@ -12,15 +30,28 @@ Shader "Blackjack/Living room"
             #pragma vertex vert
             #pragma fragment frag
             #pragma target 3.0
+            #pragma multi_compile_local _ CITY_PREVIEW
+            #pragma multi_compile_local _ UNITY_UI_CLIP_RECT
             #include "UnityCG.cginc"
+            #include "UnityUI.cginc"
             sampler2D _MainTex;
+            float4 _MainTex_TexelSize, _ClipRect;
             float _Venue;
-            struct Screen { float4 pos:SV_POSITION; float2 uv:TEXCOORD0; };
-            Screen vert(appdata_base v)
+            #include "VenueLighting.cginc"
+            struct Screen
+            {
+                float4 pos:SV_POSITION;
+                float2 uv:TEXCOORD0;
+                float2 localPos:TEXCOORD1;
+                half4 color:COLOR;
+            };
+            Screen vert(appdata_full v)
             {
                 Screen o;
                 o.pos=UnityObjectToClipPos(v.vertex);
                 o.uv=v.texcoord.xy;
+                o.localPos=v.vertex.xy;
+                o.color=v.color;
                 return o;
             }
             float pool(float2 p,float2 center,float2 radii)
@@ -34,13 +65,10 @@ Shader "Blackjack/Living room"
                 float2 edge=min(p-rect.xy,rect.zw-p);
                 return saturate(min(edge.x,edge.y)*300);
             }
-            half4 frag(Screen i):SV_Target
+            float3 room(float2 uv, float2 p, float2 dx, float2 dy)
             {
-                float2 p=float2(i.uv.x,1-i.uv.y);
-                float2 dx=ddx(i.uv),dy=ddy(i.uv);
-                if(p.y>.34) return tex2Dgrad(_MainTex,i.uv,dx,dy);
                 float t=_Time.y;
-                float2 st=i.uv;
+                float2 st=uv;
                 float3 radiance=0;
                 float3 gold=float3(1,.67,.25);
                 float3 blue=float3(.32,.71,1);
@@ -48,7 +76,7 @@ Shader "Blackjack/Living room"
                 float lantern=.5+.5*sin(t*2.64+sin(t*3.91));
                 float s=min(p.x,1-p.x);
                 float2 side=float2(s,p.y);
-                float3 accent;
+                float3 accent=gold;
                 if(_Venue<.5)
                 {
                     // Palm movement attenuates toward the roots. Wave crests pick up the sunset.
@@ -98,14 +126,49 @@ Shader "Blackjack/Living room"
                     radiance+=strip*(1-smoothstep(.002,.023,sweep))*float3(1,.81,.45)*.74;
                     radiance+=pool(p,float2(.809,.039),float2(.02,.011))*float3(1,.13,.04)*pow(saturate(sin(t*3.7)),9);
                     radiance+=pool(side,float2(.231,.181),float2(.058,.086))*gold*(.07+.24*lantern);
-                    accent=gold;
                 }
                 float floorLight=pool(side,float2(.225,.222),float2(.085,.06));
                 radiance+=floorLight*accent*(.05+.11*phase+.07*lantern);
                 float railY=.265+.026*pow(1-s*2,6);
                 radiance+=pool(p,float2(-.11+1.22*frac(.154*t),railY),float2(.115,.012))*accent*.42;
                 half3 rgb=tex2Dgrad(_MainTex,st,dx,dy).rgb;
-                return half4(rgb+radiance*(1-.63*rgb),1);
+                float glow = 1-smoothstep(.30,.34,p.y);
+                float3 lit = rgb + radiance*(1-.63*rgb);
+                float3 spill = emission(st,lit)*glow;
+                float3 color;
+                if(p.y>=.26)
+                    color=lightFelt(p,lit);
+                else
+                {
+                    color=grade(lit,float2(p.x,p.y/.26),1);
+                    spill+=atmosphere(p,_Venue);
+                }
+                return color+spill*(1-saturate(lit));
+            }
+            half4 frag(Screen i):SV_Target
+            {
+                #ifdef CITY_PREVIEW
+                    float2 frame=float2(i.uv.x,frac(i.uv.y*4));
+                    float3 rgb=tex2D(_MainTex,i.uv).rgb;
+                    float3 glow=emission(i.uv,rgb);
+                    float3 lit=grade(rgb,frame,1)+(glow+previewAir(i.uv))*(1-rgb);
+                    // Keep the same contrast behind both LTR and RTL labels.
+                    i.color.a=min(i.color.a,.33/max(.01,brightness(lit)));
+                    i.color.a=min(i.color.a,.34+.26*smoothstep(.79,.97,frame.x));
+                #else
+                    float2 p=float2(i.uv.x,1-i.uv.y);
+                    float2 dx=ddx(i.uv),dy=ddy(i.uv);
+                    float3 lit;
+                    UNITY_BRANCH
+                    if(p.y>.34)
+                        lit=lightFelt(p,tex2Dgrad(_MainTex,i.uv,dx,dy).rgb);
+                    else
+                        lit=room(i.uv,p,dx,dy);
+                #endif
+                #ifdef UNITY_UI_CLIP_RECT
+                    i.color.a*=UnityGet2DClipping(i.localPos,_ClipRect);
+                #endif
+                return half4(lit,1)*i.color;
             }
             ENDCG
         }

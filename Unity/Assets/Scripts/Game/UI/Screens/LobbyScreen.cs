@@ -146,6 +146,7 @@ namespace Blackjack.Game.UI
             mask.gameObject.AddComponent<Mask>().showMaskGraphic = false;
             var skyline = Ui.Node("City", mask.transform).Fill().gameObject.AddComponent<VenueImage>();
             skyline.texture = Resources.Load<Texture2D>("Maya/Rooms");
+            skyline.material = _stage.PreviewMaterial;
             skyline.uvRect = new Rect(0, .758f - .25f * MayaStage.Venue(table.Key), 1, .234f);
             skyline.raycastTarget = false;
             var row = Ui.HStack(card, Theme.Sm, null, TextAnchor.MiddleLeft, false);
