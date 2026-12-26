@@ -36,6 +36,59 @@ namespace Blackjack.PlayTests
         }
 
         [UnityTest]
+        public IEnumerator NamedBustJoinsAudioAndPreservesCaptionPunctuation()
+        {
+            var stage = Shots.Create(1080, 2400, 3);
+            var host = new GameObject("Bust calls");
+            if (!Object.FindFirstObjectByType<AudioListener>()) host.AddComponent<AudioListener>();
+            var sound = host.AddComponent<UnitySoundService>();
+            var game = host.AddComponent<GameController>();
+            game.Init(new GameServices { Sound = sound }, boot: false);
+            game.Force(new AppState { Screen = AppScreen.Lobby, TutorialDismissed = true });
+            AppRoot.Attach(stage.Root, game);
+            try
+            {
+                game.EnterTable(TableCatalog.ByKey("bronze"));
+                yield return Shots.Settle(5, .25f);
+                foreach (var name in BustCalls.RecordedNames)
+                    Assert.IsNotNull(Resources.Load<AudioClip>("Maya/Voice/name" + name), name);
+                for (int i = 1; i <= 20; i++)
+                    Assert.IsNotNull(Resources.Load<AudioClip>($"Maya/Voice/tease{i:00}"));
+                Assert.IsNotNull(sound.PlayWords(new[] { "nameMia", "tease02" }));
+                var clip = sound.DealerVoice.clip;
+                Assert.AreEqual("Mia! Want a receipt for that card?", DealerActor.Caption(clip.name));
+                Assert.AreEqual(Resources.Load<AudioClip>("Maya/Voice/nameMia").samples +
+                    Resources.Load<AudioClip>("Maya/Voice/tease02").samples, clip.samples);
+                sound.SilenceVoice();
+                Assert.IsNotNull(sound.PlayWords(new[] { "@Noa", "tease01" }));
+                yield return Shots.Settle(4, .15f);
+                Assert.AreEqual("Noa! Twenty-one was the exit!", DealerActor.Caption(sound.DealerVoice.clip.name));
+
+                // Two consecutive busts in a real deal. Maya must name both seats in order.
+                var ranks = new[] { "10","6", "10","5", "10","8", "10","8", "10","6", "10","7", "K","9" };
+                var cards = ranks.Concat(Enumerable.Repeat("2", 20)).Reverse().Select(r => new PlayingCard(r, "♠"));
+                game.UseShoe(new Shoe(new System.Random(1), cards));
+                game.PlaceBet(100);
+                game.DealRound();
+                yield return new WaitForSecondsRealtime(.85f);
+                StringAssert.StartsWith("nameMia|tease", sound.DealerVoice.clip.name);
+                Assert.IsTrue(stage.Root.GetComponentInChildren<MayaStage>().ShowingCaption);
+                yield return Shots.Capture(stage, "maya_bust", 2, .2f);
+                float timeout = Time.realtimeSinceStartup + 4;
+                while (Time.realtimeSinceStartup < timeout && sound.DealerVoice.clip?.name.StartsWith("nameJordan|") != true)
+                    yield return null;
+                StringAssert.StartsWith("nameJordan|tease", sound.DealerVoice.clip.name);
+                game.ExitTable();
+                Assert.IsFalse(sound.DealerVoice.isPlaying);
+            }
+            finally
+            {
+                Object.Destroy(host);
+                Shots.Destroy(stage);
+            }
+        }
+
+        [UnityTest]
         public IEnumerator MayaExplainsAndCallsThePot()
         {
             var stage = Shots.Create(1080, 2400, 3);

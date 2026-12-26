@@ -45,6 +45,7 @@ namespace Blackjack.Game.UI
             _game = game;
             _sound = game.Services.Sound as UnitySoundService;
             _table = table;
+            if (table) game.SilentBust += ShowBust;
             _room = W.Raw(root, null, "Panorama");
             _light = new Material(Resources.Load<Shader>("Maya/LivingRoom"));
             _room.material = _light;
@@ -245,6 +246,13 @@ namespace Blackjack.Game.UI
             if (Audible) _sound.Comment("sweepIntro", "sweepRule", "sweepTie");
         }
 
+        private void ShowBust(string key)
+        {
+            if (!isActiveAndEnabled) return;
+            _silentKey = key;
+            _silentUntil = Time.unscaledTime + 2.4f;
+        }
+
         private void Say(string key)
         {
             if (Audible && _sound.Comment(key)) { _silentKey = null; return; }
@@ -282,6 +290,7 @@ namespace Blackjack.Game.UI
 
         private void OnDestroy()
         {
+            if (_table && _game) _game.SilentBust -= ShowBust;
             if (_light) Destroy(_light);
             if (_previews) Destroy(_previews);
         }

@@ -6,6 +6,10 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <queries>
+        <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
+    </queries>
+
     <application>
         <!-- Set here too: the plugin's own build step is compiled out when batch mode starts on another target, and
              the SDK crashes at launch without this. Keep it equal to GoogleMobileAdsSettings.asset. -->

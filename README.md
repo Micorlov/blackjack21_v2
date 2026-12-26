@@ -188,6 +188,10 @@ A Unity (Android) blackjack game with a multi-seat table and a friends race. Fiv
 - **Dealer voice** — Maya is the only speaker. She calls each opponent’s stand or bust,
   announces the sweep pot amount or “No sweep pot”, then reads your hand total.
   In Heads-Up she skips the pot call. She updates your total after a hit, double or split.
+- **Bust reactions** — When a player goes over 21, Maya calls their first name and teases
+  them. She shuffles 20 lines independently of the cards, with no repeats until all 20
+  have played. The reactions also cover hits, doubles and both split hands. Guests hear
+  “You bust” before the joke. Muting speech leaves the caption visible.
 - **Sweep pot lesson** — on the third tutorial hand at tables with a sweep pot, Maya explains
   where the chips come from and how you win, including ties for the best total. Tap her to
   replay the explanation while the tip is visible. Dealing or skipping ends it immediately.
@@ -200,7 +204,8 @@ A Unity (Android) blackjack game with a multi-seat table and a friends race. Fiv
   until you bust, when it turns red.
 - **Speech and captions** — all spoken lines, including amounts assembled from recorded words,
   use Maya’s voice channel, captions and mouth animation. Game calls interrupt optional
-  comments. Calls that would start more than three seconds late are dropped.
+  comments. Most calls that would start more than three seconds late are dropped.
+  Split busts and the dealer reveal can wait longer so both hands get their calls.
 - **Voice toggle** — every spoken call-out above (hand totals, results, the sweep pot, and the
   NPC "Stand"/"Bust" lines) can be switched off without silencing the tones, from the onboarding
   screen before the first hand and from Settings → Sound & haptics afterwards. It sits under
@@ -514,7 +519,7 @@ build and on a Play-distributed one. If Play's signing key ever changes, repeat 
   previews for a separate blackjack app. The current game's launcher and store icon are unchanged.
 
 - `Unity/Assets/Resources/Maya/` contains the portrait atlases, fitted body, motion data, city
-  artwork, shaders and 60 English clips with 50 Hz mouth and expression tracks. Adapted from
+  artwork, shaders and 100 English clips with 50 Hz mouth and expression tracks. Adapted from
   the owner’s `pokervsdeller/Unity` project. See [model and motion credits](Unity/Assets/Licenses/DealerPerformance.md).
   `Scripts/Game/UI/Maya/MayaStage.cs` connects the portrait, captions, camera and table events.
   The dress uses the shared `BlackSatin.cginc` shader function for both the actor and the queen.
@@ -525,6 +530,10 @@ build and on a Play-distributed one. If Play's signing key ever changes, repeat 
 - `Unity/Assets/Resources/Locales/*.json` — the 10 UI languages (en, he, ar, es, fr, de, pt, ru, ja, zh),
   with right-to-left layout for `ar` and `he`.
 - `Unity/Assets/Resources/Sfx/` holds only nonverbal effects. All dialogue lives in `Maya/Voice/`.
+  The 20 `name*` and 20 `tease*` clips join at runtime, including recorded names for all
+  four practice seats. Common Hebrew spellings reuse the English recordings. For other
+  first names, Android can use an installed offline voice. Its sound may differ from Maya.
+  When unavailable, the caption still names the player and Maya says “Bust” before the joke.
   Each clip needs a caption and a matching track in `Maya/SpeechTiming.json`. Words used in
   amounts and totals are 32 kHz mono PCM with their own pauses. Each word ends on a 20 ms
   boundary so the joined animation stays aligned with the joined audio.
@@ -595,6 +604,7 @@ lines show the SDK initialising and the anonymous sign-in.
 ## Changelog
 
 ### 2026-12-26
+- feat: Maya calls out players who go over 21 by name with 20 playful lines, captions and lip sync.
 - chore: Added a separate blackjack icon with Maya and a gold 21 against a Miami sunset.
 - fix: Made Maya about 15% larger at all five tables and shortened the felt slightly. Hand announcements now leave room for the sweep pot on compact screens.
 - feat: Added golden highlights, cool shadows, a soft vignette and light shafts to the lobby and all five tables, with reflections along the rail and felt.

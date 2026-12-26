@@ -42,6 +42,7 @@ namespace Blackjack.Game
                 Screen = AppScreen.Table,
                 Round = RoundEngine.EnterTable(s.Round, stake, _rng),
             });
+            PrepareNames();
             // Publish table presence at once rather than waiting up to a minute for the heartbeat.
             ReportScore();
             _svc.Analytics.LogEvent(AnalyticsEvent.TableEntered, new Dictionary<string, object> { ["stake"] = stake.Key });
@@ -118,6 +119,7 @@ namespace Blackjack.Game
         {
             if (!RoundEngine.CanDeal(Round)) return;
             StopTableSpeech();
+            PrepareNames();
             var prev = Round;
             var next = RoundEngine.Deal(prev, _shoe, SeatNames());
             PlaySfx(GameSfx.Deal);
@@ -219,7 +221,15 @@ namespace Blackjack.Game
         private void AfterHeroAction(RoundState prev, RoundState next, bool announceHand)
         {
             SetRound(_ => next);
-            if (announceHand) AnnounceHandTotal(next.Hands[prev.ActiveHandIndex].Cards);
+            var played = next.Hands[prev.ActiveHandIndex];
+            if (played.Status == HandStatus.Busted)
+            {
+                // A split can advance to the next hand immediately. Keep its total separate.
+                Cancel(ref _potTimer);
+                Cancel(ref _handTotalTimer);
+                AnnounceBust(State.DisplayName, hero: true);
+            }
+            else if (announceHand) AnnounceHandTotal(played.Cards);
             if (next.ActiveHandIndex != prev.ActiveHandIndex && next.Phase == RoundPhase.Playing)
                 AnnounceHandTotal(next.ActiveHand.Cards);
             if (next.Phase == RoundPhase.NpcsAfter && prev.Phase != RoundPhase.NpcsAfter) StartSeatTurns();
@@ -261,8 +271,15 @@ namespace Blackjack.Game
             if (hit)
             {
                 var bust = seat.Action == "BUST";
-                if (bust) { PlaySpokenVoice(GameVoice.NpcBust); HapticLight(); }
-                _npcTimer = After(NpcHitPause, () => { if (bust) StepNpc(seats, k + 1); else NpcDecide(seats, k); });
+                double pause = NpcHitPause;
+                if (bust)
+                {
+                    var end = AnnounceBust(SeatNames()[index]);
+                    // The next seat has a decision lead of its own. Keep back-to-back names in order.
+                    if (end.HasValue) pause = Math.Max(pause, end.Value - Clock() - NpcDecisionLead);
+                    HapticLight();
+                }
+                _npcTimer = After(pause, () => { if (bust) StepNpc(seats, k + 1); else NpcDecide(seats, k); });
             }
             else
             {

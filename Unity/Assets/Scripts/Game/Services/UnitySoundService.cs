@@ -23,6 +23,43 @@ namespace Blackjack.Game.Services
         private readonly Dictionary<string, AudioClip> _clips = new Dictionary<string, AudioClip>();
         private readonly Dictionary<string, float[]> _samples = new Dictionary<string, float[]>();
 
+#if UNITY_ANDROID && !UNITY_EDITOR
+        private AndroidJavaObject _names;
+
+        private void OnDestroy()
+        {
+            if (_names == null) return;
+            _names.Call("close");
+            _names.Dispose();
+        }
+#endif
+
+        public void PrepareName(string name)
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            try
+            {
+                if (_names == null)
+                {
+                    using var player = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
+                    using var activity = player.GetStatic<AndroidJavaObject>("currentActivity");
+                    _names = new AndroidJavaObject("com.micorlov.blackjack21_v2.extras.TableNames", activity);
+                }
+                _names.Call("prepare", name);
+            }
+            catch (AndroidJavaException) { } // Offline speech is optional.
+#endif
+        }
+
+        private float[] NameSamples(string name)
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            try { return _names?.Call<float[]>("get", name); }
+            catch (AndroidJavaException) { }
+#endif
+            return null;
+        }
+
         private void Awake()
         {
             DealerVoice = gameObject.AddComponent<AudioSource>();
@@ -84,9 +121,23 @@ namespace Blackjack.Game.Services
         {
             if (words.Count == 0) return null;
             var now = Time.realtimeSinceStartupAsDouble;
-            if (_comment) SilenceVoice();
-            // A stale call would describe a previous play.
-            if (_voiceFreeAt - now > MaxVoiceWait) return null;
+            bool bust = words.Count == 2 && words[1].StartsWith("tease");
+            // A fast hit can overtake the pot or a previous total. Preserve another split bust.
+            if (_comment || (bust && DealerVoice.clip && !DealerVoice.clip.name.Contains("|tease")))
+                SilenceVoice();
+            if (bust)
+            {
+                // Drop a queued split total that has already been superseded by another bust.
+                while (_pending.Count > 0 && _pending.Peek().name.StartsWith("you_have|"))
+                {
+                    var stale = _pending.Dequeue();
+                    _voiceFreeAt -= stale.length;
+                    ReleaseJoined(stale);
+                }
+            }
+            // Two split busts can run longer than the normal queue limit. The dealer
+            // reveal waits for its call, so that total will still be current.
+            if (_voiceFreeAt - now > MaxVoiceWait && !bust && words[0] != "dealer_has") return null;
             var clip = words.Count == 1 ? Clip("Maya/Voice/" + words[0]) : Join(words);
             if (!clip) return null;
             _pending.Enqueue(clip);
@@ -140,14 +191,21 @@ namespace Blackjack.Game.Services
             AudioClip first = null;
             foreach (var word in words)
             {
-                var clip = Clip("Maya/Voice/" + word);
+                var key = word;
+                if (word.StartsWith("@"))
+                {
+                    var name = NameSamples(word.Substring(1));
+                    if (name != null) { parts.Add(name); continue; }
+                    key = "npc_bust";
+                }
+                var clip = Clip("Maya/Voice/" + key);
                 if (clip == null) return null;
                 first ??= clip;
-                if (!_samples.TryGetValue(word, out var data))
+                if (!_samples.TryGetValue(key, out var data))
                 {
                     data = new float[clip.samples * clip.channels];
                     if (!clip.GetData(data, 0)) { Debug.LogWarning("Cannot read audio " + word); return null; }
-                    _samples[word] = data;
+                    _samples[key] = data;
                 }
                 parts.Add(data);
             }

@@ -62,12 +62,12 @@ namespace Blackjack.Game.UI
             if(voice && (voice.clip!=last || (playing && (!wasPlaying || seconds+.09f<previousAudioTime))))
             {
                 last=voice.clip;line=null;
-                if(last) line=TrackFor(last.name);
+                if(last) line=TrackFor(last);
                 voiceStart=now-seconds;
                 phraseBreak=line?.PhraseBreak() ?? -1;
                 string key=last?last.name:"";
                 reflectiveLine=key=="mayaVegas";
-                playfulLine=key=="mayaQueen" || key=="mayaHearts";
+                playfulLine=key=="mayaQueen" || key=="mayaHearts" || key.Contains("|tease");
                 questioning=key=="deal" || key=="return" || key=="mayaCompany" ? 1:0;
                 warmth=key=="welcome" || key=="rareHand" || key=="mayaHello" ||
                     key=="mayaKind" || key=="mayaBold" || key=="mayaSplit" || key=="mayaCompany" ? 1:0;

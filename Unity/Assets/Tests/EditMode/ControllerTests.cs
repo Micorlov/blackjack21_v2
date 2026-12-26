@@ -119,6 +119,64 @@ namespace Blackjack.Core.Tests
         [TearDown] public void TearDown() { _rig?.Dispose(); _rig = null; }
 
         [Test]
+        public void OnlyBustedSeatsAreCalledInOrder()
+        {
+            _rig = new Rig();
+            var c = _rig.C;
+            c.Set(s => s with { Friends = new[] { new Friend("friend", "Alex K.", 500, true, 0, 0) } });
+            c.EnterTable(T.Bronze);
+            // Alex and Mia bust, Jordan hits 21, Sam stands. The hero doubles to exactly 21.
+            c.UseShoe(T.Stacked("10","6", "10","5", "10","4", "10","8", "10","6", "10","7", "K","9","7","5"));
+            c.PlaceBet(100);
+            c.DealRound();
+            Assert.IsTrue(_rig.AdvanceUntil(() => c.Round.Phase == RoundPhase.Playing));
+            c.PlayerDouble();
+            _rig.Advance(5);
+            var calls = _rig.Sound.Spoken.Where(w => w.Contains("tease")).ToArray();
+            Assert.AreEqual(2, calls.Length);
+            StringAssert.StartsWith("nameAlex tease", calls[0]);
+            StringAssert.StartsWith("nameMia tease", calls[1]);
+            Assert.AreNotEqual(calls[0].Split(' ')[1], calls[1].Split(' ')[1]);
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void BothSplitBustsGetTheirOwnCallEvenWhenMuted(bool audible)
+        {
+            _rig = new Rig();
+            var c = _rig.C;
+            var captions = new List<string>();
+            c.SilentBust += captions.Add;
+            c.Set(s => s with { Screen = AppScreen.Table, DisplayName = "Michael T.", VoiceOn = audible,
+                Round = T.Playing(1000, 100, "8", "8") });
+            c.UseShoe(T.Stacked("8","7","9","10"));
+            c.PlayerSplit();
+            c.PlayerHit();
+            c.PlayerDouble();
+            _rig.Advance(1);
+            var calls = _rig.Sound.Spoken.Where(w => w.Contains("tease")).ToArray();
+            Assert.AreEqual(audible ? 2 : 0, calls.Length);
+            Assert.AreEqual(audible ? 0 : 2, captions.Count);
+            foreach (var call in calls.Concat(captions))
+                StringAssert.StartsWith("nameMichael", call);
+        }
+
+        [Test]
+        public void AllTwentyLinesPlayBeforeRepetition()
+        {
+            var bag = new BustCalls();
+            var lines = Enumerable.Range(0, 40).Select(_ => bag.Next("nameSam")[1]).ToList();
+            Assert.AreEqual(20, lines.Take(20).Distinct().Count());
+            CollectionAssert.AreEquivalent(lines.Take(20), lines.Skip(20));
+            Assert.AreNotEqual(lines[19], lines[20]);
+            Assert.AreEqual("namePriya", BustCalls.NameKey("PRIYA N."));
+            Assert.AreEqual("nameDaniel", BustCalls.NameKey("דניאל לוי"));
+            Assert.AreEqual("@נועה", BustCalls.NameKey("נועה לוי"));
+            Assert.AreEqual("player_bust", BustCalls.NameKey("Guest", true));
+            Assert.AreEqual("npc_bust", BustCalls.NameKey("name|tease01"));
+        }
+
+        [Test]
         public void ANaturalPlaysTheTableOutAndTakesTheSweepPotThroughThePacedTurns()
         {
             _rig = new Rig(seed: 3);

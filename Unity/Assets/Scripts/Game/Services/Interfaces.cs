@@ -22,6 +22,7 @@ namespace Blackjack.Game.Services
         /// <summary>Queues a spoken number/phrase built from word clips; returns when it will finish, or null.</summary>
         double? PlayWords(IReadOnlyList<string> words);
 
+        void PrepareName(string name);
         void SilenceVoice();
     }
 

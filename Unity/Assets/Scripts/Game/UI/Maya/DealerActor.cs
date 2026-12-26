@@ -128,6 +128,11 @@ namespace Blackjack.Game.UI
         {
             if (tracks.TryGetValue(key, out var single)) return single.caption;
             var words = key.Split('|');
+            if (words.Length == 2 && words[1].StartsWith("tease"))
+            {
+                string call = words[0].StartsWith("@") ? words[0].Substring(1) + "!" : tracks[words[0]].caption;
+                return call + " " + tracks[words[1]].caption;
+            }
             for (int i = 0; i < words.Length; i++)
             {
                 var word = tracks[words[i]].caption.TrimEnd('.', '!');
@@ -137,12 +142,31 @@ namespace Blackjack.Game.UI
         }
 
         // Joined clips have no extra gaps. Only the last track keeps its neutral end sample.
-        static SpeechTrack TrackFor(string key)
+        static SpeechTrack TrackFor(AudioClip clip)
         {
+            string key = clip.name;
             if (tracks.TryGetValue(key, out var single)) return single;
             var frames = new List<int>();
-            foreach (var word in key.Split('|'))
+            var words = key.Split('|');
+            foreach (var word in words)
             {
+                if (word.StartsWith("@"))
+                {
+                    // The optional synthesized name precedes all recorded words, including both parts of 21.
+                    int count = clip.samples / 640;
+                    for (int j = 1; j < words.Length; j++) count -= tracks[words[j]].frames.Length - 1;
+                    if (count <= 0) continue;
+                    var samples = new float[count * 640];
+                    clip.GetData(samples, 0);
+                    for (int i = 0; i < count; i++)
+                    {
+                        float power = 0;
+                        for (int j = i * 640; j < (i+1) * 640; j++) power += samples[j] * samples[j];
+                        int energy = Clamp(RoundToInt(Sqrt(power / 640) * 420), 0, 63);
+                        frames.Add((energy << 24) | (energy / 3 << 12) | energy / 2);
+                    }
+                    continue;
+                }
                 var part = tracks[word].frames;
                 frames.AddRange(new ArraySegment<int>(part, 0, part.Length - 1));
             }

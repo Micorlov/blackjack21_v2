@@ -48,6 +48,27 @@ namespace Blackjack.Game
             After(HoleCardFlipPause, () => PlaySfx(sfx));
         }
 
+        private readonly BustCalls _bustCalls = new BustCalls();
+        public event Action<string> SilentBust;
+
+        private void PrepareNames()
+        {
+            if (!VoiceAllowed) return;
+            foreach (var name in SeatNames().Append(State.DisplayName))
+            {
+                var key = BustCalls.FirstNameKey(name);
+                if (key?.StartsWith("@") == true) _svc.Sound.PrepareName(key.Substring(1));
+            }
+        }
+
+        private double? AnnounceBust(string name, bool hero = false)
+        {
+            var line = _bustCalls.Next(BustCalls.NameKey(name, hero));
+            if (VoiceAllowed) return _svc.Sound.PlayWords(line);
+            SilentBust?.Invoke(string.Join("|", line));
+            return null;
+        }
+
         /// <summary>Maya calls the opponent's action when their turn ends.</summary>
         private void PlaySpokenVoice(GameVoice voice)
         {
