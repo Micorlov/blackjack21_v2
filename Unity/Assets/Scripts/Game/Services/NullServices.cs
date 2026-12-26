@@ -21,6 +21,7 @@ namespace Blackjack.Game.Services
         public double? PlayWords(IReadOnlyList<string> words) { Spoken.Add(string.Join(" ", words)); return null; }
         public void PrepareName(string name) { }
         public void SilenceVoice() { }
+        public void SilenceAll() { }
     }
 
     public sealed class NullAds : IAds

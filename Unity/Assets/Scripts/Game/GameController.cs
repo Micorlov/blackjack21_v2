@@ -398,7 +398,7 @@ namespace Blackjack.Game
                 .ToList();
             Set(s => s with { ChatMessages = Trim(messages) });
             SendReaction(text);
-            _svc.Haptics.Selection();
+            HapticSelection();
         }
 
         private static IReadOnlyList<ChatMessage> Trim(List<ChatMessage> messages) =>
@@ -435,7 +435,8 @@ namespace Blackjack.Game
             var next = !State.SoundOn;
             Set(s => s with { SoundOn = next });
             if (next) _svc.Sound.Play(GameSfx.Chip);
-            else { CancelVoiceTimers(); _svc.Sound.SilenceVoice(); }
+            else { CancelVoiceTimers(); _svc.Sound.SilenceAll(); }
+            HapticLight();
             ScheduleSave();
         }
 

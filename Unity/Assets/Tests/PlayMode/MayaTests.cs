@@ -41,6 +41,45 @@ namespace Blackjack.PlayTests
         }
 
         [UnityTest]
+        public IEnumerator TableMuteStopsVoiceAndEffectsWithoutChangingTheHand()
+        {
+            var stage = Shots.Create(1080, 2400, 3);
+            var host = new GameObject("TableAudio");
+            if (!Object.FindFirstObjectByType<AudioListener>()) host.AddComponent<AudioListener>();
+            var sound = host.AddComponent<UnitySoundService>();
+            var game = host.AddComponent<GameController>();
+            game.Init(new GameServices { Sound = sound }, boot: false);
+            game.Force(new AppState { Screen = AppScreen.Lobby, TutorialDismissed = true });
+            AppRoot.Attach(stage.Root, game);
+            try
+            {
+                game.EnterTable(TableCatalog.Tables[0]);
+                yield return Shots.Settle(5, .2f);
+                var button = stage.Root.GetComponentsInChildren<Pressable>().Single(p => p.name == "TableSound");
+                var icon = button.GetComponentsInChildren<UnityEngine.UI.Image>().Single(i => i.sprite == Icons.Get("volume_up"));
+                var hand = game.Round;
+                sound.Play(GameSfx.Win);
+                sound.PlayWords(new[] { "you_have" });
+                sound.PlayWords(new[] { "seventeen" });
+                Assert.IsNotNull(sound.DealerVoice.clip);
+                button.OnPointerClick(null);
+                Assert.IsFalse(game.State.SoundOn);
+                Assert.IsTrue(game.State.VoiceOn);
+                Assert.IsNull(sound.DealerVoice.clip);
+                Assert.IsFalse(host.GetComponents<AudioSource>().Any(source => source.isPlaying));
+                yield return Shots.Capture(stage, "table-muted", 2, .1f);
+                Assert.AreSame(Icons.Get("volume_off"), icon.sprite);
+                button.OnPointerClick(null);
+                yield return null;
+                Assert.IsTrue(game.State.SoundOn);
+                Assert.AreSame(Icons.Get("volume_up"), icon.sprite);
+                Assert.IsNull(sound.DealerVoice.clip);
+                Assert.AreSame(hand, game.Round);
+            }
+            finally { Shots.Destroy(stage); Object.Destroy(host); }
+        }
+
+        [UnityTest]
         public IEnumerator JokesRotateAcrossScreensAndWaitForThePunchline()
         {
             var stage = Shots.Create(1080, 2400, 3);

@@ -16,6 +16,7 @@ namespace Blackjack.Game.UI
         private MayaStage _stage;
         private LayoutElement _portrait;
         private CountUpText _balance;
+        private Image _soundIcon;
         private const float HeaderIcon = 20f;
         private static readonly Color HeaderRing = Theme.Gold.WithAlpha(0.3f);
 
@@ -66,6 +67,14 @@ namespace Blackjack.Game.UI
             _reserve.flexibleHeight = 0;
             _reserve.preferredHeight = 0;
 
+            // Align with Back without taking space from the table name and balance.
+            var sound = Ui.Node("TableSound", Root);
+            sound.Pin(Vector2.up, Vector2.up, new Vector2(Theme.Xs, -HeaderHeight), Vector2.one * Theme.MinTarget);
+            sound.MakePressable(G.ToggleSound);
+            W.Dot(sound, Theme.Xxxl, Theme.Panel.WithAlpha(.92f)).rectTransform.PinCentre(Vector2.zero, Vector2.one * Theme.Xxxl);
+            _soundIcon = W.Icon(sound, "volume_up", HeaderIcon, Theme.Gold);
+            _soundIcon.rectTransform.PinCentre(Vector2.zero, Vector2.one * HeaderIcon);
+
             _menuHost = Ui.Node("Menu", Root).Fill();
             _menu = new Dyn(_menuHost);
             _chatHost = Ui.Node("Chat", Root).Fill();
@@ -78,6 +87,8 @@ namespace Blackjack.Game.UI
         {
             _state = s;
             var r = s.Round;
+            _soundIcon.sprite = Icons.Get(s.SoundOn ? "volume_up" : "volume_off");
+            _soundIcon.color = s.SoundOn ? Theme.Gold : Theme.Ivory;
             _header.Update($"{r.Stake?.Key}|{s.TableChatOpen}|{s.TableMenuOpen}|{Loc.Code}", h => BuildHeader(h, s));
             _balance.SetValue(r.Chips);
             _nameplate.Update($"{r.Stake?.Key}|{r.Duel.You}|{r.Duel.Maya}|{Loc.Code}", h => BuildNameplate(h, r));

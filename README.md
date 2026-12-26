@@ -240,8 +240,10 @@ A Unity (Android) blackjack game with a multi-seat table and a friends race. Fiv
   opponents’ totals and busts) can be switched off without silencing the tones, from the onboarding
   screen before the first hand and from Settings → Sound & haptics afterwards. It sits under
   "Sound effects", so muting sound mutes the voice too and the Settings row dims while it is off
-- **Haptics** — selection/light/medium/heavy impact and vibrate feedback, toggleable in settings,
-  including a tap for each NPC seat's stand/bust
+- **Table mute** — tap the speaker below the back arrow to stop effects and speech immediately.
+  Tap again to restore sound. The choice is saved and the separate voice preference stays intact.
+- **Haptics** — Android taps confirm bets, clearing a bet, moves and sound changes. Turn alerts
+  and win patterns also work while muted. Switch vibration off in Settings → Sound & haptics.
 - **Respectful review requests** — after a *big win* (you take the Sweet Pot, hold a natural blackjack, or
   net at least 5x your stake, 3:2 and the pot included) the game can request Google Play's in-app review
   card (Android only; Play decides whether it shows). Never in the first 24 hours after install. Completed
@@ -640,6 +642,7 @@ lines show the SDK initialising and the anonymous sign-in.
 ## Changelog
 
 ### 2026-12-26
+- feat: Mute sound from any table and feel stronger taps when betting and playing a hand.
 - feat: Maya celebrates your sweep pot wins with 20 different cheers, captions and lip sync.
 - feat: Play a first-to-three duel against Maya at Heads-Up and track your match record.
 - feat: Replay the last 20 rounds from Stats, filter gains and losses, and see net chips by round.

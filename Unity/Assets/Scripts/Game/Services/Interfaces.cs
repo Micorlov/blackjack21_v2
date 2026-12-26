@@ -24,6 +24,7 @@ namespace Blackjack.Game.Services
 
         void PrepareName(string name);
         void SilenceVoice();
+        void SilenceAll();
     }
 
     public interface IHaptics

@@ -185,6 +185,12 @@ namespace Blackjack.Game.Services
             return true;
         }
 
+        public void SilenceAll()
+        {
+            _tone.Stop();
+            SilenceVoice();
+        }
+
         public void SilenceVoice()
         {
             DealerVoice.Stop();

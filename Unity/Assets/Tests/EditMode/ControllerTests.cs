@@ -669,6 +669,37 @@ namespace Blackjack.Core.Tests
             StringAssert.Contains("500", _rig.C.State.Toast);
         }
 
+        private sealed class TestHaptics : IHaptics
+        {
+            public int Taps;
+            public void Selection() => Taps++;
+            public void Light() => Taps++;
+            public void Medium() => Taps++;
+            public void Heavy() => Taps++;
+            public void Vibrate() => Taps++;
+        }
+
+        [Test]
+        public void TableTapsRespectHapticsIndependentlyOfSound()
+        {
+            _rig = new Rig();
+            var game = _rig.C;
+            game.EnterTable(T.Bronze);
+            var haptics = new TestHaptics();
+            game.Services.Haptics = haptics;
+            game.ToggleSound();
+            game.PlaceBet(25);
+            game.ClearBet();
+            game.ClearBet();
+            Assert.AreEqual(3, haptics.Taps);
+            game.ToggleHaptics();
+            game.ToggleSound();
+            game.PlaceBet(25);
+            game.ClearBet();
+            game.SendChatMessage("GG");
+            Assert.AreEqual(3, haptics.Taps);
+        }
+
         [Test]
         public void SoundToggle_silencesPendingVoiceAndIsSaved()
         {

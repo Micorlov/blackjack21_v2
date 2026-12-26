@@ -77,7 +77,12 @@ namespace Blackjack.Game
             HapticSelection();
         }
 
-        public void ClearBet() => SetRound(RoundEngine.ClearBet);
+        public void ClearBet()
+        {
+            if (Round.Bet == 0) return;
+            SetRound(RoundEngine.ClearBet);
+            HapticLight();
+        }
 
         public void BetAllIn()
         {

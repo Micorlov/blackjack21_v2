@@ -48,10 +48,10 @@ namespace Blackjack.Game.Services
         private static void Pulse(long milliseconds, int amplitude) { }
 #endif
 
-        public void Selection() => Pulse(8, 70);
-        public void Light() => Pulse(14, 110);
-        public void Medium() => Pulse(24, 170);
-        public void Heavy() => Pulse(42, 255);
+        public void Selection() => Pulse(16, 120);
+        public void Light() => Pulse(22, 155);
+        public void Medium() => Pulse(32, 200);
+        public void Heavy() => Pulse(48, 255);
         public void Vibrate() => Pulse(140, 220);
     }
 }
