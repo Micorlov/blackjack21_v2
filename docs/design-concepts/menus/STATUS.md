@@ -11,5 +11,5 @@ Branch `feat/menus` (from `feat/private-room`), worktree `../blackjack21_v2-menu
   - [x] EditMode tests (310 pass), ScenarioShots looked at (also the home at 1080x1920 and 360x800 dp), RulesAudit passes
   - [ ] Not merged with `feat/more-games-link` (Maya, Blackjack Club, live duels, 1.8.17 (29)): the two lines split at
         bce66c7 and both rewrite the lobby and the table, so joining them is its own job
-- [ ] Android build, looked at on an emulator
-- [ ] Installed on the phone (not connected on 2026-12-26 until 04:13)
+- [x] Android build (2026-12-27 01:15), played on an emulator as an offline guest: home, Events, a losing Hot Streak hand, locked rooms
+- [ ] Installed on the phone (not connected; first decide about merging with `feat/more-games-link`)
