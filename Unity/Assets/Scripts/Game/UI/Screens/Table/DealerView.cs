@@ -117,7 +117,7 @@ namespace Blackjack.Game.UI
                 Ui.Text(host, Loc.T("rewardOfferTitle"), Type.Title, Theme.Ivory, TMPro.TextAlignmentOptions.Center, false);
                 return;
             }
-            var title = Ui.Text(host, Loc.T("feltPlaceBets"), Type.Title, Theme.GoldLight, TMPro.TextAlignmentOptions.Center, false);
+            var title = Ui.Text(host, Loc.T("feltPlaceBets"), Type.Title, Theme.Ivory, TMPro.TextAlignmentOptions.Center, false);
             title.fontSize = 18;
             Ui.Text(host, Loc.T("feltDealerWaits"), Type.BodySm, Theme.Ivory, TMPro.TextAlignmentOptions.Center, false);
         }

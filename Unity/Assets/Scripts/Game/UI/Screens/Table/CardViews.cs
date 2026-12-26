@@ -70,7 +70,9 @@ namespace Blackjack.Game.UI
                 pips.Count = court || card.Rank == "A" ? 1 : BlackjackRules.RankValue(card.Rank);
                 pips.Compact = compact;
             }
-            Index(anim, card, color, width, compact, mirrored: false);
+            // The next card can cast a shadow across the exposed rank in a compact fan.
+            var indexInk = compact && color == Theme.CardRed ? Color.Lerp(color, Theme.CardBlack, .38f) : color;
+            Index(anim, card, indexInk, width, compact, mirrored: false);
             if (width >= MirroredIndexFrom) Index(anim, card, color, width, compact, mirrored: true);
             return root;
         }

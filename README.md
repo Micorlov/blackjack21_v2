@@ -741,6 +741,7 @@ lines show the SDK initialising and the anonymous sign-in.
 ### 2026-12-26
 - feat: Added live group duels, tournaments, spectator standings and result replays.
   Tested concurrent clients and deployed only the liveRooms rules to blackjack21-v2.
+- fix: Increased contrast for the betting prompt and red ranks on overlapping seat cards.
 - feat: Added one-round side bets, adjustable pace, reshuffle animation and city passports.
 - feat: Added friend challenges, weekly standings, profiles, daily gifts and private hands.
 - feat: Added VIP rewards, a card album, Maya’s challenge and replay coaching.
