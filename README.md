@@ -180,32 +180,23 @@ A Unity (Android) blackjack game with a multi-seat table and a friends race. Fiv
 - **Stats** — this session and all time (hands, wins, win rate, blackjacks, streaks) plus the
   last ten hands as a colour-and-glyph strip
 - **Navy interface** with gold totals, mint action buttons and four tabs for Home, Stats, Friends and Settings.
-- **Sound effects** — deal, chip, turn, win, lose, push, and blackjack cues, plus spoken
-  "Stand"/"Bust" voice lines when an NPC seat finishes its turn
+- **Sound effects** play for chips, deals, turns, wins, losses, pushes and blackjack.
+- **Dealer voice** — Maya is the only speaker. She calls each opponent’s stand or bust,
+  announces the sweep pot amount or “No sweep pot”, then reads your hand total.
+  In Heads-Up she skips the pot call. She updates your total after a hit, double or split.
+- **Sweep pot lesson** — on the third tutorial hand at tables with a sweep pot, Maya explains
+  where the chips come from and how you win, including ties for the best total. Tap her to
+  replay the explanation while the tip is visible. Dealing or skipping ends it immediately.
 - **Spoken results** follow the outcome tone. Maya reacts to a win, loss, push, sweep or natural.
   The result sheet shows the exact payout. A sweep adds a drum flourish after the voice.
-- **Spoken pot** — once every opponent seat has played and the figure has stopped moving, the
-  dealer pill is read aloud: "Sweep pot, three hundred seventy five dollars", a second ahead of
-  your own hand total. When no seat has forfeited a bet there is nothing to sweep, and the voice
-  says what the pill says — "No sweep pot"
-- **Spoken dealer totals** — the separate table announcer reads each total: "Dealer has fourteen" as the hole
-  card turns over, then just the running total after every card it draws — "eighteen… twenty two"
-  — since naming it once is enough. A natural is called by name ("Dealer has blackjack") and going
-  over is called as what it is ("Dealer busts"), each with the result following it. The dealer
-  waits for its own call-out to finish before touching the next card, so the cards never run ahead
-  of the commentary
-- **Hand-total circle** — your live card total toward 21 (the same number "Soft 19"/"Hard 17"
-  already names) shows in its own circle next to the bet circle, gold-ringed normally, red when
-  busted, and is read aloud as "You have [total]" when the table comes round to you — after every
-  opponent seat has played, a second after the sweep pot has been called, as the last thing said
-  before you act — and again after every hit, double, or split card. Going over 21 is called as
-  "Player busts" rather than as a number
-- **Dealer waits for the room** — the hole card turns over and the dealer then holds its two
-  cards for two full seconds before drawing, so the spoken call-out of the hand you just
-  finished is never talked over by the dealer's turn
-- **One voice at a time** — Maya and the announcer share a queue. Game calls take priority over optional comments. A seat's
-  "Stand"/"Bust" never starts until the hand total before it has finished the word it is on. A
-  line held more than 3s past its cue is dropped rather than said late
+- **Dealer totals** — Maya says “I have fourteen” as the hole card turns over, then calls
+  her running total after each draw. She names a blackjack or bust. She waits at least two
+  seconds after the reveal and lets each total finish before drawing the next card.
+- **Hand-total circle** — your live card total appears beside your bet, ringed in gold
+  until you bust, when it turns red.
+- **Speech and captions** — all spoken lines, including amounts assembled from recorded words,
+  use Maya’s voice channel, captions and mouth animation. Game calls interrupt optional
+  comments. Calls that would start more than three seconds late are dropped.
 - **Voice toggle** — every spoken call-out above (hand totals, results, the sweep pot, and the
   NPC "Stand"/"Bust" lines) can be switched off without silencing the tones, from the onboarding
   screen before the first hand and from Settings → Sound & haptics afterwards. It sits under
@@ -282,7 +273,7 @@ Unity/
 │   ├── Scripts/GameFirebase/  # Firebase-backed services, compiled only when FIREBASE_SDK is defined
 │   ├── Scripts/GameAds/       # AdMob service with consent, compiled only when ADMOB_SDK is defined
 │   ├── Scripts/Editor/        # BuildTools (configure + Android build), ProjectSetup, audio import
-│   ├── Resources/             # Locales (10 JSON files), Sfx (+ spoken amounts), Fonts, Maya
+│   ├── Resources/             # Locales (10 JSON files), Sfx, Fonts, Maya (including voice)
 │   ├── Plugins/Android/       # BlackjackExtras.androidlib: permissions, invite-link intent filter, GoogleIdToken.java (Google account picker)
 │   └── Tests/                 # EditMode (NUnit) and PlayMode (offscreen screenshots)
 ├── tools/                     # install_firebase.sh, install_admob.sh, unpack_unitypackage.py
@@ -294,8 +285,7 @@ admin.html  push-admin.html  dashboard.html   # admin pages (deploy-admin.yml pu
 ```
 
 `tool/gen_voice.py` and `tool/make_icons.py` were written for the removed Flutter tree and still target
-its `assets/` and `android/` output paths; point them at `Unity/Assets/Resources/Sfx` and
-`Unity/Assets/Icons` before using them again.
+its `assets/` and `android/` output paths. The legacy voice generator does not produce Maya’s voice or lip sync.
 
 ### Unity internals
 
@@ -517,15 +507,17 @@ build and on a Play-distributed one. If Play's signing key ever changes, repeat 
 ## Assets
 
 - `Unity/Assets/Resources/Maya/` contains the portrait atlases, fitted body, motion data, city
-  artwork, shaders and 18 English clips with 50 Hz mouth and expression tracks. Adapted from
+  artwork, shaders and 60 English clips with 50 Hz mouth and expression tracks. Adapted from
   the owner’s `pokervsdeller/Unity` project. See [model and motion credits](Unity/Assets/Licenses/DealerPerformance.md).
   `Scripts/Game/UI/Maya/MayaStage.cs` connects the portrait, captions, camera and table events.
   The dress uses the shared `BlackSatin.cginc` shader function for both the actor and the queen.
 
 - `Unity/Assets/Resources/Locales/*.json` — the 10 UI languages (en, he, ar, es, fr, de, pt, ru, ja, zh),
   with right-to-left layout for `ar` and `he`.
-- `Unity/Assets/Resources/Sfx/` — sound effects and the spoken call-outs (`Sfx/num/` holds the spoken
-  amounts, so adding a clip is just adding the file).
+- `Unity/Assets/Resources/Sfx/` holds only nonverbal effects. All dialogue lives in `Maya/Voice/`.
+  Each clip needs a caption and a matching track in `Maya/SpeechTiming.json`. Words used in
+  amounts and totals are 32 kHz mono PCM with their own pauses. Each word ends on a 20 ms
+  boundary so the joined animation stays aligned with the joined audio.
 - `Unity/Assets/Resources/Fonts/` — Sora (Regular/SemiBold/Bold static instances), Instrument Serif
   Italic, Space Mono, and Cinzel Bold (a static 700 instance cut from the OFL variable font in
   `google/fonts`, used only for print on the felt; licence in `Unity/Assets/Licenses/Cinzel-OFL.txt`).
@@ -593,6 +585,7 @@ lines show the SDK initialising and the anonymous sign-in.
 ## Changelog
 
 ### 2026-12-26
+- fix: Maya now voices every call at the table and explains how to win the sweep pot during the tutorial.
 - fix: Betting chips now have ivory centers, beveled rims and shaded edges. Stacked chips cast soft shadows on the felt and show individually rotated edge markings.
 - feat: Added Maya in black satin, voiced reactions with lip sync, city panoramas, a new lobby and redesigned blackjack tables. Renamed the practice player to Mia so she is distinct from the dealer.
 

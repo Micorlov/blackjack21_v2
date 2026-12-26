@@ -5,13 +5,14 @@ namespace Blackjack.EditorTools
 {
     /// <summary>
     /// The voice player reads raw samples to join words into one clip, which needs uncompressed
-    /// "decompress on load" PCM — Unity's default for Android would be Vorbis. Applies to Resources/Sfx.
+    /// "decompress on load" PCM — Unity's default for Android would be Vorbis.
     /// </summary>
     public sealed class AudioImportSettings : AssetPostprocessor
     {
         private void OnPreprocessAudio()
         {
-            if (!assetPath.StartsWith("Assets/Resources/Sfx/")) return;
+            if (!assetPath.StartsWith("Assets/Resources/Sfx/") &&
+                !assetPath.StartsWith("Assets/Resources/Maya/Voice/")) return;
             var importer = (AudioImporter)assetImporter;
             importer.forceToMono = true;
             importer.loadInBackground = false;

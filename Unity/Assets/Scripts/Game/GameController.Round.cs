@@ -518,7 +518,6 @@ namespace Blackjack.Game
         private void StopTableSpeech()
         {
             CancelVoiceTimers();
-            Cancel(ref _dealerTotalTimer);
             _svc.Sound.SilenceVoice();
         }
 

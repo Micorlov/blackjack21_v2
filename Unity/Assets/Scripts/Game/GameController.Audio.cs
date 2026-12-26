@@ -29,6 +29,7 @@ namespace Blackjack.Game
             Cancel(ref _voiceTimer);
             Cancel(ref _potTimer);
             Cancel(ref _handTotalTimer);
+            Cancel(ref _dealerTotalTimer);
             Cancel(ref _celebrationTimer);
         }
 
@@ -47,7 +48,7 @@ namespace Blackjack.Game
             After(HoleCardFlipPause, () => PlaySfx(sfx));
         }
 
-        /// <summary>An opponent seat's "Stand"/"Bust" line, queued behind whatever is already speaking.</summary>
+        /// <summary>Maya calls the opponent's action when their turn ends.</summary>
         private void PlaySpokenVoice(GameVoice voice)
         {
             if (VoiceAllowed) _svc.Sound.PlayVoice(voice);
@@ -160,7 +161,7 @@ namespace Blackjack.Game
         }
 
         /// <summary>
-        /// What the dealer holds, as words. A natural and a bust are named; "Dealer has" is said once, on the
+        /// What the dealer holds, as words. A natural and a bust are named; "I have" is said once, on the
         /// reveal, and later draws are just the running total. Null when there is nothing to say.
         /// </summary>
         private IReadOnlyList<string> DealerTotalWords(bool opening)

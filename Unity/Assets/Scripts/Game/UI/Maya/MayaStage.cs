@@ -28,7 +28,7 @@ namespace Blackjack.Game.UI
         private int _venue = -1, _story;
         private float _silentUntil, _reactAt = -1;
         private RoundState _prior;
-        private bool _table, _greeted;
+        private bool _table, _greeted, _potLesson;
         private string _silentKey, _displayed;
         private Vector2 _size;
 
@@ -163,7 +163,16 @@ namespace Blackjack.Game.UI
             Dress(Venue(hand.Stake?.Key));
             // The betting call sits directly on the pool of light beneath the rail.
             _cloth.color = hand.Phase == RoundPhase.Betting ? Color.Lerp(Color.black, Color.white, .60f) : Color.white;
-            if (_prior == null && hand.Phase == RoundPhase.Betting)
+            var state = _game.State;
+            bool potLesson = TableCatalog.HasSweepPot(hand.Stake) &&
+                Tutorial.Active(state.TutorialDismissed, state.Screen == AppScreen.Table,
+                    state.TutorialRoundsSeen, hand.Phase)?.BodyKey == "coachPotBody";
+            if (potLesson && !_potLesson)
+                ExplainPot();
+            else if (_potLesson && !potLesson && _sound)
+                _sound.SilenceVoice();
+            _potLesson = potLesson;
+            if (!potLesson && _prior == null && hand.Phase == RoundPhase.Betting)
             {
                 Say(!_greeted ? "quickCall" : hand.Stake?.Key == "headsup" ? "deal" : _story > 0 ? "return" : "welcome");
                 _greeted = true;
@@ -199,6 +208,7 @@ namespace Blackjack.Game.UI
 
         private void Talk()
         {
+            if (_potLesson) { ExplainPot(); return; }
             if (!_table || _prior?.Phase == RoundPhase.Betting)
             {
                 Say(Conversation[_story++ % Conversation.Length]);
@@ -211,6 +221,12 @@ namespace Blackjack.Game.UI
                 case RoundPhase.Playing: Say(_prior.Hands.Count > 1 ? "mayaSplit" : "mayaFocus"); break;
                 default: Say("mayaBold"); break;
             }
+        }
+
+        private void ExplainPot()
+        {
+            // The localized coach card remains visible with speech muted.
+            if (Audible) _sound.Comment("sweepIntro", "sweepRule", "sweepTie");
         }
 
         private void Say(string key)
@@ -231,7 +247,7 @@ namespace Blackjack.Game.UI
                 if (!Audible) Say(result);
             }
             var voice = _sound ? _sound.DealerVoice : null;
-            string key = voice && voice.isPlaying && Time.realtimeSinceStartupAsDouble >= _sound.DealerStartsAt
+            string key = voice && voice.isPlaying
                 ? voice.clip.name : Time.unscaledTime < _silentUntil ? _silentKey : null;
             if (_displayed == key) return;
             _displayed = key;
@@ -243,8 +259,9 @@ namespace Blackjack.Game.UI
         {
             _reactAt = -1;
             _prior = null;
+            _potLesson = false;
             _silentKey = null;
-            if (_sound && _sound.DealerVoice && _sound.DealerVoice.isPlaying) _sound.SilenceVoice();
+            if (_sound && _sound.DealerVoice && _sound.DealerVoice.clip) _sound.SilenceVoice();
         }
 
         private void OnDestroy()

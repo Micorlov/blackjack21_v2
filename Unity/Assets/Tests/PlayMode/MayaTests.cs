@@ -29,6 +29,61 @@ namespace Blackjack.PlayTests
             Assert.IsNotNull(Resources.Load<Texture2D>("Maya/DealerQueen"));
             Assert.AreNotEqual(UnitySoundService.ResultKey(GameVoice.PlayerWin), UnitySoundService.ResultKey(GameVoice.Push));
             Assert.AreNotEqual(UnitySoundService.ResultKey(GameVoice.PlayerLose), UnitySoundService.ResultKey(GameVoice.Push));
+            foreach (GameVoice cue in System.Enum.GetValues(typeof(GameVoice)))
+                Assert.IsTrue(clips.Any(c => c.name == UnitySoundService.ResultKey(cue)), cue.ToString());
+            CollectionAssert.AreEquivalent(new[] { "chip", "deal", "win", "lose", "push", "blackjack", "turn", "pot_celebration" },
+                Resources.LoadAll<AudioClip>("Sfx").Select(c => c.name));
+        }
+
+        [UnityTest]
+        public IEnumerator MayaExplainsAndCallsThePot()
+        {
+            var stage = Shots.Create(1080, 2400, 3);
+            var host = new GameObject("Sweep lesson");
+            if (!Object.FindFirstObjectByType<AudioListener>()) host.AddComponent<AudioListener>();
+            var sound = host.AddComponent<UnitySoundService>();
+            var game = host.AddComponent<GameController>();
+            game.Init(new GameServices { Sound = sound }, rng: new System.Random(2), boot: false);
+            game.Force(new AppState { Screen = AppScreen.Lobby, TutorialRoundsSeen = 2 });
+            AppRoot.Attach(stage.Root, game);
+            try
+            {
+                game.EnterTable(TableCatalog.ByKey("headsup"));
+                yield return Shots.Settle(4, .15f);
+                Assert.AreNotEqual("sweepIntro", sound.DealerVoice.clip.name);
+                game.ExitTable();
+                yield return null;
+                game.EnterTable(TableCatalog.ByKey("bronze"));
+                yield return Shots.Capture(stage, "maya_sweep", 5, .45f);
+                Assert.AreEqual("sweepIntro", sound.DealerVoice.clip.name);
+                Assert.IsTrue(stage.Root.GetComponentInChildren<MayaStage>().ShowingCaption);
+                foreach (var next in new[] { "sweepRule", "sweepTie" })
+                {
+                    sound.DealerVoice.time = sound.DealerVoice.clip.length - .1f;
+                    yield return new WaitForSecondsRealtime(.4f);
+                    Assert.AreEqual(next, sound.DealerVoice.clip.name);
+                }
+                game.SkipTutorial();
+                yield return null;
+                Assert.IsFalse(sound.DealerVoice.isPlaying);
+                sound.PlayVoice(GameVoice.NpcStand);
+                Assert.IsNotNull(sound.PlayWords(new[] { "sweep_pot", "two", "hundred", "dollars" }));
+                Assert.AreEqual("npc_stand", sound.DealerVoice.clip.name);
+                yield return new WaitForSecondsRealtime(1f);
+                Assert.AreEqual("Sweep pot two hundred dollars.", DealerActor.Caption(sound.DealerVoice.clip.name));
+                Assert.IsTrue(sound.DealerVoice.isPlaying);
+                game.ToggleVoice();
+                Assert.IsFalse(sound.DealerVoice.isPlaying);
+                game.ToggleVoice();
+                Assert.AreEqual("You have twenty one.", DealerActor.Caption(sound.DealerVoice.clip.name));
+                game.ExitTable();
+                Assert.IsFalse(sound.DealerVoice.isPlaying);
+            }
+            finally
+            {
+                Object.Destroy(host);
+                Shots.Destroy(stage);
+            }
         }
 
         [UnityTest]

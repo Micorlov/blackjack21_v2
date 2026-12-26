@@ -4,7 +4,7 @@ namespace Blackjack.Core
 {
     /// <summary>
     /// A number as the words to say it ("one hundred twenty five" → one, hundred, twenty, five), each
-    /// word naming a clip in Resources/Sfx/num. Empty for 0 or anything past <see cref="Max"/>.
+    /// word naming a clip in Resources/Maya/Voice. Empty for 0 or anything past <see cref="Max"/>.
     /// </summary>
     public static class SpokenAmount
     {

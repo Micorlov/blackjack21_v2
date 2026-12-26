@@ -3,16 +3,10 @@ using UnityEngine;
 
 namespace Blackjack.Game.Services
 {
-    /// <summary>
-    /// Plays tones on one channel and spoken lines on a queued voice channel. Voice lines are scheduled
-    /// back to back so the dealer never talks over itself; words (numbers) are joined into one clip with
-    /// a short gap between them, exactly as the Flutter player joined PCM.
-    /// </summary>
+    /// <summary>Maya speaks on one source so her portrait always follows the audible clip.</summary>
     public sealed class UnitySoundService : MonoBehaviour, ISoundService
     {
         private const float MaxVoiceWait = 3f;
-        private const float WordGapSeconds = 0.045f;
-        private const int VoiceChannels = 4;
 
         private static readonly Dictionary<GameSfx, string> Tones = new Dictionary<GameSfx, string>
         {
@@ -21,21 +15,10 @@ namespace Blackjack.Game.Services
             { GameSfx.PotCelebration, "pot_celebration" },
         };
 
-        private static readonly Dictionary<GameVoice, string> Voices = new Dictionary<GameVoice, string>
-        {
-            { GameVoice.PlayerWin, "player_win" }, { GameVoice.PlayerLose, "player_lose" }, { GameVoice.Push, "player_push" },
-            { GameVoice.PlayerBlackjack, "player_blackjack" }, { GameVoice.PlayerBlackjackPot, "player_blackjack_pot" },
-            { GameVoice.PlayerPot, "player_pot" }, { GameVoice.NpcStand, "npc_stand" }, { GameVoice.NpcBust, "npc_bust" },
-        };
-
-        // A dedicated output lets the portrait follow timeSamples without animating
-        // for the separate announcer (chip counts, totals and other seats).
         public AudioSource DealerVoice { get; private set; }
-        public double DealerStartsAt { get; private set; }
+        private readonly Queue<AudioClip> _pending = new Queue<AudioClip>();
         private bool _comment;
         private AudioSource _tone;
-        private AudioSource[] _voice;
-        private int _next;
         private double _voiceFreeAt;
         private readonly Dictionary<string, AudioClip> _clips = new Dictionary<string, AudioClip>();
         private readonly Dictionary<string, float[]> _samples = new Dictionary<string, float[]>();
@@ -46,18 +29,37 @@ namespace Blackjack.Game.Services
             DealerVoice.playOnAwake = false;
             _tone = gameObject.AddComponent<AudioSource>();
             _tone.playOnAwake = false;
-            _voice = new AudioSource[VoiceChannels];
-            for (var i = 0; i < VoiceChannels; i++)
-            {
-                _voice[i] = gameObject.AddComponent<AudioSource>();
-                _voice[i].playOnAwake = false;
-            }
+        }
+
+        private void Update()
+        {
+            if (DealerVoice.isPlaying) return;
+            if (_pending.Count > 0) StartNext();
+            else if (DealerVoice.clip) SilenceVoice();
+        }
+
+        private void OnDisable()
+        {
+            if (DealerVoice) SilenceVoice();
+        }
+
+        private void StartNext()
+        {
+            ReleaseJoined(DealerVoice.clip);
+            DealerVoice.clip = _pending.Dequeue();
+            DealerVoice.Play();
+        }
+
+        // Pot amounts vary widely. Only keep assembled PCM while playing or queued.
+        private void ReleaseJoined(AudioClip clip)
+        {
+            if (clip && clip.name.Contains("|")) Destroy(clip);
         }
 
         private AudioClip Clip(string path)
         {
             if (_clips.TryGetValue(path, out var cached)) return cached;
-            var clip = Resources.Load<AudioClip>("Sfx/" + path);
+            var clip = Resources.Load<AudioClip>(path);
             if (clip == null) Debug.LogWarning("Missing audio clip " + path);
             _clips[path] = clip;
             return clip;
@@ -65,7 +67,7 @@ namespace Blackjack.Game.Services
 
         public void Play(GameSfx sfx)
         {
-            var clip = Clip(Tones[sfx]);
+            var clip = Clip("Sfx/" + Tones[sfx]);
             if (clip == null) return;
             _tone.Stop();
             _tone.clip = clip;
@@ -75,20 +77,22 @@ namespace Blackjack.Game.Services
         public double? PlayVoice(GameVoice voice)
         {
             var key = ResultKey(voice);
-            if (key != null)
-            {
-                var line = Resources.Load<AudioClip>("Maya/Voice/" + key);
-                if (line) return Speak(line, true);
-            }
-            var clip = Clip(Voices[voice]);
-            return clip == null ? null : Speak(clip);
+            return key == null ? null : PlayWords(new[] { key });
         }
 
         public double? PlayWords(IReadOnlyList<string> words)
         {
             if (words.Count == 0) return null;
-            var joined = Join(words);
-            return joined == null ? null : Speak(joined);
+            var now = Time.realtimeSinceStartupAsDouble;
+            if (_comment) SilenceVoice();
+            // A stale call would describe a previous play.
+            if (_voiceFreeAt - now > MaxVoiceWait) return null;
+            var clip = words.Count == 1 ? Clip("Maya/Voice/" + words[0]) : Join(words);
+            if (!clip) return null;
+            _pending.Enqueue(clip);
+            if (!DealerVoice.isPlaying) StartNext();
+            _voiceFreeAt = System.Math.Max(now, _voiceFreeAt) + clip.length;
+            return _voiceFreeAt;
         }
 
         public static string ResultKey(GameVoice voice) => voice switch
@@ -98,63 +102,45 @@ namespace Blackjack.Game.Services
             GameVoice.PlayerBlackjack or GameVoice.PlayerBlackjackPot => "rareHand",
             GameVoice.PlayerLose => "mayaKind",
             GameVoice.Push => "even",
+            GameVoice.NpcStand => "npc_stand",
+            GameVoice.NpcBust => "npc_bust",
             _ => null
         };
 
-        // A personal aside never holds up a dealer beat or kicks a total out of the queue.
-        public bool Comment(string key)
+        // A comment can be interrupted by the next play. Each sentence has its own caption.
+        public bool Comment(params string[] keys)
         {
-            if (!_comment && _voiceFreeAt > Time.realtimeSinceStartupAsDouble) return false;
-            var line = Resources.Load<AudioClip>("Maya/Voice/" + key);
-            if (!line || !Speak(line, true).HasValue) return false;
+            if (keys.Length == 0 || (!_comment && (DealerVoice.isPlaying || _pending.Count > 0))) return false;
+            SilenceVoice();
+            foreach (var key in keys)
+            {
+                var clip = Clip("Maya/Voice/" + key);
+                if (!clip) { SilenceVoice(); return false; }
+                _pending.Enqueue(clip);
+            }
             _comment = true;
+            StartNext();
             return true;
         }
 
         public void SilenceVoice()
         {
             DealerVoice.Stop();
+            ReleaseJoined(DealerVoice.clip);
+            DealerVoice.clip = null;
+            while (_pending.Count > 0) ReleaseJoined(_pending.Dequeue());
             _comment = false;
-            foreach (var channel in _voice) channel.Stop();
             _voiceFreeAt = 0;
         }
 
-        private double? Speak(AudioClip clip, bool dealer = false)
-        {
-            var now = Time.realtimeSinceStartupAsDouble;
-            if (_comment)
-            {
-                DealerVoice.Stop();
-                _voiceFreeAt = 0;
-                _comment = false;
-            }
-            var start = System.Math.Max(_voiceFreeAt, now);
-            var wait = start - now;
-            // A line that would wait too long is dropped rather than spoken over the wrong moment.
-            if (wait > MaxVoiceWait) return null;
-            var endsAt = start + clip.length;
-            _voiceFreeAt = endsAt;
-
-            var channel = dealer ? DealerVoice : _voice[_next++ % VoiceChannels];
-            if (dealer) DealerStartsAt = start;
-            channel.Stop();
-            channel.clip = clip;
-            if (wait <= 0.001) channel.Play();
-            else channel.PlayScheduled(AudioSettings.dspTime + wait);
-            return endsAt;
-        }
-
-        // Joins word clips (all the same format) with a short silence between them.
+        // Word assets include their own breath space and end on 20 ms animation frames.
         private AudioClip Join(IReadOnlyList<string> words)
         {
-            var key = string.Join("|", words);
-            if (_clips.TryGetValue("join:" + key, out var cached)) return cached;
-
             var parts = new List<float[]>();
             AudioClip first = null;
             foreach (var word in words)
             {
-                var clip = Clip("num/" + word);
+                var clip = Clip("Maya/Voice/" + word);
                 if (clip == null) return null;
                 first ??= clip;
                 if (!_samples.TryGetValue(word, out var data))
@@ -167,23 +153,19 @@ namespace Blackjack.Game.Services
             }
 
             var channels = first.channels;
-            var gap = (int)(first.frequency * WordGapSeconds) * channels;
             var total = 0;
             foreach (var p in parts) total += p.Length;
-            total += gap * (parts.Count - 1);
 
             var buffer = new float[total];
             var at = 0;
             for (var i = 0; i < parts.Count; i++)
             {
-                if (i > 0) at += gap;
                 System.Array.Copy(parts[i], 0, buffer, at, parts[i].Length);
                 at += parts[i].Length;
             }
 
-            var joined = AudioClip.Create("words:" + key, total / channels, channels, first.frequency, false);
+            var joined = AudioClip.Create(string.Join("|", words), total / channels, channels, first.frequency, false);
             joined.SetData(buffer, 0);
-            _clips["join:" + key] = joined;
             return joined;
         }
     }

@@ -124,7 +124,31 @@ namespace Blackjack.Game.UI
             blinkAt=reactedAt+(confidence>0?.68f:split>0?.94f:1.14f);
         }
 
-        public static string Caption(string key) => tracks[key].caption;
+        public static string Caption(string key)
+        {
+            if (tracks.TryGetValue(key, out var single)) return single.caption;
+            var words = key.Split('|');
+            for (int i = 0; i < words.Length; i++)
+            {
+                var word = tracks[words[i]].caption.TrimEnd('.', '!');
+                words[i] = i == 0 ? word : word.ToLowerInvariant();
+            }
+            return string.Join(" ", words) + ".";
+        }
+
+        // Joined clips have no extra gaps. Only the last track keeps its neutral end sample.
+        static SpeechTrack TrackFor(string key)
+        {
+            if (tracks.TryGetValue(key, out var single)) return single;
+            var frames = new List<int>();
+            foreach (var word in key.Split('|'))
+            {
+                var part = tracks[word].frames;
+                frames.AddRange(new ArraySegment<int>(part, 0, part.Length - 1));
+            }
+            frames.Add(0);
+            return new SpeechTrack { clip = key, frames = frames.ToArray() };
+        }
 
         public void Resize(float size, float visible, float right)
         {

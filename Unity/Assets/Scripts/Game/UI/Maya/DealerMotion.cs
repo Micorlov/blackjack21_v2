@@ -62,7 +62,7 @@ namespace Blackjack.Game.UI
             if(voice && (voice.clip!=last || (playing && (!wasPlaying || seconds+.09f<previousAudioTime))))
             {
                 last=voice.clip;line=null;
-                if(last) tracks.TryGetValue(last.name,out line);
+                if(last) line=TrackFor(last.name);
                 voiceStart=now-seconds;
                 phraseBreak=line?.PhraseBreak() ?? -1;
                 string key=last?last.name:"";

@@ -28,6 +28,7 @@ namespace Blackjack.EditorTools
         public static void ReimportAudio()
         {
             AssetDatabase.ImportAsset("Assets/Resources/Sfx", ImportAssetOptions.ImportRecursive | ImportAssetOptions.ForceUpdate);
+            AssetDatabase.ImportAsset("Assets/Resources/Maya/Voice", ImportAssetOptions.ImportRecursive | ImportAssetOptions.ForceUpdate);
             AssetDatabase.SaveAssets();
             Debug.Log("Audio reimported");
             EditorApplication.Exit(0);
