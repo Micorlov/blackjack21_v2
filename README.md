@@ -43,19 +43,13 @@ A Unity (Android) blackjack game with a multi-seat table and a friends race. Fiv
   site has no separate Terms page, so both links use it; the in-app Terms page still exists in Settings). The game, the ad
   SDK and therefore Google's consent form (EEA, UK, Switzerland only) wait until ACCEPT is tapped; acceptance is kept in
   PlayerPrefs (`termsAcceptedV1`), so players who update from an older version see it once too.
-- **Ads through Google AdMob** — every ad is between hands or chosen by the player, never mid-hand, on app open or on exit.
-  **Between-hands ad:** when a finished hand clears, never in the coached first hands, once at least **5 hands** have
-  passed **and** at least **4 minutes** since the last one (both limits apply; constants in `AdPacing`). As in 1.8.5, the
-  ad opens at once on the Next Hand tap, with no delay and no input blocker. **Rewarded video for chips:** a lobby card "Watch an ad for free chips" and a route in
-  the Out of chips sheet each pay **500 play chips** for a video watched through, with a **30-minute cooldown** and at most
-  **5 per local day** (`AdReward`). **Out of chips means the video and nothing else:** while a video can play, the table's
-  button under the chips and the Out of chips sheet each show one mint "Watch a video for 500 chips" button; the free rebuy,
-  daily bonus and invite routes appear only when no video can play (none loaded, cooling down, or the daily cap is reached),
-  so a player is never left without a way back. When the stack falls under **3 minimum bets** between hands, a dismissible sheet offers
-  the same video once per dip ("No thanks" closes it; nothing plays unless tapped). **Banner:** one adaptive banner at the
-  bottom of every screen; the layout reserves its height, so it never covers table buttons, room cards or Settings
-  switches. Each paid impression is logged to Firebase as `ad_paid` with its value. Consent comes first where the law requires it (Google's User Messaging Platform), the Teen ad treatment and
-  rating cap are unchanged, and Settings offers **Privacy choices**. The game simply carries on when no ad is loaded.
+- **Ads through Google AdMob** — an adaptive banner has reserved space below the game. After the tutorial,
+  an interstitial can open on Next Hand after at least **5 hands**, with a **4-minute gap** between ads in a session.
+  Players can choose a video in the lobby or when their stack falls below three minimum bets for **500 extra chips**.
+  Below the table minimum, the video instead offers a **rebuy to 1,000 chips**. A stack of 12 gets 988 chips.
+  The free rebuy remains available on its own four-hour timer. Both video rewards share a **30-minute cooldown**
+  and a cap of **5 per local day**. Only a completed, rewarded view spends a slot. With reports enabled,
+  `ad_reward_earned` records the placement and chips granted. Paid impressions use `ad_paid`.
 - **Guest play** — Choose **Allow** or **Not now** for optional usage and crash reports.
   Both choices open the coached Bronze table with no bet placed. Google sign-in remains optional in Settings.
   Returning players without a previous choice see the question once in the lobby.
@@ -114,10 +108,9 @@ A Unity (Android) blackjack game with a multi-seat table and a friends race. Fiv
   the uid so a deletion request can name it. The save on the phone is not reset; the next launch starts a new anonymous
   guest. `hosting/delete-account.html` is the matching web request page (email, answered within 30 days).
   **Needs `firestore.rules` deployed first** (see `deploy-staging/` in the release package).
-- **Age and consent** — the game is for ages 13+ and asks no age; it never sets UMP's under-age tag (that would
-  suppress the form). Google's UMP decides from the device's location whether to ask (EEA, UK, Switzerland) and shows
-  its form on first launch only there; ads and Analytics wait for it (`CanRequestAds`). Ads always use Teen treatment,
-  never personalised ads or remarketing; rating cap Teen. The answer is mapped to Firebase consent mode
+- **Age and consent** — the game is for adults aged 18+. Google's UMP determines whether to show a consent form.
+  Ads wait for `CanRequestAds` and have a content rating cap of MA. Personalisation depends on consent.
+  The answer is mapped to Firebase consent mode
   (`analytics_storage`, `ad_storage`, `ad_user_data`, `ad_personalization`, from the IAB TCF purpose consents UMP stores).
   Firebase Analytics, Crashlytics, play time and the game's install and error reports require an explicit opt-in.
   The Android manifest disables automatic collection by default. The game ignores older automatic defaults

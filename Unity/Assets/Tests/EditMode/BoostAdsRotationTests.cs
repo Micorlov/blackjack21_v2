@@ -167,6 +167,63 @@ namespace Blackjack.Core.Tests
         }
 
         [Test]
+        public void VideoRebuy_refillsToTheTarget_duringFreeCooldown_andSharesTheVideoLimit()
+        {
+            _rig = new Rig();
+            _rig.Ads.RewardedReady = true;
+            var lastFree = _rig.Now.AddHours(-1);
+            _rig.C.Set(s => s with { Screen = AppScreen.Table, LastRebuyAt = lastFree,
+                Round = s.Round with { Stake = T.Bronze, Chips = 12 } });
+            _rig.C.WatchAdForRebuy();
+            Assert.AreEqual(Rebuy.Chips, _rig.Round.Chips);
+            Assert.AreEqual(lastFree, _rig.C.State.LastRebuyAt);
+            Assert.AreEqual(Rebuy.Chips, _rig.Store.Saved.Chips);
+            Assert.AreEqual(1, _rig.Store.Saved.AdRewardsToday);
+            _rig.C.Set(s => s with { Round = s.Round with { Chips = 0 } });
+            _rig.C.WatchAdForRebuy();
+            _rig.C.WatchAdForChips();
+            Assert.AreEqual(0, _rig.Round.Chips);
+            _rig.Now += AdReward.Cooldown;
+            _rig.C.WatchAdForRebuy();
+            Assert.AreEqual(Rebuy.Chips, _rig.Round.Chips);
+            Assert.AreEqual(2, _rig.C.State.AdRewardsToday);
+        }
+
+        [Test]
+        public void VideoRebuy_unloadedOrSkippedDoesNotConsumeEitherRebuy()
+        {
+            _rig = new Rig();
+            _rig.C.Set(s => s with { Screen = AppScreen.Table, Round = s.Round with { Stake = T.Bronze, Chips = 0 } });
+            _rig.C.WatchAdForRebuy();
+            _rig.Ads.RewardedReady = true;
+            _rig.Ads.RewardEarned = false;
+            _rig.C.WatchAdForRebuy();
+            Assert.AreEqual(0, _rig.Round.Chips);
+            Assert.IsNull(_rig.C.State.LastAdRewardAt);
+            Assert.IsNull(_rig.C.State.LastRebuyAt);
+            Assert.AreEqual(0, _rig.C.State.AdRewardsToday);
+            _rig.C.Rebuy();
+            Assert.AreEqual(Rebuy.Chips, _rig.Round.Chips);
+        }
+
+        [Test]
+        public void VideoRebuy_onlyBelowMinimumWhileBetting_andNeverAboveDailyCap()
+        {
+            _rig = new Rig();
+            _rig.Ads.RewardedReady = true;
+            _rig.C.Set(s => s with { Screen = AppScreen.Table, Round = s.Round with { Stake = T.Bronze, Chips = T.Bronze.Min } });
+            _rig.C.WatchAdForRebuy();
+            Assert.AreEqual(T.Bronze.Min, _rig.Round.Chips);
+            _rig.C.Set(s => s with { Round = s.Round with { Chips = 0, Phase = RoundPhase.Playing } });
+            _rig.C.WatchAdForRebuy();
+            Assert.IsNull(_rig.C.State.LastAdRewardAt);
+            _rig.C.Set(s => s with { Round = s.Round with { Phase = RoundPhase.Betting },
+                AdRewardsToday = AdReward.DailyCap, AdRewardsDayKey = Points.DayKeyOf(_rig.Now) });
+            _rig.C.WatchAdForRebuy();
+            Assert.AreEqual(0, _rig.Round.Chips);
+        }
+
+        [Test]
         public void LowChipsOffer_firesOncePerDip_onlyWhenAVideoIsAvailable()
         {
             _rig = new Rig();
@@ -288,6 +345,7 @@ namespace Blackjack.Core.Tests
             var en = Table("en");
             var keys = new[]
             {
+                "videoRebuy", "videoRebuyBody", "freeRebuy", "rewardNotEarned",
                 "comebackLabel", "comebackSublabel", "guideComebackBody", "rewardOfferTitle", "rewardOfferBody", "rewardWatchAction",
                 "rewardNoThanks", "rewardCardTitle", "rewardCardReady", "rewardCardTomorrow", "notifDailySublabel", "settingsSectionPrivacy",
                 "analyticsAskTitle", "analyticsAskBody", "analyticsAllow", "analyticsNotNow",

@@ -605,6 +605,7 @@ namespace Blackjack.Game
         /// <summary>Tops the bankroll back up (never down), gated by a cooldown so running out of chips costs something.</summary>
         public void Rebuy()
         {
+            if (_fullscreenAd) return;
             var now = _now();
             if (!Core.Rebuy.IsReady(State.LastRebuyAt, now))
             {

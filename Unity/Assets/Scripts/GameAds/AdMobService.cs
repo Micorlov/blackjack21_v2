@@ -296,15 +296,39 @@ namespace Blackjack.Game.Ads
             if (ad == null) { done(false); return; }
 
             var earned = false;
+            var closed = false;
+            var finished = false;
             void Finish()
             {
+                if (finished) return;
+                finished = true;
                 ad.Destroy();
                 LoadRewarded();
                 done(earned);
             }
-            ad.OnAdFullScreenContentClosed += Finish;
-            ad.OnAdFullScreenContentFailed += _ => Finish();
-            ad.Show(_ => earned = true);
+            // Some mediation adapters report the reward after the close callback.
+            System.Collections.IEnumerator AwaitReward()
+            {
+                yield return new WaitForSecondsRealtime(2f);
+                Finish();
+            }
+            ad.OnAdFullScreenContentClosed += () =>
+            {
+                if (closed || finished) return;
+                closed = true;
+                if (earned || GameBootstrap.Controller == null) Finish();
+                else GameBootstrap.Controller.StartCoroutine(AwaitReward());
+            };
+            ad.OnAdFullScreenContentFailed += error =>
+            {
+                Debug.LogWarning("Rewarded ad did not open: " + error);
+                Finish();
+            };
+            ad.Show(_ =>
+            {
+                earned = true;
+                if (closed) Finish();
+            });
         }
 
         public bool InterstitialReady

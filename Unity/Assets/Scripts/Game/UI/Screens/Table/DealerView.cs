@@ -66,8 +66,9 @@ namespace Blackjack.Game.UI
             RefreshCards(r, step, s.FourColorDeck);
             _boxHost.At(cardsX + rowWidth + BoxGap, top + Theme.Sm, new Vector2(0, 1));
 
-            var callSig = count == 0 && r.Phase == RoundPhase.Betting ? "call" + Loc.Code : "";
-            _call.Update(callSig, host => { if (callSig.Length > 0) BuildCall(host); });
+            var shortStack = r.Stake != null && r.Chips < r.Stake.Min;
+            var callSig = count == 0 && r.Phase == RoundPhase.Betting ? $"call|{shortStack}|{Loc.Code}" : "";
+            _call.Update(callSig, host => { if (callSig.Length > 0) BuildCall(host, shortStack); });
             LayoutRebuilder.ForceRebuildLayoutImmediate(_callHost);
             var callTop = m.Y(FeltMetrics.CallTop);
             _callHost.At(m.CentreX, callTop);
@@ -109,8 +110,13 @@ namespace Blackjack.Game.UI
             Ui.Text(card, label, Type.Numeral(15), bust ? Theme.LoseOnPanel : Theme.Ivory, TMPro.TextAlignmentOptions.Left, false);
         }
 
-        private static void BuildCall(RectTransform host)
+        private static void BuildCall(RectTransform host, bool shortStack)
         {
+            if (shortStack)
+            {
+                Ui.Text(host, Loc.T("rewardOfferTitle"), Type.Title, Theme.Ivory, TMPro.TextAlignmentOptions.Center, false);
+                return;
+            }
             var title = Ui.Text(host, Loc.T("feltPlaceBets"), Type.Title, Theme.GoldLight, TMPro.TextAlignmentOptions.Center, false);
             title.fontSize = 18;
             Ui.Text(host, Loc.T("feltDealerWaits"), Type.BodySm, Theme.Ivory, TMPro.TextAlignmentOptions.Center, false);

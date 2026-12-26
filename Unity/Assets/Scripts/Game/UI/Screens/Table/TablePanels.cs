@@ -127,17 +127,16 @@ namespace Blackjack.Game.UI
 
             // Below the table minimum the rebuy must appear before the stack hits zero.
             if (r.Chips >= (stake?.Min ?? TableCatalog.StartingChips)) return;
-            // Out of chips offers the video and nothing else; the rebuy and the other routes are the fallback when none can play.
-            if (_g.RewardedOfferAvailable)
+            var ready = Core.Rebuy.IsReady(s.LastRebuyAt, DateTime.Now);
+            if (_g.NeedsTableRebuy && _g.RewardedOfferAvailable)
             {
-                W.SeatButton(col, Loc.Or("routeWatchAdAction", "Watch a video for {chips} chips", ("chips", TableCatalog.FormatChips(AdReward.Chips))),
-                    null, W.Finish.Gold, _g.WatchAdForChips, true, W.SeatButtonShort);
+                W.SeatButton(col, RewardedOfferSheet.RebuyAction, null, W.Finish.Gold, _g.WatchAdForRebuy, true, W.SeatButtonShort);
+                if (ready) W.TextLink(col, RewardedOfferSheet.FreeAction, _g.Rebuy, Theme.Gold, 15);
                 return;
             }
-            var ready = Core.Rebuy.IsReady(s.LastRebuyAt, DateTime.Now);
-            W.SeatButton(col, ready ? Loc.T("rebuyButtonLabel", ("chips", 1000)) : Loc.T("gameChipOptions"), null, W.Finish.Gold,
+            W.SeatButton(col, ready ? RewardedOfferSheet.FreeAction : Loc.T("gameChipOptions"), null, W.Finish.Gold,
                 ready ? (Action)_g.Rebuy : () => OutOfChipsSheet.Show(_g, _overlays), true, W.SeatButtonShort);
-            W.TextLink(col, Loc.T("gameChipOptions"), () => OutOfChipsSheet.Show(_g, _overlays), Theme.Gold, 15);
+            if (ready) W.TextLink(col, Loc.T("gameChipOptions"), () => OutOfChipsSheet.Show(_g, _overlays), Theme.Gold, 15);
         }
 
         // ---- insurance ------------------------------------------------------------------------------

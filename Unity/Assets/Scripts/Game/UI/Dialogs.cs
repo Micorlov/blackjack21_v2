@@ -85,21 +85,24 @@ namespace Blackjack.Game.UI
             var bonusReady = DailyBonus.IsReady(s.LastDailyBonusClaimAt, now);
             var rebuyReady = Core.Rebuy.IsReady(s.LastRebuyAt, now);
             var adCooled = AdReward.IsAvailable(s.LastAdRewardAt, s.AdRewardsToday, s.AdRewardsDayKey, now);
-            var adLoaded = g.Services.Ads.RewardedReady;
             g.Services.Analytics.LogEvent(Services.AnalyticsEvent.OutOfChips);
+            if (g.RewardedOfferAvailable)
+            {
+                RewardedOfferSheet.Show(g, overlays);
+                return;
+            }
 
             var routes = new List<Route>
             {
                 new Route("replay", Loc.Or("routeRebuy", "Table rebuy"),
                     rebuyReady ? Loc.Or("routeRebuyReady", "Tops your stack back up to {chips}", ("chips", TableCatalog.FormatChips(Core.Rebuy.Chips)))
                                : Loc.Or("routeReadyIn", "Ready in {time}", ("time", Core.Rebuy.CountdownLabel(s.LastRebuyAt.Value, now))),
-                    rebuyReady, Loc.T("rebuyButtonLabel", ("chips", TableCatalog.FormatChips(Core.Rebuy.Chips))), g.Rebuy),
+                    rebuyReady, RewardedOfferSheet.FreeAction, g.Rebuy),
                 new Route("play", Loc.Or("routeWatchAd", "Watch a video"),
                     !adCooled ? (AdReward.LeftToday(s.AdRewardsToday, s.AdRewardsDayKey, now) == 0 ? Loc.T("rewardCardTomorrow")
                         : Loc.Or("routeReadyIn", "Ready in {time}", ("time", AdReward.CountdownLabel(s.LastAdRewardAt.Value, now))))
-                    : adLoaded ? Loc.Or("routeWatchAdReady", "A short ad pays {chips} chips", ("chips", TableCatalog.FormatChips(AdReward.Chips)))
                     : Loc.Or("routeWatchAdNone", "No video right now, try again soon"),
-                    adCooled && adLoaded, Loc.Or("routeWatchAdAction", "Watch a video for {chips} chips", ("chips", TableCatalog.FormatChips(AdReward.Chips))), g.WatchAdForChips),
+                    false, null, null),
                 new Route("gift", Loc.Or("dailyBonus", "Daily bonus"),
                     bonusReady ? Loc.Or("routeBonusReady", "Waiting for you in the lobby")
                                : Loc.Or("routeNextIn", "Next in {time}", ("time", DailyBonus.CountdownLabel(s.LastDailyBonusClaimAt.Value, now))),
@@ -108,9 +111,6 @@ namespace Blackjack.Game.UI
                     Loc.Or("routeInviteDetail", "They join your race, you both get chips"), true,
                     Loc.Or("routeInviteAction", "Invite on WhatsApp"), g.ShareInviteWhatsApp),
             };
-            // Out of chips offers the video and nothing else. The free routes are only the fallback for when no video can
-            // play (none loaded, cooling down, daily cap), so the player is never left without a way back.
-            if (routes[1].Ready) routes = new List<Route> { routes[1] };
             // Exactly one gold button, and only when something is available right now.
             var first = routes.FirstOrDefault(r => r.Ready);
 
@@ -146,17 +146,30 @@ namespace Blackjack.Game.UI
     /// <summary>The player-chosen "watch a video for chips" offer shown when the stack runs low. Dismissible; nothing plays unless tapped.</summary>
     public static class RewardedOfferSheet
     {
+        public static string RebuyAction => Loc.T("videoRebuy", ("chips", TableCatalog.FormatChips(Core.Rebuy.Chips)));
+        public static string FreeAction => Loc.T("freeRebuy", ("chips", TableCatalog.FormatChips(Core.Rebuy.Chips)));
+
         public static void Show(GameController g, Overlays overlays)
         {
-            var chips = TableCatalog.FormatChips(AdReward.Chips);
+            var rebuy = g.NeedsTableRebuy;
+            var chips = TableCatalog.FormatChips(rebuy ? Core.Rebuy.Chips : AdReward.Chips);
             overlays.Sheet((sheet, close) =>
             {
                 var col = Ui.VStack(sheet, 0, Ui.Pad(0, 6, 0, 0), TextAnchor.UpperCenter, true, "RewardedOffer");
                 Ui.Text(col, Loc.T("rewardOfferTitle"), 32, Theme.TextPrimary, FontKind.SerifItalic, TextAlignmentOptions.Center, false);
                 Ui.Spacer(col, 4);
-                Ui.Text(col, Loc.T("rewardOfferBody", ("chips", chips)), 13, Theme.TextMuted, FontKind.Sora, TextAlignmentOptions.Center, true);
+                Ui.Text(col, Loc.T(rebuy ? "videoRebuyBody" : "rewardOfferBody", ("chips", chips)), 13, Theme.TextMuted, FontKind.Sora, TextAlignmentOptions.Center, true);
                 Ui.Spacer(col, Theme.Lg);
-                W.GoldButton(col, Loc.T("rewardWatchAction", ("chips", chips)), () => { close(); g.WatchAdForChips(); }, 16, 0, 17);
+                W.GoldButton(col, rebuy ? RebuyAction : Loc.T("rewardWatchAction", ("chips", chips)), () =>
+                {
+                    close();
+                    if (rebuy) g.WatchAdForRebuy(); else g.WatchAdForChips();
+                }, 16, 0, 17);
+                if (rebuy && Core.Rebuy.IsReady(g.State.LastRebuyAt, DateTime.Now))
+                {
+                    Ui.Spacer(col, Theme.Sm);
+                    W.OutlinePill(col, FreeAction, () => { close(); g.Rebuy(); });
+                }
                 Ui.Spacer(col, Theme.Sm);
                 W.OutlinePill(col, Loc.T("rewardNoThanks"), close);
             });

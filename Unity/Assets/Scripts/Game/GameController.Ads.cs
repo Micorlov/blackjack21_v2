@@ -38,30 +38,48 @@ namespace Blackjack.Game
             LowChipsOffer?.Invoke();
         }
 
-        /// <summary>Plays a video and pays out only if the player watched it through.</summary>
-        public void WatchAdForChips()
+        public bool NeedsTableRebuy => State.Screen == AppScreen.Table && State.Round.Phase == RoundPhase.Betting
+            && State.Round.Stake != null && State.Round.Chips < State.Round.Stake.Min;
+
+        public void WatchAdForChips() => WatchRewardedVideo(rebuy: false);
+
+        // A table rebuy fills the stack to the usual rebuy amount. Only the video quota is spent.
+        public void WatchAdForRebuy()
         {
-            var now0 = _now();
-            if (!AdReward.IsAvailable(State.LastAdRewardAt, State.AdRewardsToday, State.AdRewardsDayKey, now0) || !_svc.Ads.RewardedReady) return;
+            if (NeedsTableRebuy) WatchRewardedVideo(rebuy: true);
+        }
+
+        private void WatchRewardedVideo(bool rebuy)
+        {
+            if (_fullscreenAd) return;
+            if (!RewardedOfferAvailable) { ShowToast(Loc.T("routeWatchAdNone")); return; }
+            var completed = false;
             _fullscreenAd = true;
             _svc.Ads.ShowRewarded(earned =>
             {
+                if (completed) return;
+                completed = true;
                 _fullscreenAd = false;
-                if (!earned) return;
+                if (!earned) { ShowToast(Loc.T("rewardNotEarned")); return; }
                 var at = _now();
                 var paid = AdReward.PaidToday(State.AdRewardsToday, State.AdRewardsDayKey, at) + 1;
+                var grant = rebuy ? Math.Max(0, Core.Rebuy.Chips - State.Round.Chips) : AdReward.Chips;
                 Set(s => s with
                 {
-                    Round = s.Round with { Chips = s.Round.Chips + AdReward.Chips },
+                    Round = s.Round with { Chips = s.Round.Chips + grant },
                     LastAdRewardAt = at,
                     AdRewardsToday = paid,
                     AdRewardsDayKey = Points.DayKeyOf(at),
                 });
                 ScheduleSave();
-                ShowToast(Loc.Or("toastAdChips", "+{chips} chips", ("chips", TableCatalog.FormatChips(AdReward.Chips))));
+                FlushSave();
+                ShowToast(Loc.Or("toastAdChips", "+{chips} chips", ("chips", TableCatalog.FormatChips(grant))));
                 PlaySfx(GameSfx.Win);
                 HapticMedium();
-                _svc.Analytics.LogEvent(AnalyticsEvent.AdRewardEarned);
+                _svc.Analytics.LogEvent(AnalyticsEvent.AdRewardEarned, new Dictionary<string, object>
+                {
+                    ["placement"] = rebuy ? "table_rebuy" : "chip_bonus", ["chips"] = grant,
+                });
             });
         }
 
