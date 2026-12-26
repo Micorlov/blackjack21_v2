@@ -274,7 +274,7 @@ namespace Blackjack.Game.UI
 
         private static bool Diamond(float u, float v) => Mathf.Abs(u) / 0.72f + Mathf.Abs(v) / 0.95f <= 1f;
 
-        private static bool Spade(float u, float v)
+        internal static bool Spade(float u, float v)
         {
             // An upside-down heart for the head, a flared stem for the foot.
             if (Heart(u * 1.05f, -(v - 0.2f) * 1.1f) && v > -0.45f) return true;

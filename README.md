@@ -593,6 +593,7 @@ lines show the SDK initialising and the anonymous sign-in.
 ## Changelog
 
 ### 2026-12-26
+- fix: Betting chips now have ivory centers, beveled rims and shaded edges. Stacked chips cast soft shadows on the felt and show individually rotated edge markings.
 - feat: Added Maya in black satin, voiced reactions with lip sync, city panoramas, a new lobby and redesigned blackjack tables. Renamed the practice player to Mia so she is distinct from the dealer.
 
 ### 2026-12-11

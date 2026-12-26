@@ -14,10 +14,10 @@ namespace Blackjack.Game.UI
         private const float FixtureTexels = 4f;
 
         /// <summary>Bakes <paramref name="shade"/> (pixel centre, y down from the top) into a cached sprite.</summary>
-        private static Sprite Bake(string key, int w, int h, Func<float, float, Color> shade, Vector4 border = default)
+        private static Sprite Bake(string key, int w, int h, Func<float, float, Color> shade, Vector4 border = default, bool mipmaps = false)
         {
             if (SpriteCache.TryGetValue(key, out var cached)) return cached;
-            var tex = NewTexture(w, h);
+            var tex = NewTexture(w, h, mipmaps: mipmaps);
             var pixels = new Color32[w * h];
             for (var y = 0; y < h; y++)
             for (var x = 0; x < w; x++)
@@ -74,83 +74,113 @@ namespace Blackjack.Game.UI
 
         // ---- chips ------------------------------------------------------------------------------------
 
-        private static readonly Color ChipEdgeWhite = Theme.Hex(0xFFF4EFE4);
+        private static readonly Color ChipIvory = Theme.Hex(0xFFFFF4DC);
+        private static readonly Color ChipBrass = Theme.Hex(0xFFE6B96D);
+        public const float ChipDepth = 0.06f; // fraction of the button height below the face
 
-        /// <summary>
-        /// A casino chip from above: the colour field, a thin white ring, a coloured band, and eight white edge
-        /// spots round the rim (the design's repeating conic stripe).
-        /// </summary>
-        public static Sprite Chip(Color color)
+        /// <summary>Soft contact shadow, stretched to the footprint of a chip or stack.</summary>
+        public static Sprite ChipShadow() => Bake("chipShadow", 96, 96, (px, py) =>
         {
-            const int size = 192;
-            return Bake("seatChip" + ColorUtility.ToHtmlStringRGB(color), size, size, (px, py) =>
-            {
-                var r = size / 2f;
-                var dx = px - r;
-                var dy = py - r;
-                var dist = Mathf.Sqrt(dx * dx + dy * dy) / r;
-                var cover = Mathf.Clamp01((1f - dist) * r + 0.5f);
-                if (cover <= 0f) return Color.clear;
-                Color c;
-                if (dist < 0.46f) c = color;
-                else if (dist < 0.505f) c = Mix(color, Color.white, 0.85f);
-                else if (dist < 0.64f) c = color;
-                else
-                {
-                    var angle = Mathf.Repeat(Mathf.Atan2(dy, dx) * Mathf.Rad2Deg + 90f, 45f);
-                    c = angle < 14f ? ChipEdgeWhite : color;
-                }
-                // The inner edge of the rim and a hairline round the outside, as the design's inset shadow.
-                c = Mix(c, Color.black, Mathf.Clamp01(1f - Mathf.Abs(dist - 0.645f) * r) * 0.25f);
-                c = Mix(c, Color.black, Mathf.Clamp01((dist - 0.97f) * 30f) * 0.25f);
-                return WithA(c, cover);
-            });
+            var x = (px - 48f) / 48f;
+            var y = (py - 48f) / 48f;
+            var falloff = Mathf.Clamp01((1f - x * x - y * y) * 1.8f);
+            return WithA(Color.black, falloff * falloff * 0.78f);
+        });
+
+        public static Sprite Chip(Color color, bool labelled = false)
+        {
+            var size = labelled ? 256 : 160;
+            return BakeChips($"seatChip{ColorUtility.ToHtmlStringRGB(color)}{labelled}", color,
+                size, size, 1, size * ChipDepth, labelled);
         }
 
-        /// <summary>
-        /// A stack of <paramref name="count"/> chips seen from the side, <paramref name="diameter"/> units wide: ridged
-        /// coloured slices with white edge marks, shaded at the sides, under an elliptical top face.
-        /// </summary>
         public static Sprite ChipStack(Color color, int count, float diameter)
         {
             count = Mathf.Clamp(count, 1, 12);
-            const float slice = 4f;
-            var capHalf = diameter * 0.18f;
             var w = Mathf.CeilToInt(diameter * FixtureTexels);
-            var h = Mathf.CeilToInt((count * slice + 2f * capHalf) * FixtureTexels);
-            var key = $"stack{ColorUtility.ToHtmlStringRGB(color)}x{count}@{diameter:0}";
+            var slice = w * 0.105f;
+            var h = Mathf.CeilToInt(w * 0.40f + count * slice);
+            return BakeChips($"stack{ColorUtility.ToHtmlStringRGB(color)}x{count}@{w}", color,
+                w, h, count, slice, false);
+        }
+
+        // Project the same cylinder for buttons and bets. The front half of the ellipse determines
+        // both the curved seam between layers and the angle where a face insert meets the wall.
+        private static Sprite BakeChips(string key, Color clay, int w, int h, int count, float slice, bool labelled)
+        {
+            var rx = w * 0.5f;
+            var ry = (h - count * slice) * 0.5f;
+            // Vary the orientation by denomination without rotating the printed value.
+            var rotation = 60f * (clay.r + 0.5f * clay.b);
             return Bake(key, w, h, (px, py) =>
             {
-                var u = px / FixtureTexels;           // units across
-                var v = py / FixtureTexels;           // units down
-                var rx = diameter / 2f;
-                var nx = (u - rx) / rx;               // -1..1 across the chip
-                var bodyTop = capHalf;
-                var bodyBottom = capHalf + count * slice;
-                // The bottom is the lower half of an ellipse, like the cap.
-                var bottomEdge = bodyBottom + capHalf * Mathf.Sqrt(Mathf.Max(0f, 1f - nx * nx));
-                Color c = Color.clear;
-                if (v >= bodyTop && v <= bottomEdge && Mathf.Abs(nx) <= 1f)
+                var x = px / rx - 1f;
+                var y = py / ry - 1f;
+                var front = Mathf.Sqrt(1f - x * x);
+                var depth = (py - ry * (1f + front)) / slice;
+                if (y < -front || depth >= count) return Color.clear;
+
+                var layer = Mathf.Max(0, Mathf.FloorToInt(depth));
+                var angle = Mathf.Atan2(depth > 0f ? front : y, x) * Mathf.Rad2Deg;
+                // Fixed offsets keep the lower chips in place as the stack grows.
+                var sector = Mathf.Repeat(angle + rotation + (count - layer - 1) * 23f, 60f);
+                var spot = Mathf.Abs(sector - 30f);
+                var edge = spot < 10f ? ChipIvory : clay;
+                if (spot < 2.4f) edge = Mix(clay, Color.black, 0.36f);
+
+                Color c;
+                if (depth <= 0f)
                 {
-                    var across = u / diameter;
-                    var mark = (across > 0.16f && across < 0.26f) || (across > 0.74f && across < 0.84f);
-                    c = mark ? ChipEdgeWhite : color;
-                    if (Mathf.Repeat(v - bodyTop, slice) > slice * 0.8f) c = Mix(c, Color.black, 0.4f);
-                    var shade = across < 0.3f ? (0.3f - across) / 0.3f * 0.35f : across > 0.65f ? (across - 0.65f) / 0.35f * 0.4f : 0f;
-                    c = WithA(Mix(c, Color.black, shade), 1f);
+                    c = ChipFace(clay, edge, x, y, sector, labelled);
                 }
-                // The top face: an ellipse with the chip's ring.
-                var ey = (v - capHalf) / capHalf;
-                var e = nx * nx + ey * ey;
-                if (e <= 1f)
+                else
                 {
-                    var rr = Mathf.Sqrt(e);
-                    var top = rr < 0.44f ? color : rr < 0.53f ? ChipEdgeWhite : color;
-                    top = Mix(top, Color.black, Mathf.Clamp01((rr - 0.92f) * 12f) * 0.3f);
-                    c = WithA(top, 1f);
+                    var t = depth - layer;
+                    var light = Mathf.Clamp01(0.85f * front - 0.48f * x);
+                    c = edge * (0.38f + 0.42f * light);
+                    c = Mix(c, Color.white, 0.09f * Mathf.Pow(light, 8f));
+                    // Reflected light along the upper lip and occlusion below each chip.
+                    c = Mix(c, Color.white, (0.06f + 0.30f * light) * Mathf.Clamp01(1f - t * 4f));
+                    c = Mix(c, Color.black, 0.78f * Mathf.Clamp01((t - 0.60f) / 0.40f));
                 }
-                return c;
-            });
+
+                // Fine clay grain, stable across redraws and independent of the game's RNG.
+                var grain = Mathf.Repeat(52.982f * Mathf.Repeat(px * 0.06711f + py * 0.00584f, 1f), 1f);
+                c += Color.white * ((grain - 0.5f) * 0.065f);
+                return WithA(c, 1f);
+            }, mipmaps: true);
+        }
+
+        private static Color ChipFace(Color clay, Color edge, float x, float y, float sector, bool labelled)
+        {
+            var r = Mathf.Sqrt(x * x + y * y);
+            var light = -0.55f * x - 0.83f * y;
+            if (r < 0.63f)
+            {
+                // Recessed printed inlay. Small chips carry the deck's spade in place of a number.
+                var ink = !labelled && Sprites.Spade(x / 0.42f, -y / 0.42f);
+                var paper = ink ? Mix(clay, Color.black, 0.26f) : ChipIvory;
+                var keyline = Mathf.Clamp01(1.55f - Mathf.Abs(r - 0.581f) * 100f);
+                paper = Mix(paper, clay, 0.8f * keyline);
+                return paper * (0.96f + 0.10f * light - 0.24f * Mathf.Clamp01((r - 0.59f) * 25f));
+            }
+
+            var c = clay;
+            if (r < 0.65f) c *= 0.45f;
+            else if (r < 0.676f) c = ChipBrass;
+            else if (r > 0.735f)
+            {
+                c = edge;
+                // Brass diamonds set between the pairs of ivory edge spots.
+                if (Mathf.Abs(r - 0.85f) + Mathf.Min(sector, 60f - sector) * 0.014f < 0.088f)
+                    c = ChipBrass;
+            }
+            // A shallow groove inside the outer bevel.
+            c *= 0.98f + 0.20f * light - 0.18f * Mathf.Clamp01(1f - Mathf.Abs(r - 0.94f) * 76f);
+            c = Mix(c, Color.white, 0.16f * Mathf.Clamp01(light + 0.15f));
+            var bevel = Mathf.Clamp01((r - 0.95f) * 20f);
+            c = Mix(c, Color.white, bevel * (0.35f + 0.42f * light));
+            return Mix(c, Color.black, bevel * Mathf.Clamp01(-light) * 0.42f);
         }
 
         // ---- table fixtures -----------------------------------------------------------------------------

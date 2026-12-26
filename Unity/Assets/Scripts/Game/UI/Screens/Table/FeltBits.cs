@@ -65,10 +65,15 @@ namespace Blackjack.Game.UI
             foreach (var (colour, count) in stacks)
             {
                 var sprite = Gfx.ChipStack(colour, count, diameter);
-                var img = Ui.Box(row, Color.white, 0, "Stack");
+                var stack = Ui.Node("Stack", row);
+                stack.Size(diameter, diameter * sprite.rect.height / sprite.rect.width);
+                var shadow = Ui.Box(stack, Color.white, 0, "Shadow");
+                shadow.sprite = Gfx.ChipShadow();
+                shadow.rectTransform.Pin(new Vector2(0.5f, 0), new Vector2(0.5f, 0.5f),
+                    new Vector2(0.06f, 0.14f) * diameter, new Vector2(1.36f, 0.56f) * diameter);
+                var img = Ui.Box(stack, Color.white, 0, "Chips");
                 img.sprite = sprite;
-                img.type = Image.Type.Simple;
-                img.rectTransform.Size(diameter, diameter * sprite.rect.height / sprite.rect.width);
+                img.rectTransform.Fill();
             }
             return row;
         }

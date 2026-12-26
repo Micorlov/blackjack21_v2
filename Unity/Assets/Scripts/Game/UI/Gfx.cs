@@ -10,9 +10,9 @@ namespace Blackjack.Game.UI
         private static readonly Dictionary<string, Sprite> SpriteCache = new Dictionary<string, Sprite>();
         private static readonly Dictionary<string, Texture2D> TextureCache = new Dictionary<string, Texture2D>();
 
-        private static Texture2D NewTexture(int w, int h, bool repeat = false) => new Texture2D(w, h, TextureFormat.RGBA32, false)
+        private static Texture2D NewTexture(int w, int h, bool repeat = false, bool mipmaps = false) => new Texture2D(w, h, TextureFormat.RGBA32, mipmaps)
         {
-            filterMode = FilterMode.Bilinear,
+            filterMode = mipmaps ? FilterMode.Trilinear : FilterMode.Bilinear,
             wrapMode = repeat ? TextureWrapMode.Repeat : TextureWrapMode.Clamp,
         };
 

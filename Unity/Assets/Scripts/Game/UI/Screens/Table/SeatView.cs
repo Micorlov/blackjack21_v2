@@ -15,7 +15,7 @@ namespace Blackjack.Game.UI
         private const float UpperRing = 40f, LowerRing = 46f, RingDepth = 0.37f;
         private const float LowerCardWidth = 46f;
         private const float GlowSize = 150f;
-        private const float StackDiameter = 20f;
+        private const float StackDiameter = 24f;
 
         /// <summary>Room left at the top of the column for the pill, which is drawn on its own layer above.</summary>
         private const float PillRoom = 36f;
