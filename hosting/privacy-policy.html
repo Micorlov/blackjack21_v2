@@ -105,7 +105,10 @@
       streaks and Club progress in Firebase. A backup is replaced on the next manual save or removed
       on account deletion. Shared profiles, cup results and gift availability appear on the group
       scoreboard. Private hands store both account IDs, the group, deal seed and moves in Firestore.
-      Both participants can view the hand. Closing or replacing it or deleting an account removes it.</p>
+      Both participants can view the hand. Closing or replacing it or deleting an account removes it.
+      Live matches store participant IDs, timestamps and moves in one Firestore room per
+      group. Members can view that room until it is closed, replaced or deleted with a
+      participant’s account.</p>
     <p><strong>In the cloud.</strong> Whether you are a guest or signed in, the
       app stores the following in Firebase (Cloud Firestore), tied to your account's
       user ID. It publishes these when the app starts, after rounds, and about once a

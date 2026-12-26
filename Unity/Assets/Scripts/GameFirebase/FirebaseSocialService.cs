@@ -529,7 +529,7 @@ namespace Blackjack.Game.Firebase
         {
             var board = _db.Collection("leaderboard").Document(uid);
             Debug.Log("Delete: final transaction started");
-            _db.RunTransactionAsync(tx =>
+            DeleteIncludingRooms(uid, tx =>
             {
                 foreach (var g in createdGroups) tx.Update(g, new Dictionary<string, object> { ["createdBy"] = Tombstone });
                 foreach (var c in codes) tx.Delete(_db.Collection("groups").Document(c).Collection("players").Document(uid));

@@ -42,6 +42,7 @@ namespace Blackjack.Game.UI
         private void Build(RectTransform host, AppState s)
         {
             W.ScreenTitle(host, Loc.Or("navFriends", "Friends"));
+            ClubPage.LiveLink(host, G, Overlays);
 
             ClubPage.FriendsLink(host, G, Overlays);
             W.SectionLabel(host, Loc.Or("friendsYourGroup", "Your friends group"));

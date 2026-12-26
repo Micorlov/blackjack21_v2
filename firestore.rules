@@ -223,6 +223,65 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    // One live duel or five-hand tournament per friends group. No wallet or score writes.
+    match /liveRooms/{code} {
+      function inGroup() {
+        return signedIn() && okCode(code)
+          && exists(/databases/$(database)/documents/groups/$(code)/players/$(request.auth.uid));
+      }
+      function freshRoom(d) {
+        return d.keys().hasOnly(['hands','created','since','seats','started','moves','past'])
+          && d.hands is int && d.hands in [1,5] && d.created == request.time && d.since == request.time
+          && d.seats == [request.auth.uid] && d.started == false && d.moves == {} && d.past == [];
+      }
+      function playing(b) {
+        return b.started && b.past.size() < b.hands;
+      }
+      function stale(b) {
+        return request.time >= b.since + duration.value(10, 'm');
+      }
+      function lobby(b,d) {
+        return !b.started && !stale(b) && (
+          (touchedOnUpdate().hasOnly(['seats']) && (
+            (!(request.auth.uid in b.seats) && b.seats.size() < (b.hands == 1 ? 2 : 4)
+              && d.seats == b.seats.concat([request.auth.uid]))
+            || (request.auth.uid in b.seats && request.auth.uid != b.seats[0]
+              && d.seats == b.seats.removeAll([request.auth.uid]))))
+          || (b.seats[0] == request.auth.uid && b.seats.size() >= 2
+            && touchedOnUpdate().hasOnly(['started','since']) && d.started == true && d.since == request.time));
+      }
+      function decision(b,d) {
+        let old = b.moves.get(request.auth.uid,'');
+        let next = d.moves.get(request.auth.uid,'');
+        return touchedOnUpdate().hasOnly(['moves','forRound']) && d.forRound == b.since
+          && request.time < b.since + duration.value(60,'s')
+          && d.moves.diff(b.moves).affectedKeys().hasOnly([request.auth.uid])
+          && old.matches('[HSDP]*') && okStr(next,45) && next.matches(old + '([HSDP]Z?|Z)');
+      }
+      function locked(b,n) {
+        return b.seats.size() <= n || b.moves.get(b.seats[n],'').matches('[HSDP]*Z');
+      }
+      function advance(b,d) {
+        return touchedOnUpdate().hasOnly(['past','moves','since']) && d.since == request.time
+          && d.moves == {} && d.past == b.past.concat([b.moves])
+          && (request.time >= b.since + duration.value(60,'s')
+            || (locked(b,0) && locked(b,1) && locked(b,2) && locked(b,3)));
+      }
+      function change(b,d) {
+        return lobby(b,d)
+          || (playing(b) && !stale(b) && request.auth.uid in b.seats && (decision(b,d) || advance(b,d)))
+          || ((stale(b) || (b.past.size() == b.hands && request.auth.uid in b.seats)) && freshRoom(d));
+      }
+      allow get: if inGroup();
+      // Account deletion can find only rooms that contain this caller.
+      allow list: if signedIn() && request.auth.uid in resource.data.seats;
+      allow create: if inGroup() && freshRoom(request.resource.data);
+      allow update: if inGroup() && change(resource.data,request.resource.data);
+      allow delete: if signedIn() && request.auth.uid in resource.data.seats
+        && ((!playing(resource.data) && request.auth.uid == resource.data.seats[0])
+          || stale(resource.data) || !existsAfter(/databases/$(database)/documents/players/$(request.auth.uid)));
+    }
+
     // Default deny.
     match /{document=**} {
       allow read, write: if false;

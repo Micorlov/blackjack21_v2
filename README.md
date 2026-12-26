@@ -7,6 +7,18 @@ A Unity (Android) blackjack game with a multi-seat table and a friends race. Fiv
 
 ## Features
 
+- **Friends → Live matches** opens a live room for the current friends group. Use
+  Invite friends to create a group or join one by link or code. One member creates
+  a one-hand Duel for two people or a five-hand Tournament for two to four. Everyone
+  opens Live matches and taps Join match. The host starts once two seats are filled.
+  Other group members can watch scores and readiness. Use the same build for all players.
+- Everyone plays an identical deal against Maya at the same time. Each hand stakes
+  100 points. The highest cumulative net wins and tied leaders share first place.
+  Confirm an automatic blackjack with Ready. Missing the 60-second deadline costs
+  100 points. Once all seats finish or time expires, any player can advance. Reopen
+  the page to reconnect. After ten minutes without a new round the room can be replaced.
+  Final standings include hand replays. This mode leaves wallets, stats and XP untouched.
+
 - **Side bet** on the regular betting panel reserves 25 play chips for one round.
   Perfect Pairs checks the two opening ranks. Mixed, same-color and identical pairs pay
   6, 12 and 25 to 1. 21+3 adds Maya’s upcard. A flush, straight, trips, straight flush
@@ -162,6 +174,15 @@ A Unity (Android) blackjack game with a multi-seat table and a friends race. Fiv
   hero is never asked to act; the hand is marked `Blackjack!` from the deal and the table plays
   on around it. A *dealer* natural still ends everything before anyone acts — no bet can be
   forfeited to a pot when no seat has played
+- **Live rooms** use one Firestore document at `liveRooms/{code}` and one listener per
+  open page. A move updates one player’s field and the round timestamp. Firestore checks
+  membership, append-only updates, deadlines and history. Each client replays decisions
+  using a common seed to compute points. This is a friendly competition. A modified
+  client could inspect the deal, so never use this protocol for stakes or paid prizes.
+  Closing, replacing a room or deleting a participant account removes the match.
+  To run the Unity SDK test, start the Auth and Firestore emulators on loopback ports
+  9186 and 8186 with project `demo-bj-live` and this repo’s rules. Set `BJ_MATCH_QA=1`
+  and run the PlayMode filter `LiveIntegration`. Both clients use synthetic identities.
 - **Club data** uses additional fields on the existing group member, one private
   `privateTables/{host}` hand per host and an owner-only `clubBackups/{uid}` document.
   Deploy the matching `firestore.rules` before distributing this build. Verify locally
@@ -718,6 +739,8 @@ lines show the SDK initialising and the anonymous sign-in.
 ## Changelog
 
 ### 2026-12-26
+- feat: Added live group duels, tournaments, spectator standings and result replays.
+  Tested concurrent clients and deployed only the liveRooms rules to blackjack21-v2.
 - feat: Added one-round side bets, adjustable pace, reshuffle animation and city passports.
 - feat: Added friend challenges, weekly standings, profiles, daily gifts and private hands.
 - feat: Added VIP rewards, a card album, Maya’s challenge and replay coaching.
