@@ -99,7 +99,7 @@ namespace Blackjack.Core
         {
             if (!CanDeal(s)) return s;
             var bet = s.Bet;
-            var withLast = s with { LastBet = bet };
+            var withLast = s with { LastBet = bet, Duel = s.Stake?.Key == "headsup" ? s.Duel.StartDeal() : s.Duel };
 
             // Draw order matters for fidelity with the Flutter game: seats, then hero, then dealer.
             var seats = s.NpcSeats

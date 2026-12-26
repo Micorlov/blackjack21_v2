@@ -55,6 +55,8 @@ namespace Blackjack.Game.UI
         // Cards
         public static readonly Color CardFaceTop = Hex(0xFFFFFDF8);
         public static readonly Color CardFaceBottom = Hex(0xFFF0E9D9);
+        public static readonly Color DiamondBlue = Hex(0xFF1553A2);
+        public static readonly Color ClubGreen = Hex(0xFF006444);
         public static readonly Color CardRed = Hex(0xFFA10B29);
         public static readonly Color CardBlack = Hex(0xFF09192D);
 

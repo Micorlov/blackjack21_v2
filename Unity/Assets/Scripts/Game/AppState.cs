@@ -36,6 +36,7 @@ namespace Blackjack.Game
         public string FriendCodeInput { get; init; } = "";
         public StatsTab StatsTab { get; init; } = StatsTab.Recent;
 
+        public bool FourColorDeck { get; init; }
         public bool HapticsOn { get; init; } = true;
 
         /// <summary>Your turn stands automatically after <see cref="GameController.TurnSeconds"/>, as at a casino table.</summary>

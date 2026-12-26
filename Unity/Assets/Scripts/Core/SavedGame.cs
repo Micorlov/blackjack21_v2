@@ -14,6 +14,8 @@ namespace Blackjack.Core
 
         public int Chips { get; init; } = TableCatalog.StartingChips;
         public StatsSummary Stats { get; init; } = new StatsSummary();
+        public DuelScore Duel { get; init; } = new DuelScore();
+        public IReadOnlyList<RoundReview> Reviews { get; init; } = System.Array.Empty<RoundReview>();
         public IReadOnlyList<RoundResult> History { get; init; } = new RoundResult[0];
         public int HourlyPoints { get; init; }
         public int DailyPoints { get; init; }
@@ -22,6 +24,7 @@ namespace Blackjack.Core
         public bool SoundOn { get; init; } = true;
         public bool VoiceOn { get; init; } = true;
         public string LanguageOverride { get; init; }
+        public bool FourColorDeck { get; init; }
         public bool HapticsOn { get; init; } = true;
 
         /// <summary>The 20-second auto-stand on the hero's turn. Older saves lack the key and get it on.</summary>

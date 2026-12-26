@@ -7,6 +7,20 @@ A Unity (Android) blackjack game with a multi-seat table and a friends race. Fiv
 
 ## Features
 
+- **Heads-Up duel** — The first to three points wins. The side that wins more hands in
+  a round earns one point. Pushes and a split with one win each leave the score unchanged.
+  Insurance only affects chips. Normal bets and payouts apply. The score stays on this device
+  when you switch tables or restart the game. Deal again after a finished duel to start a
+  rematch. Stats → All time shows duels won and played.
+- **Stats → Hand history** keeps the last 20 completed rounds on this device, starting with
+  your first round after the update. Filter by net chip gains or losses. All includes zero-net
+  rounds. The chart appears with at least three matching rounds and runs from oldest to newest.
+  Tap a row to step through your cards, splits, doubles, Maya’s reveal and draws, then see the
+  final stakes, any insurance and sweep winnings, and net chips. Replays cannot change play
+  or rewards. They show your hands and the dealer’s cards only.
+- **Settings → At the table → Four-color deck** changes diamonds to blue and clubs to green
+  at every seat and in replays. The default red and black deck and all card values stay the same.
+
 - **Meet Maya** on the welcome screen or in the lobby. Tap her portrait to hear her introduction
   and stories. At the table, tap her or the three dots to hear a comment or replay the result.
   The character follows the deal and reacts after the hole card turns. English captions remain
@@ -622,6 +636,9 @@ lines show the SDK initialising and the anonymous sign-in.
 ## Changelog
 
 ### 2026-12-26
+- feat: Play a first-to-three duel against Maya at Heads-Up and track your match record.
+- feat: Replay the last 20 rounds from Stats, filter gains and losses, and see net chips by round.
+- feat: Switch to a four-color deck in Settings.
 - feat: Maya has 20 new quips when someone busts and 10 new jokes between hands, all voiced with captions and lip sync.
 - feat: Redrew the eight card players beside Maya with distinct faces, evening wear and clearer cards and chips.
 - fix: Kept “Blackjack pays 3 to 2” and the dealer rule curved and steady as the betting panel resizes.

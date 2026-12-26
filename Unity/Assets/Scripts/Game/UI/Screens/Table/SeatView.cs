@@ -91,7 +91,7 @@ namespace Blackjack.Game.UI
             _fanHost.Size(width, CardH);
             _fanHost.localRotation = Quaternion.Euler(0, 0, -place.Tilt);
             if (showCards)
-                _fan.Sync(cards, CardW, CardH, (card, i, n) => card.anchoredPosition = new Vector2(CardW / 2f + i * step, -CardH / 2f));
+                _fan.Sync(cards, CardW, CardH, (card, i, n) => card.anchoredPosition = new Vector2(CardW / 2f + i * step, -CardH / 2f), fourColor: s.FourColorDeck);
             else _fan.Clear();
 
             var pill = PillContent(s, npc, friend, busted);

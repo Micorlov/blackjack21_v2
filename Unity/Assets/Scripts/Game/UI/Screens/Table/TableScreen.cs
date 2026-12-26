@@ -21,7 +21,7 @@ namespace Blackjack.Game.UI
 
         private RectTransform _headerHost, _bannerHost, _panelScroll, _panelHost, _coachHost, _menuHost, _chatHost;
         private ScrollRect _panelScrollRect;
-        private Dyn _header, _coach, _menu, _chat;
+        private Dyn _header, _coach, _menu, _chat, _nameplate;
         private FeltView _felt;
         private TablePanels _panels;
         private RectTransform _content;
@@ -48,7 +48,7 @@ namespace Blackjack.Game.UI
             _portrait = Ui.Node("PortraitSpace", _content).Ensure<LayoutElement>();
             _bannerHost = Ui.Node("Banner", _content).IgnoreLayout();
             _bannerHost.PinTop(28, HeaderHeight);
-            BuildNameplate(_bannerHost);
+            _nameplate = new Dyn(_bannerHost);
 
             _felt = new FeltView();
             _felt.Build(_content);
@@ -80,6 +80,7 @@ namespace Blackjack.Game.UI
             var r = s.Round;
             _header.Update($"{r.Stake?.Key}|{s.TableChatOpen}|{s.TableMenuOpen}|{Loc.Code}", h => BuildHeader(h, s));
             _balance.SetValue(r.Chips);
+            _nameplate.Update($"{r.Stake?.Key}|{r.Duel.You}|{r.Duel.Maya}|{Loc.Code}", h => BuildNameplate(h, r));
             _stage.Refresh(r);
             _felt.Refresh(s);
             _coach.Update($"{s.TutorialRoundsSeen}|{s.TutorialDismissed}|{r.Phase}|{Loc.Code}|{r.Stake?.Key}", h => CoachCard.Build(h, s, G, Overlays));
@@ -194,13 +195,18 @@ namespace Blackjack.Game.UI
         }
 
         // Turn guidance stays with the controls. Maya’s captions replace her name.
-        private static void BuildNameplate(RectTransform host)
+        private static void BuildNameplate(RectTransform host, RoundState r)
         {
             var line = Ui.HStack(host, 0, null, TextAnchor.MiddleCenter, false, "PhaseLine");
             line.Fill();
             var row = FeltBits.Pill(line, Theme.ShellBlack.WithAlpha(.95f), out _, Theme.Gold.WithAlpha(0.35f), "Phase", Theme.Md, Theme.Xxs);
-            Ui.Text(row, "Maya", Type.Caption, Theme.Ivory, TextAlignmentOptions.Center, false);
+            var duel = r.Stake?.Key == "headsup";
+            Ui.Text(row, duel ? DuelLabel(r.Duel) : "Maya", Type.Caption, duel ? Theme.Gold : Theme.Ivory,
+                TextAlignmentOptions.Center, false);
         }
+
+        public static string DuelLabel(DuelScore d) =>
+            $"{Loc.T("orderYou")}  {d.You} – {d.Maya}  Maya";
 
         // ---- menu and chat ----------------------------------------------------------------------------
 

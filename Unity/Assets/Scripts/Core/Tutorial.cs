@@ -64,6 +64,7 @@ namespace Blackjack.Core
             new Section(new[] { "gameBalance" }, new[] { "guidePayoutsBody" }),
             new Section(new[] { "gameSweepPot" }, new[] { "coachPotBody" }),
             new Section(new[] { "guideRoomsTitle" }, new[] { "guideRoomsBody" }),
+            new Section(new[] { "gameHeadsUpTable" }, new[] { "duelRules" }),
             new Section(new[] { "gameChipOptions" }, new[] { "guideChipsBody" }),
             new Section(new[] { "comebackLabel" }, new[] { "guideComebackBody" }),
         };

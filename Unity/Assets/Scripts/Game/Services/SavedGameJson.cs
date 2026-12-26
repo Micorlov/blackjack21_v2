@@ -36,6 +36,10 @@ namespace Blackjack.Game.Services
                 ["soundOn"] = g.SoundOn,
                 ["voiceOn"] = g.VoiceOn,
                 ["languageOverride"] = g.LanguageOverride,
+                ["fourColorDeck"] = g.FourColorDeck,
+                ["duel"] = new JObject { ["you"] = g.Duel.You, ["maya"] = g.Duel.Maya,
+                    ["won"] = g.Duel.Won, ["played"] = g.Duel.Played },
+                ["reviews"] = new JArray(g.Reviews.Take(RoundReview.Limit).Select(WriteReview)),
                 ["hapticsOn"] = g.HapticsOn,
                 ["turnTimerOn"] = g.TurnTimerOn,
                 ["notifSocial"] = g.NotifSocial,
@@ -95,6 +99,9 @@ namespace Blackjack.Game.Services
                 SoundOn = Bool(o["soundOn"], defaults.SoundOn),
                 VoiceOn = Bool(o["voiceOn"], defaults.VoiceOn),
                 LanguageOverride = o["languageOverride"]?.Type == JTokenType.String ? (string)o["languageOverride"] : null,
+                FourColorDeck = Bool(o["fourColorDeck"], false),
+                Duel = ReadDuel(o["duel"] as JObject),
+                Reviews = ReadReviews(o["reviews"] as JArray),
                 HapticsOn = Bool(o["hapticsOn"], defaults.HapticsOn),
                 TurnTimerOn = Bool(o["turnTimerOn"], defaults.TurnTimerOn),
                 NotifSocial = Bool(o["notifSocial"], defaults.NotifSocial),
@@ -125,6 +132,74 @@ namespace Blackjack.Game.Services
                 EveningGiftKey = Str(o["eveningGiftKey"], ""),
                 NotifPermissionAsked = Bool(o["notifPermissionAsked"], false),
             };
+        }
+
+        private static DuelScore ReadDuel(JObject o)
+        {
+            if (o == null) return new DuelScore();
+            var d = new DuelScore(Int(o["you"], 0), Int(o["maya"], 0), Int(o["won"], 0), Int(o["played"], 0));
+            if (d.You < 0 || d.Maya < 0 || d.You > DuelScore.Target || d.Maya > DuelScore.Target ||
+                (d.You == DuelScore.Target && d.Maya == DuelScore.Target) || d.Won < 0 || d.Played < d.Won)
+                return new DuelScore();
+            return d;
+        }
+
+        private static JObject WriteReview(RoundReview r) => new JObject
+        {
+            ["table"] = r.Table, ["number"] = r.Number, ["insurance"] = r.Insurance,
+            ["sweep"] = r.Sweep, ["net"] = r.Net,
+            ["dealer"] = new JArray(r.Dealer.Select(c => c.ToString())),
+            ["hands"] = new JArray(r.Hands.Select((h, i) => new JObject
+            {
+                ["cards"] = new JArray(h.Cards.Select(c => c.ToString())),
+                ["bet"] = h.Bet, ["status"] = h.Status.ToString(),
+                ["doubled"] = h.Doubled, ["result"] = r.Results[i].ToString(),
+            })),
+        };
+
+        private static IReadOnlyList<PlayingCard> ReadCards(JToken token)
+        {
+            if (!(token is JArray a) || a.Count < 2 || a.Count > 22) return null;
+            var cards = new List<PlayingCard>();
+            foreach (var value in a)
+            {
+                var code = Str(value, "");
+                if (code.Length < 2 || code.Length > 3) return null;
+                var card = new PlayingCard(code.Substring(0, code.Length - 1), code.Substring(code.Length - 1));
+                if (!BlackjackRules.Suits.Contains(card.Suit) || !BlackjackRules.Ranks.Contains(card.Rank)) return null;
+                cards.Add(card);
+            }
+            return cards;
+        }
+
+        private static IReadOnlyList<RoundReview> ReadReviews(JArray array)
+        {
+            var reviews = new List<RoundReview>();
+            if (array == null) return reviews;
+            foreach (var o in array.OfType<JObject>().Take(RoundReview.Limit))
+            {
+                var table = Str(o["table"], "");
+                var dealer = ReadCards(o["dealer"]);
+                if (dealer == null || TableCatalog.ByKey(table) == null ||
+                    !(o["hands"] is JArray rows) || rows.Count < 1 || rows.Count > 2) continue;
+                var hands = new List<Hand>();
+                var results = new List<RoundResult>();
+                foreach (var row in rows.OfType<JObject>())
+                {
+                    var cards = ReadCards(row["cards"]);
+                    var bet = Int(row["bet"], 0);
+                    if (cards == null || bet <= 0 || bet > 2 * TableCatalog.ByKey(table).Max ||
+                        !Enum.TryParse(Str(row["status"], ""), out HandStatus status) ||
+                        !Enum.TryParse(Str(row["result"], ""), out RoundResult result)) break;
+                    hands.Add(new Hand(cards, bet, status, Bool(row["doubled"], false)));
+                    results.Add(result);
+                }
+                var insurance = Int(o["insurance"], 0);
+                if (hands.Count != rows.Count || insurance < 0 || insurance > TableCatalog.ByKey(table).Max / 2) continue;
+                reviews.Add(new RoundReview(table, Int(o["number"], 0), dealer, hands, results,
+                    insurance, Int(o["sweep"], 0), Int(o["net"], 0)));
+            }
+            return reviews;
         }
 
         private static int Int(JToken t, int fallback) =>

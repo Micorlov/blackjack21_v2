@@ -179,6 +179,9 @@ namespace Blackjack.Game
                 Chips = s.Round.Chips,
                 Stats = s.Round.Stats,
                 History = s.Round.History,
+                Duel = s.Round.Duel,
+                Reviews = s.Round.Reviews,
+                FourColorDeck = s.FourColorDeck,
                 HourlyPoints = s.HeroHourlyPoints,
                 DailyPoints = s.HeroDailyPoints,
                 HourKey = s.HeroHourKey,
@@ -228,7 +231,9 @@ namespace Blackjack.Game
             var legacyReview = saved.ReviewPromptShown && saved.ReviewLastAttemptAtMs == 0;
             Set(s => s with
             {
-                Round = s.Round with { Chips = saved.Chips, Stats = saved.Stats, History = saved.History, ComebackOn = saved.ComebackOn },
+                Round = s.Round with { Chips = saved.Chips, Stats = saved.Stats, History = saved.History,
+                    Duel = saved.Duel, Reviews = saved.Reviews, ComebackOn = saved.ComebackOn },
+                FourColorDeck = saved.FourColorDeck,
                 // Points from an earlier hour/day are worth nothing now.
                 HeroHourlyPoints = Points.Rolled(saved.HourlyPoints, saved.HourKey, hourKey),
                 HeroDailyPoints = Points.Rolled(saved.DailyPoints, saved.DayKey, dayKey),
@@ -407,6 +412,12 @@ namespace Blackjack.Game
         public void SelectAvatarColor(int argb)
         {
             Set(s => s with { AvatarColor = argb });
+            ScheduleSave();
+        }
+
+        public void ToggleFourColorDeck()
+        {
+            Set(s => s with { FourColorDeck = !s.FourColorDeck });
             ScheduleSave();
         }
 

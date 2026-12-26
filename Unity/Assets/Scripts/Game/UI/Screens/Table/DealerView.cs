@@ -63,7 +63,7 @@ namespace Blackjack.Game.UI
             var top = m.Y(FeltMetrics.DealerTop);
             _cards.At(cardsX, top, new Vector2(0, 1));
             _cards.sizeDelta = new Vector2(rowWidth, FeltMetrics.CardHeight);
-            RefreshCards(r, step);
+            RefreshCards(r, step, s.FourColorDeck);
             _boxHost.At(cardsX + rowWidth + BoxGap, top + Theme.Sm, new Vector2(0, 1));
 
             var callSig = count == 0 && r.Phase == RoundPhase.Betting ? "call" + Loc.Code : "";
@@ -148,7 +148,7 @@ namespace Blackjack.Game.UI
 
         private bool Flipping => _hole != null && _flipStart >= 0 && Time.unscaledTime - _flipStart < RevealWait;
 
-        private void RefreshCards(RoundState r, float step)
+        private void RefreshCards(RoundState r, float step, bool fourColor)
         {
             var hand = r.DealerHand;
             if (hand.Count == 0)
@@ -164,11 +164,11 @@ namespace Blackjack.Game.UI
                 (card, i, n) => card.anchoredPosition = new Vector2(w / 2f + i * step, -h / 2f),
                 (parent, i, card) =>
                 {
-                    if (i != 1) return CardViews.Face(parent, card, w, h);
+                    if (i != 1) return CardViews.Face(parent, card, w, h, fourColor: fourColor);
                     // The hole card turns over in place when the dealer opens it.
-                    _hole = FlipCard.Make(parent, card, w, h, r.HoleRevealed);
+                    _hole = FlipCard.Make(parent, card, w, h, r.HoleRevealed, fourColor);
                     return _hole.Root;
-                });
+                }, fourColor);
             if (_hole == null) return;
             // Only a card that actually turns over holds the pot back; one built face-up (re-entering a settled
             // table) has nothing to wait for.

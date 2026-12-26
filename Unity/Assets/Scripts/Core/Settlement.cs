@@ -158,6 +158,8 @@ namespace Blackjack.Core
                 RoundHandNet = netDelta - sweep,
                 SweepInfo = sweepInfo,
                 History = history,
+                Duel = s.Stake?.Key == "headsup" ? s.Duel.Score(wins, losses) : s.Duel,
+                Reviews = RoundReview.Record(s, history, sweep, netDelta),
                 Stats = s.Stats with
                 {
                     HandsPlayed = s.Stats.HandsPlayed + s.Hands.Count,

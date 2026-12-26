@@ -326,6 +326,13 @@ namespace Blackjack.Game.UI
             CountUpText.Make(net, r.RoundNet, "$", true, () => { if (s.HapticsOn) _g.Services.Haptics.Selection(); });
             Ui.Spacer(sheet, Theme.Xs);
 
+            if (r.Stake?.Key == "headsup")
+            {
+                var d = r.Duel;
+                var label = !d.Finished ? "duelTarget" : d.You == DuelScore.Target ? "duelWon" : "duelLost";
+                Ui.Text(sheet, Loc.T(label) + "  ·  " + TableScreen.DuelLabel(d), Type.Body.WithFont(FontKind.SoraBold),
+                    Theme.Gold, TextAlignmentOptions.Center);
+            }
             Line(sheet, Loc.T("gameYouBet"), Money(r.RoundStake), Theme.Ivory, null);
             Line(sheet, Loc.T("gameAgainstDealer"), (r.RoundHandNet >= 0 ? "+" : "−") + Money(Mathf.Abs(r.RoundHandNet)),
                 r.RoundHandNet > 0 ? Theme.WinLight : r.RoundHandNet < 0 ? Theme.LoseOnPanel : Theme.Ivory, null);
@@ -343,7 +350,9 @@ namespace Blackjack.Game.UI
             // The coached lesson rides on the sheet rather than floating above it, where it lay over the seats.
             CoachCard.Build(sheet, s, _g, _overlays, onSheet: true);
             Ui.Spacer(sheet, Theme.Sm);
-            W.SeatButton(sheet, Loc.T("gameNextHand"), null, W.Finish.Gold, _g.NextHand, true, W.SeatButtonShort + Theme.Xs);
+            var rematch = r.Stake?.Key == "headsup" && r.Duel.Finished;
+            W.SeatButton(sheet, Loc.T(rematch ? "duelRematch" : "gameNextHand"), null, W.Finish.Gold,
+                _g.NextHand, true, W.SeatButtonShort + Theme.Xs);
         }
 
         private static void Line(RectTransform parent, string label, string value, Color valueColour, Color? labelColour, bool last = false)

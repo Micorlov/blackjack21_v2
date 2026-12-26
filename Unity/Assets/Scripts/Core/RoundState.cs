@@ -42,6 +42,8 @@ namespace Blackjack.Core
         public int RoundHandNet { get; init; }
         public SweepInfo SweepInfo { get; init; }
 
+        public DuelScore Duel { get; init; } = new DuelScore();
+        public IReadOnlyList<RoundReview> Reviews { get; init; } = System.Array.Empty<RoundReview>();
         public IReadOnlyList<RoundResult> History { get; init; } = Array.Empty<RoundResult>();
         public StatsSummary Stats { get; init; } = new StatsSummary();
         public SessionSummary Session { get; init; } = new SessionSummary();

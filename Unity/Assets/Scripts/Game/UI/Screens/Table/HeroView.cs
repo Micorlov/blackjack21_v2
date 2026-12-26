@@ -66,7 +66,7 @@ namespace Blackjack.Game.UI
             {
                 var x = split ? m.CentreX + (i == 0 ? -SplitOffset : SplitOffset) : m.CentreX;
                 var active = !split || i == r.ActiveHandIndex || r.Phase != RoundPhase.Playing;
-                RefreshHand(_hands[i], r.Hands[i], x, m.Y(FeltMetrics.HeroCardsTop), split, active && split && r.Phase == RoundPhase.Playing);
+                RefreshHand(_hands[i], r.Hands[i], x, m.Y(FeltMetrics.HeroCardsTop), split, active && split && r.Phase == RoundPhase.Playing, s.FourColorDeck);
                 _hands[i].Group.alpha = active ? 1f : IdleAlpha;
                 // A hand waiting its turn is inactive, not something to act on or read closely yet.
                 _hands[i].Group.interactable = active;
@@ -100,7 +100,7 @@ namespace Blackjack.Game.UI
             return new HandSlot { Root = root, Cards = cards, Fan = new CardFan(cards), Group = group, Glow = glow };
         }
 
-        private static void RefreshHand(HandSlot slot, Hand hand, float x, float top, bool split, bool lit)
+        private static void RefreshHand(HandSlot slot, Hand hand, float x, float top, bool split, bool lit, bool fourColor)
         {
             var n = hand.Cards.Count;
             var w = split ? SplitCardWidth : W;
@@ -131,7 +131,7 @@ namespace Blackjack.Game.UI
                 var k = Mathf.Min(i, Turn.Length - 1);
                 card.anchoredPosition = new Vector2(w / 2f + i * step, -h / 2f - Lift[k]);
                 card.localRotation = Quaternion.Euler(0, 0, -Turn[k]);
-            });
+            }, fourColor: fourColor);
         }
 
         private enum Tone { Plain, Gold, Bad }

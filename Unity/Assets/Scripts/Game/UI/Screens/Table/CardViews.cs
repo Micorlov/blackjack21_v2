@@ -44,7 +44,7 @@ namespace Blackjack.Game.UI
         /// smaller than <see cref="Type.Floor"/>. The returned node is the layout-sized root; its first child
         /// carries the animation.
         /// </summary>
-        public static RectTransform Face(Transform parent, PlayingCard card, float width, float height, bool shadow = true)
+        public static RectTransform Face(Transform parent, PlayingCard card, float width, float height, bool shadow = true, bool fourColor = false)
         {
             var root = Ui.Node("Card", parent);
             root.Size(width, height);
@@ -58,7 +58,8 @@ namespace Blackjack.Game.UI
             face.type = Image.Type.Simple;
             face.rectTransform.Fill();
 
-            var color = card.IsRed ? Theme.CardRed : Theme.CardBlack;
+            var color = fourColor && card.Suit == "♦" ? Theme.DiamondBlue :
+                fourColor && card.Suit == "♣" ? Theme.ClubGreen : card.IsRed ? Theme.CardRed : Theme.CardBlack;
             var compact = width < CompactBelow;
             var court = card.Rank == "J" || card.Rank == "Q" || card.Rank == "K";
             // The art goes down first so the corner index always reads on top of it.
@@ -254,13 +255,13 @@ namespace Blackjack.Game.UI
         private bool _revealed;
         private float _start = -1f;
 
-        public static FlipCard Make(Transform parent, PlayingCard card, float w, float h, bool revealed)
+        public static FlipCard Make(Transform parent, PlayingCard card, float w, float h, bool revealed, bool fourColor = false)
         {
             var root = Ui.Node("HoleCard", parent);
             root.Size(w, h);
             var back = CardViews.Back(root, w, h);
             back.Fill();
-            var face = CardViews.Face(root, card, w, h);
+            var face = CardViews.Face(root, card, w, h, fourColor: fourColor);
             face.Fill();
             var flip = root.gameObject.AddComponent<FlipCard>();
             flip._back = back; flip._face = face; flip._revealed = revealed;
@@ -313,6 +314,7 @@ namespace Blackjack.Game.UI
 
         public CardFan(RectTransform host) { _host = host; }
 
+        private bool _fourColor;
         public int Count => _cards.Count;
         public IReadOnlyList<RectTransform> Cards => _cards;
 
@@ -325,10 +327,11 @@ namespace Blackjack.Game.UI
 
         /// <summary>Makes the fan show <paramref name="cards"/>. <paramref name="place"/> positions card i (anchored top-left, size w x h).</summary>
         public void Sync(IReadOnlyList<PlayingCard> cards, float w, float h, Action<RectTransform, int, int> place,
-            Func<Transform, int, PlayingCard, RectTransform> create = null)
+            Func<Transform, int, PlayingCard, RectTransform> create = null, bool fourColor = false)
         {
             // A shorter hand (a new round) or a new card size (a split) starts the fan again.
-            if (cards.Count < _cards.Count || _size != new Vector2(w, h)) Clear();
+            if (cards.Count < _cards.Count || _size != new Vector2(w, h) || _fourColor != fourColor) Clear();
+            _fourColor = fourColor;
             _size = new Vector2(w, h);
             for (var i = 0; i < cards.Count; i++)
             {
@@ -338,7 +341,7 @@ namespace Blackjack.Game.UI
                     UnityEngine.Object.Destroy(_cards[i].gameObject);
                     _cards.RemoveAt(i); _shown.RemoveAt(i);
                 }
-                var card = create != null ? create(_host, i, cards[i]) : CardViews.Face(_host, cards[i], w, h);
+                var card = create != null ? create(_host, i, cards[i]) : CardViews.Face(_host, cards[i], w, h, fourColor: fourColor);
                 card.IgnoreLayout();
                 card.anchorMin = card.anchorMax = new Vector2(0, 1);
                 card.pivot = new Vector2(0.5f, 0.5f);

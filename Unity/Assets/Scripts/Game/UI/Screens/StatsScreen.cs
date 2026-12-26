@@ -24,7 +24,7 @@ namespace Blackjack.Game.UI
         public override void Refresh(AppState s)
         {
             var r = s.Round;
-            var sig = $"{s.StatsTab}|{r.Stats}|{r.Session}|{string.Join("", r.History.Select(h => (int)h))}|{Loc.Code}";
+            var sig = $"{s.StatsTab}|{r.Duel}|{r.Reviews.Count}|{s.FourColorDeck}|{r.Stats}|{r.Session}|{string.Join("", r.History.Select(h => (int)h))}|{Loc.Code}";
             _body.Update(sig, host => Build(host, s));
         }
 
@@ -61,6 +61,14 @@ namespace Blackjack.Game.UI
                 Ui.Spacer(host, 20);
             }
 
+            if (s.StatsTab == StatsTab.AllTime)
+            {
+                Tile(host, $"{r.Duel.Won} / {r.Duel.Played}", Loc.T("duelStats"));
+                Ui.Spacer(host, Theme.Lg);
+            }
+            W.SeatButton(host, Loc.T("reviewTitle"), null, W.Finish.Felt,
+                () => ReviewPage.Show(Overlays, r.Reviews, s.FourColorDeck), height: W.SeatButtonShort, name: "ReviewHistory");
+            Ui.Spacer(host, Theme.Lg);
             W.SectionLabel(host, Loc.Or("statLast10", "Last 10 hands"));
             var panel = W.Panel(host, Ui.Pad(16), Theme.Md);
             var recent = r.History.Skip(System.Math.Max(0, r.History.Count - 10)).ToList();

@@ -78,7 +78,7 @@ namespace Blackjack.Game.UI
 
             var here = s.FriendsAreLive ? s.Friends : new Friend[0];
             var recommended = TableRecommendation.For(s.Round.Chips).Key;
-            var sig = $"{recommended}|{Loc.Code}|" + string.Join(",", TableCatalog.Tables.Select(t => Roster.AtTable(here, t.Key).Count));
+            var sig = $"{recommended}|{s.Round.Duel}|{Loc.Code}|" + string.Join(",", TableCatalog.Tables.Select(t => Roster.AtTable(here, t.Key).Count));
             _tables.Update(sig, host =>
             {
                 foreach (var table in TableCatalog.Tables)
@@ -163,6 +163,12 @@ namespace Blackjack.Game.UI
             var range = $"${TableCatalog.FormatChips(table.Min)} – ${TableCatalog.FormatChips(table.Max)}";
             // The smaller rooms say what is different about them; the classic ladder needs no note.
             var note = table.Key switch { "trio" => Loc.T("lobbyTrioNote"), "headsup" => Loc.T("lobbyHeadsUpNote"), _ => "" };
+            if (table.Key == "headsup")
+            {
+                var duel = G.Round.Duel;
+                note += " · " + Loc.T("duelTarget");
+                if (!duel.Finished && duel.You + duel.Maya > 0) note += " · " + TableScreen.DuelLabel(duel);
+            }
             if (note.Length > 0) range += " · " + note;
             Ui.Text(col, label.Length == 0 ? range : range + " · " + label, 13, label.Length == 0 ? Theme.TextPrimary : Theme.Gold,
                 FontKind.Sora, TextAlignmentOptions.TopLeft, true);
