@@ -14,6 +14,9 @@ namespace Blackjack.Core
         public bool ComebackOn { get; init; } = true;
 
         /// <summary>The stake last actually dealt, so the betting panel can offer to deal it again.</summary>
+        public SideGame Side { get; init; }
+        public int SideCost => Side == SideGame.None ? 0 : SideWager.Cost;
+        public int SideReturn { get; init; }
         public int LastBet { get; init; }
 
         public RoundPhase Phase { get; init; } = RoundPhase.Betting;

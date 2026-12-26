@@ -81,9 +81,19 @@ namespace Blackjack.Game.UI
                     if (c.LastXp != 0) Note(career, L("Last") + $"  +{c.LastXp} XP" + (c.LastPrize > 0 ? " · " + Prize(c.LastPrize) : ""));
                     if (c.Bank > 0) Button(career, L("Collect") + "  " + Prize(c.Bank),
                         () => { g.CollectClub(); Draw(); }, true, "CollectClub");
+                    Title(h, "Play");
+                    FriendsLink(h, g, o, Draw);
+                    var more = Ui.HStack(h, Theme.Sm);
+                    Button(more, "Multi-hand", () => CustomTable(g,o), false, "Multi", "Custom rules").FlexW();
+                    Button(more, "Elimination", () => Eliminate(g,o), false, "Elimination", "Six rounds").FlexW();
                     var games = Ui.HStack(h, Theme.Sm);
                     Button(games, L("Practice"), () => Play(g, o, ClubMode.Practice, Draw), false, "Practice").FlexW();
                     Button(games, L("Cup"), () => Play(g, o, ClubMode.Cup, Draw), true, "Cup", $"{c.Cup.Length} / 10").FlexW();
+                    Title(h, "My club");
+                    var perks = Ui.HStack(h, Theme.Sm);
+                    Button(perks, "VIP & cards", () => Collection(g,o,Draw), false, "Album", Tiers[c.VipTier]).FlexW();
+                    Button(perks, "Passport", () => Passport(g, o, Draw), false, "Passport", "Table pace").FlexW();
+                    Button(h, "Maya’s academy", () => Academy(g,o), false, "Academy");
                     var tools = Ui.HStack(h, Theme.Sm);
                     Button(tools, L("Style"), () => Style(g, o, Draw), false, "Style").FlexW();
                     Button(tools, Loc.T("meetMaya"), () => Stories(g, o, Draw), false, "Stories").FlexW();
@@ -98,6 +108,7 @@ namespace Blackjack.Game.UI
                     Note(goals, L("GoalNote"));
                     Button(h, L("Pass"), () => Rewards(g, o), false, "Season",
                         $"{c.SeasonPoints} / 84  ·  {L("Day")} {c.Day % 28 + 1}/28");
+                    Button(h, "Cloud save", () => Cloud(g,o,Draw), false, "Cloud");
                     Button(h, L("Awards"), () => Awards(g, o), false, "Awards");
                     Button(h, Loc.T("reviewTitle"), () => ReviewPage.Show(o, g.Round.Reviews, g.State.FourColorDeck));
                 });

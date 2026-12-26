@@ -25,7 +25,7 @@ namespace Blackjack.Core
         private static RoundState FreshRound(RoundState s, int minBet, Random rng) => s with
         {
             Phase = RoundPhase.Betting,
-            Bet = 0,
+            Bet = 0, Side = SideGame.None, SideReturn = 0,
             Hands = new[] { Hand.Empty },
             DealerHand = Array.Empty<PlayingCard>(),
             ActiveHandIndex = 0,
@@ -53,19 +53,19 @@ namespace Blackjack.Core
         public static BetResult PlaceBet(RoundState s, int amount)
         {
             if (s.Phase != RoundPhase.Betting) return new BetResult(s);
-            if (s.Bet + amount > s.Chips) return new BetResult(s, Rejection.NotEnoughChips);
+            if (s.Bet + amount > s.Chips - s.SideCost) return new BetResult(s, Rejection.NotEnoughChips);
             if (s.Stake != null && s.Bet + amount > s.Stake.Max)
                 return new BetResult(s, Rejection.TableMaximum, s.Stake.Max);
             return new BetResult(s with { Bet = s.Bet + amount });
         }
 
-        public static RoundState ClearBet(RoundState s) => s with { Bet = 0 };
+        public static RoundState ClearBet(RoundState s) => s with { Bet = 0, Side = SideGame.None };
 
         /// <summary>Bets the whole stack, capped at the table maximum.</summary>
         public static BetResult BetAllIn(RoundState s)
         {
             if (s.Phase != RoundPhase.Betting) return new BetResult(s);
-            var amount = s.Stake == null ? s.Chips : Math.Min(s.Chips, s.Stake.Max);
+            var amount = Math.Min(s.Chips - s.SideCost, s.Stake?.Max ?? int.MaxValue);
             if (amount <= 0) return new BetResult(s);
             if (s.Stake != null && amount < s.Stake.Min)
                 return new BetResult(s, Rejection.TableMinimum, s.Stake.Min);
@@ -77,7 +77,7 @@ namespace Blackjack.Core
         {
             var last = s.LastBet;
             if (s.Phase != RoundPhase.Betting || last <= 0) return new BetResult(s);
-            if (last > s.Chips) return new BetResult(s, Rejection.NotEnoughChips);
+            if (last > s.Chips - s.SideCost) return new BetResult(s, Rejection.NotEnoughChips);
             if (s.Stake != null && (last < s.Stake.Min || last > s.Stake.Max)) return new BetResult(s);
             return new BetResult(s with { Bet = last });
         }
@@ -87,7 +87,7 @@ namespace Blackjack.Core
         public static bool CanDeal(RoundState s) =>
             s.Phase == RoundPhase.Betting
             && s.Bet > 0
-            && s.Bet <= s.Chips
+            && s.Bet <= s.Chips - s.SideCost
             && (s.Stake == null || (s.Bet >= s.Stake.Min && s.Bet <= s.Stake.Max));
 
         /// <summary>
@@ -109,7 +109,8 @@ namespace Blackjack.Core
             var playerCards = shoe.DrawStartingPair(Comeback.TriesFor(s.Chips, s.Stake, s.History, s.ComebackOn));
             var dealerCards = new[] { shoe.Draw(), shoe.Draw() };
 
-            var chips = s.Chips - bet;
+            withLast = withLast with { SideReturn = SideWager.Return(s.Side, playerCards[0], playerCards[1], dealerCards[0]) };
+            var chips = s.Chips - bet - s.SideCost;
             var playerBlackjack = BlackjackRules.HandValue(playerCards) == 21;
 
             if (dealerCards[0].Rank == "A")
@@ -163,7 +164,7 @@ namespace Blackjack.Core
         // ---- insurance --------------------------------------------------------------------------
 
         public static RoundState TakeInsurance(RoundState s, IReadOnlyList<string> seatNames) =>
-            ResolveInsurance(s with { Chips = s.Chips - s.InsuranceBet }, seatNames);
+            s.Chips < s.InsuranceBet ? s : ResolveInsurance(s with { Chips = s.Chips - s.InsuranceBet }, seatNames);
 
         public static RoundState DeclineInsurance(RoundState s, IReadOnlyList<string> seatNames) =>
             ResolveInsurance(s with { InsuranceBet = 0 }, seatNames);

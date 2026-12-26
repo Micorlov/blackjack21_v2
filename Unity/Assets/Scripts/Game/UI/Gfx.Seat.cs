@@ -59,6 +59,11 @@ namespace Blackjack.Game.UI
             float weave = Mathf.Min(Mathf.Abs(Mathf.Repeat(u + v, 24) - 12),
                                     Mathf.Abs(Mathf.Repeat(u - v, 24) - 12));
             Color baseColor = style switch { 1 => Theme.FeltDark, 2 => Theme.CardRed, 3 => Theme.CardBlack, _ => Theme.Panel };
+            if (style >= 4)
+            {
+                baseColor = Color.HSVToRGB(Mathf.Repeat((style - 4) * .381966f, 1), .76f, .43f);
+                weave = Mathf.Abs(Mathf.Repeat(dist + 8 * Mathf.Sin(Mathf.Atan2(v,u) * style), 21) - 10);
+            }
             Color cloth = Mix(baseColor, Theme.BorderStrong, .19f * Mathf.Clamp01(1.5f - weave));
             Color foil = Mix(Theme.BrassLight, Theme.Brass, .5f + u / CardW);
             Color ink = Mix(baseColor, cloth, Mathf.Clamp01((dist - 72) / 15));

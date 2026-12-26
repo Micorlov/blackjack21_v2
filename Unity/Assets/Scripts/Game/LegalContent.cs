@@ -40,7 +40,7 @@ namespace Blackjack.Game
             new[]
             {
                 new LegalSection("What stays on your device",
-                    "Your chips, statistics, hand history, unlocked cosmetics and every setting are saved in the app's own storage on this device. The game does not upload that save file and has no cloud save."),
+                    "Your chips, statistics, hand history, unlocked cosmetics and every setting are saved in the app's own storage on this device. Signed-in players may choose to back up chips, stats, recent hands, streaks and Club progress to their Google-linked Firebase account. Group members can share levels, achievements, weekly results and gift availability. Private hands store the two players’ account IDs, group, deal seed and moves in Firestore until closed, replaced or deleted with the account."),
                 new LegalSection("Your automatic guest account",
                     "The first time the game opens it creates an anonymous account for your device through Firebase Authentication. You type no name or email address; the account is identified by a random user ID, and Google's Firebase services process technical data such as your IP address to run and secure the service."),
                 new LegalSection("What signing in shares",

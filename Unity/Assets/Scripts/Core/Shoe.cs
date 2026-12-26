@@ -28,6 +28,7 @@ namespace Blackjack.Core
             _cards = new List<PlayingCard>(stacked);
         }
 
+        public int Shuffles { get; private set; }
         public int Count => _cards.Count;
 
         public static List<PlayingCard> Build(int deckCount, Random rng)
@@ -49,7 +50,7 @@ namespace Blackjack.Core
 
         public void ReshuffleIfLow()
         {
-            if (_cards.Count < ReshuffleBelow) _cards = Build(DeckCount, _rng);
+            if (_cards.Count < ReshuffleBelow) { _cards = Build(DeckCount, _rng); Shuffles++; }
         }
 
         public PlayingCard Draw()

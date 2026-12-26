@@ -75,7 +75,7 @@ namespace Blackjack.Game.UI
             var rebuyReady = Core.Rebuy.IsReady(s.LastRebuyAt, DateTime.Now);
             // Only when short does the video decide the button; a video finishing its load must redraw it then.
             var video = r.Chips < (r.Stake?.Min ?? TableCatalog.StartingChips) && g.RewardedOfferAvailable;
-            return $"bet{r.Bet}|{r.Chips}|{r.Stake?.Key}|{r.LastBet}|{s.FriendsAreLive}|{rebuyReady}|{video}|{Loc.Code}";
+            return $"bet{r.Side}|{r.Bet}|{r.Chips}|{r.Stake?.Key}|{r.LastBet}|{s.FriendsAreLive}|{rebuyReady}|{video}|{Loc.Code}";
         }
 
         private void Betting(RectTransform host, AppState s)
@@ -85,9 +85,9 @@ namespace Blackjack.Game.UI
             var tableMin = stake?.Min ?? 0;
             int? tableMax = stake?.Max;
             var belowMin = r.Bet < tableMin;
-            var dealDisabled = !(r.Bet > 0 && r.Bet <= r.Chips) || belowMin;
-            var canAllIn = r.Chips >= tableMin && r.Bet < r.Chips && (tableMax == null || r.Bet < tableMax);
-            var canRebet = r.Bet == 0 && r.LastBet > 0 && r.LastBet <= r.Chips && r.LastBet >= tableMin
+            var dealDisabled = !(r.Bet > 0 && r.Bet <= (r.Chips - r.SideCost)) || belowMin;
+            var canAllIn = (r.Chips - r.SideCost) >= tableMin && r.Bet < (r.Chips - r.SideCost) && (tableMax == null || r.Bet < tableMax);
+            var canRebet = r.Bet == 0 && r.LastBet > 0 && r.LastBet <= (r.Chips - r.SideCost) && r.LastBet >= tableMin
                            && (tableMax == null || r.LastBet <= tableMax);
 
             var col = Column(host, "Betting");
@@ -103,7 +103,7 @@ namespace Blackjack.Game.UI
             var chips = Ui.HStack(col, 0, null, TextAnchor.MiddleCenter, true, "Chips");
             foreach (var d in TableCatalog.ChipDenomsFor(stake))
             {
-                var disabled = r.Bet + d > r.Chips || (tableMax != null && r.Bet + d > tableMax);
+                var disabled = r.Bet + d > (r.Chips - r.SideCost) || (tableMax != null && r.Bet + d > tableMax);
                 var amount = d;
                 Ui.Spacer(chips, 0, 1);
                 W.ChipButton(chips, d, Theme.ChipColor(d), disabled, () => _g.PlaceBet(amount), ChipSize);
@@ -116,6 +116,9 @@ namespace Blackjack.Game.UI
                 ? W.SeatButton(buttons, Loc.T("gameRebet", ("amount", Money(r.LastBet))), null, W.Finish.Gold, _g.RebetAndDeal)
                 : W.SeatButton(buttons, Loc.T("gameDeal"), null, W.Finish.Gold, _g.DealRound, !dealDisabled);
             deal.FlexW();
+
+            W.SeatButton(col, r.Side == SideGame.None ? "Side bet" : SideWager.Label(r.Side) + "  ·  25 chips",
+                null, W.Finish.Felt, () => ClubPage.SideOptions(_g, _overlays), height: W.SeatButtonShort, name: "SideBet");
 
             // Practice bots fill the empty seats; say so once, quietly.
             if (!s.FriendsAreLive && TableCatalog.OpponentsFor(stake?.Key) > 0)
@@ -148,7 +151,7 @@ namespace Blackjack.Game.UI
             Ui.Text(info, Loc.T("gameInsuranceOffer", ("amount", Money(s.Round.InsuranceBet))), Type.Body, Theme.Ivory);
             // Declining carries the primary weight and insuring is the considered opt-in: insurance is a losing bet.
             var buttons = Pair(col);
-            W.SeatButton(buttons, Loc.T("gameInsure"), Money(s.Round.InsuranceBet), W.Finish.Leather, _g.TakeInsurance).FlexW();
+            W.SeatButton(buttons, Loc.T("gameInsure"), Money(s.Round.InsuranceBet), W.Finish.Leather, _g.TakeInsurance, s.Round.Chips >= s.Round.InsuranceBet).FlexW();
             W.SeatButton(buttons, Loc.T("gameNoThanks"), null, W.Finish.Gold, _g.DeclineInsurance).FlexW();
         }
 
@@ -333,6 +336,8 @@ namespace Blackjack.Game.UI
                 Ui.Text(sheet, Loc.T(label) + "  ·  " + TableScreen.DuelLabel(d), Type.Body.WithFont(FontKind.SoraBold),
                     Theme.Gold, TextAlignmentOptions.Center);
             }
+            if (r.Side != SideGame.None)
+                Line(sheet, SideWager.Label(r.Side), (r.SideReturn - r.SideCost).ToString("+0;-0;0"), Theme.Gold, null);
             Line(sheet, Loc.T("gameYouBet"), Money(r.RoundStake), Theme.Ivory, null);
             Line(sheet, Loc.T("gameAgainstDealer"), (r.RoundHandNet >= 0 ? "+" : "−") + Money(Mathf.Abs(r.RoundHandNet)),
                 r.RoundHandNet > 0 ? Theme.WinLight : r.RoundHandNet < 0 ? Theme.LoseOnPanel : Theme.Ivory, null);

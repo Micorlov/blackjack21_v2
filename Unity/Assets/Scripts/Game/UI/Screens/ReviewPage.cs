@@ -187,6 +187,7 @@ namespace Blackjack.Game.UI
                 Ui.Text(row, value, Type.Numeral(Type.Title.Size), ink);
             }
             Line("gameYouBet", "$" + TableCatalog.FormatChips(review.Stake), Theme.Ivory);
+            if (review.Side != SideGame.None) Ui.Text(bill, SideWager.Label(review.Side) + "   " + Amount(review.SideReturn - SideWager.Cost), Type.Body, Theme.Gold);
             if (review.Insurance > 0) Line("reviewInsurance", "$" + TableCatalog.FormatChips(review.Insurance), Theme.Ivory);
             if (review.Sweep > 0) Line("gameSweepPot", Amount(review.Sweep), Theme.Gold);
             W.Divider(bill);

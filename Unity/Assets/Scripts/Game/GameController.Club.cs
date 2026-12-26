@@ -76,6 +76,8 @@ namespace Blackjack.Game
                 moves = "";
             }
             else if (previous == moves) return r;
+            if (!cup && scores.Length == limit && ClubGames.Score(scores) >= 3)
+                p = p with { MayaMedals = p.MayaMedals + 1 };
             if (cup && scores.Length == limit && ClubGames.Score(scores) >= ClubGames.Rivals(p.Day).Max())
                 p = p with { CupsWon = p.CupsWon + 1, Bank = p.Bank + 250 };
             ChangeClub(_ => cup ? p with { Cup = scores, CupMoves = moves } : p with { Daily = scores, DailyMoves = moves });

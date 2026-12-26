@@ -149,7 +149,7 @@ namespace Blackjack.Game.Services
                         c.Bank >= 0 && c.Xp >= 0 && c.BonusMask >= 0 && c.BonusMask < (1 << BonusRound.Count) &&
                         c.BonusKindId >= (c.BonusValue > 0 ? 0 : -1) && c.BonusKindId < BonusRound.Count &&
                         c.Story >= 0 && c.Story <= 32 && c.Talk >= 0 && c.Talk <= 2 &&
-                        c.Felt >= 0 && c.Felt <= 3 && c.Back >= 0 && c.Back <= 3 &&
+                        c.Felt >= 0 && c.Felt <= 3 && c.Back >= 0 && c.Back <= 14 && c.Stamps?.Length == 4 &&
                         Valid(c.Daily, "WLT", ClubGames.DailyCount) && Valid(c.Cup, "WLT", ClubGames.CupCount) &&
                         Valid(c.DailyMoves, "HSDP", 44) && Valid(c.CupMoves, "HSDP", 44)) return c;
                 }
@@ -171,7 +171,7 @@ namespace Blackjack.Game.Services
         private static JObject WriteReview(RoundReview r) => new JObject
         {
             ["table"] = r.Table, ["number"] = r.Number, ["insurance"] = r.Insurance,
-            ["sweep"] = r.Sweep, ["net"] = r.Net,
+            ["side"] = (int)r.Side, ["sideReturn"] = r.SideReturn, ["sweep"] = r.Sweep, ["net"] = r.Net,
             ["dealer"] = new JArray(r.Dealer.Select(c => c.ToString())),
             ["hands"] = new JArray(r.Hands.Select((h, i) => new JObject
             {
@@ -221,7 +221,7 @@ namespace Blackjack.Game.Services
                 var insurance = Int(o["insurance"], 0);
                 if (hands.Count != rows.Count || insurance < 0 || insurance > TableCatalog.ByKey(table).Max / 2) continue;
                 reviews.Add(new RoundReview(table, Int(o["number"], 0), dealer, hands, results,
-                    insurance, Int(o["sweep"], 0), Int(o["net"], 0)));
+                    insurance, Int(o["sweep"], 0), Int(o["net"], 0)) { Side = (SideGame)Int(o["side"], 0), SideReturn = Int(o["sideReturn"], 0) });
             }
             return reviews;
         }

@@ -4,7 +4,7 @@ using System.Linq;
 namespace Blackjack.Core
 {
     // Bonuses are banked separately until collected. Neither awards nor practice change table stats.
-    public sealed record ClubProgress
+    public sealed partial record ClubProgress
     {
         public int Xp { get; init; }
         public int Bank { get; init; }
@@ -42,7 +42,8 @@ namespace Blackjack.Core
         public string HighlightRoom { get; init; } = "";
 
         public int Level => 1 + Xp / 100;
-        public int Title => Level >= 50 ? 5 : Level >= 20 ? 4 : Level >= 10 ? 3 : Level >= 6 ? 2 : Level >= 3 ? 1 : 0;
+        public int Title => TitleAt(Level);
+        public static int TitleAt(int level) => level >= 50 ? 5 : level >= 20 ? 4 : level >= 10 ? 3 : level >= 6 ? 2 : level >= 3 ? 1 : 0;
         public int League => WeekWins >= 25 ? 3 : WeekWins >= 12 ? 2 : WeekWins >= 5 ? 1 : 0;
         public int Goals => (Rounds >= 5 ? 1 : 0) + (Wins >= 3 ? 1 : 0) + (Twenties >= 2 ? 1 : 0);
         public static readonly int[] Pass = { 3, 7, 14, 28, 42, 63, 84 };
@@ -90,6 +91,8 @@ namespace Blackjack.Core
                 (r.Hands.Any(h => h.Status == HandStatus.Blackjack) ? 32 : 0) |
                 (rooms.All(n => n >= 5) ? 64 : 0) | (r.Duel.Won > 0 ? 128 : 0);
             next = next with { Medals = p.Medals | earned, SeasonPoints = points, LastPrize = prize, Bank = p.Bank + prize };
+            next = next.Visit(r, win);
+            if (win) next = next with { Album = r.Hands.SelectMany(h => h.Cards).Aggregate(p.Album, (mask, card) => mask | Mark(card)) };
             if (!win || p.BonusValue > 0) return next;
             if (p.BonusWait > 1) return next with { BonusWait = p.BonusWait - 1 };
             const int full = (1 << BonusRound.Count) - 1;

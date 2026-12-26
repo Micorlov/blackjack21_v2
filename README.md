@@ -7,6 +7,47 @@ A Unity (Android) blackjack game with a multi-seat table and a friends race. Fiv
 
 ## Features
 
+- **Side bet** on the regular betting panel reserves 25 play chips for one round.
+  Perfect Pairs checks the two opening ranks. Mixed, same-color and identical pairs pay
+  6, 12 and 25 to 1. 21+3 adds Maya’s upcard. A flush, straight, trips, straight flush
+  or suited trips pays 5, 10, 30, 40 or 100 to 1 respectively. The best match pays once.
+  The selection clears on Clear or Next Hand. The result sheet and replay include the
+  separate return. Side bets affect net chips and points. Heads-Up still scores by hands.
+- **Club → Passport** controls relaxed, normal and fast table pacing. It also shows
+  Miami wins (10 on Bronze or Heads-Up), Las Vegas blackjacks (5 on Silver), Monaco
+  sweeps (5 on Trio) and Dubai wins (10 on VIP). Each stamp unlocks a card back.
+  A reshuffle fans the cards or shows a label when reduced motion is on.
+- **Play with friends** opens from Friends or Club. Finish a five-hand duel or choose
+  a saved round in Beat my hand. Send the code through WhatsApp or copy it. The recipient
+  copies the message and taps Paste challenge. The duel compares wins. Single-hand codes
+  carry the two player cards, dealer upcard and normalized result per 100 chips. The
+  remaining cards come from a new practice shoe. Challenge scores are casual and replayable.
+- **Group play** lets you send the whole group a free daily gift (50 chips per recipient,
+  collectible once per sender per device until midnight UTC). Share my profile publishes
+  level, medals, best week and any completed ten-hand cup score. Submit by Monday UTC.
+  The group board shows this week’s leaders and last week’s trophies, including ties.
+  Those standings depend on client submissions and carry no cash or chip prizes.
+- **Maya’s challenge** awards a medal for three or more wins in Daily five. **Maya’s
+  academy** compares recent replay decisions with six-deck basic strategy against the
+  dealer. It assumes funds for all actions, includes automatic stands and omits side
+  wagers, insurance and the sweep pot. **VIP & cards** has seven free tiers with
+  one-time rewards and card backs. Winning rounds add player cards to the album.
+- **Multi-hand** offers one to three hands, one, two, six or eight decks, and either
+  dealer rule for soft 17. Two or three hands share one shoe and dealer. Doubling is
+  available on each hand and splitting is limited to single-hand play. **Elimination**
+  removes the lowest of four seats after the third deal, then settles after six.
+  These games use practice chips and leave ordinary balances and scores unchanged.
+- **Private table** allows two group members to play one live practice round together.
+  Both open Play with friends → Private table. One invites, the other joins, and the host
+  acts first. Both see the same dealer and moves. A hand accepts moves for 30 minutes.
+  Firestore restricts access and move ownership. Clients reconstruct the game from the
+  seed and move log, so players should treat this as a friendly practice mode.
+- **Cloud save** offers one manual backup per Google account. Confirm before replacing
+  the cloud copy or local progress. Backups include chips, Club progress, streak, hand
+  history, stats and duels. Privacy choices, notifications and identities stay local.
+  Account deletion removes private hands and the backup. The new Club screens use
+  English text alongside the existing localized controls.
+
 - **Club** in the lobby tracks XP, six titles, three daily goals, eight medals, five table
   milestones and weekly divisions. Collect banked play chips in the Club. A round earns
   10 XP, plus 15 for a positive net and 5 for finishing on 20 or 21. Every 100 XP earns
@@ -121,6 +162,10 @@ A Unity (Android) blackjack game with a multi-seat table and a friends race. Fiv
   hero is never asked to act; the hand is marked `Blackjack!` from the deal and the table plays
   on around it. A *dealer* natural still ends everything before anyone acts — no bet can be
   forfeited to a pot when no seat has played
+- **Club data** uses additional fields on the existing group member, one private
+  `privateTables/{host}` hand per host and an owner-only `clubBackups/{uid}` document.
+  Deploy the matching `firestore.rules` before distributing this build. Verify locally
+  with the emulator and `node --test --test-concurrency=1 firestore-tests/*.test.cjs`.
 - **Delete account and data** — Settings → Privacy → *Delete account and data* (a destructive dialog) removes the
   signed-in user's own online records and Firebase account and every reference to their uid, using only writes the
   security rules allow a user on their own data: it stops all online writes and drains queued ones, has a Google user
@@ -673,6 +718,10 @@ lines show the SDK initialising and the anonymous sign-in.
 ## Changelog
 
 ### 2026-12-26
+- feat: Added one-round side bets, adjustable pace, reshuffle animation and city passports.
+- feat: Added friend challenges, weekly standings, profiles, daily gifts and private hands.
+- feat: Added VIP rewards, a card album, Maya’s challenge and replay coaching.
+- feat: Added multi-hand practice, configurable rules, elimination and manual cloud saves.
 - feat: Share replay, daily and cup results as Android images. Completed Club translations
   across nine locales, fixed the postcard texture and added Club logic and PlayMode tests.
 - feat: Added Club progression, daily and weekly challenges, practice, strategy hints and 12 bonus games.

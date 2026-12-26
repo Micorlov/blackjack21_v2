@@ -29,6 +29,7 @@ namespace Blackjack.Game.UI
         private LayoutElement _reserve;
         private float _betPeak, _handPeak, _shownHeight = -1f, _lastPreferred = -1f;
         private RoundPhase _lastPhase;
+        private int _lastShuffle = -1;
         private int _steadyFrames;
         /// <summary>Frames a phase and its controls' height must hold before that height is trusted.</summary>
         private const int SteadyFrames = 3;
@@ -89,6 +90,9 @@ namespace Blackjack.Game.UI
             var r = s.Round;
             _soundIcon.sprite = Icons.Get(s.SoundOn ? "volume_up" : "volume_off");
             _soundIcon.color = s.SoundOn ? Theme.Gold : Theme.Ivory;
+            if (_lastShuffle >= 0 && _lastShuffle != G.ShuffleCount)
+                ShuffleFan.Show(Root, s.Club);
+            _lastShuffle = G.ShuffleCount;
             _header.Update($"{r.Stake?.Key}|{s.TableChatOpen}|{s.TableMenuOpen}|{Loc.Code}", h => BuildHeader(h, s));
             _balance.SetValue(r.Chips);
             _nameplate.Update($"{r.Stake?.Key}|{r.Duel.You}|{r.Duel.Maya}|{Loc.Code}", h => BuildNameplate(h, r));

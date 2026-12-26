@@ -27,7 +27,9 @@ namespace Blackjack.Core
         IReadOnlyList<Hand> Hands, IReadOnlyList<RoundResult> Results, int Insurance, int Sweep, int Net)
     {
         public const int Limit = 20;
-        public int Stake => Hands.Sum(h => h.Bet) + Insurance;
+        public SideGame Side { get; init; }
+        public int SideReturn { get; init; }
+        public int Stake => Hands.Sum(h => h.Bet) + Insurance + (Side == SideGame.None ? 0 : SideWager.Cost);
 
         public static IReadOnlyList<RoundReview> Record(RoundState round, IReadOnlyList<RoundResult> history, int sweep, int net)
         {
@@ -35,7 +37,7 @@ namespace Blackjack.Core
                 return round.Reviews;
             var review = new RoundReview(round.Stake.Key, round.Stats.HandsPlayed + round.Hands.Count,
                 round.DealerHand.ToArray(), round.Hands.Select(h => h with { Cards = h.Cards.ToArray() }).ToArray(),
-                history.Skip(history.Count - round.Hands.Count).ToArray(), round.InsuranceBet, sweep, net);
+                history.Skip(history.Count - round.Hands.Count).ToArray(), round.InsuranceBet, sweep, net) { Side = round.Side, SideReturn = round.SideReturn };
             return round.Reviews.Prepend(review).Take(Limit).ToArray();
         }
 

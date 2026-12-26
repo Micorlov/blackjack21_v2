@@ -42,7 +42,7 @@ namespace Blackjack.Game.UI
                         W.CircleIconButton(options, "chevron_right", () => choose((selected + 1) % 4), iconColor: Theme.Gold);
                     }
                     Select(L("Felt"), c.Felt, n => Update(p => p with { Felt = n }));
-                    Select(L("Back"), c.Back, n => Update(p => p with { Back = n }));
+                    Select(L("Back"), c.Back % 4, n => Update(p => p with { Back = n }));
                     void Switch(string label, bool enabled, Action click)
                     {
                         var item = Ui.HStack(h, Theme.Md).MinSize(null, Theme.MinTarget);

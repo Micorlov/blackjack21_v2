@@ -122,7 +122,16 @@ service cloud.firestore {
       // Member rows. A row is the scoreboard fields plus presence and the write-once referral pointer.
       function okMember(d, a) {
         return a.hasOnly(['name', 'updatedAt', 'tableKey', 'invitedBy', 'chips', 'hourly', 'daily', 'hourKey',
-                          'dayKey', 'appVersion', 'platform', 'country'])
+                          'dayKey', 'appVersion', 'platform', 'country', 'level', 'badges', 'bestWeek',
+                          'cupWeek', 'cupScore', 'previousWeek', 'previousScore', 'gift'])
+          && (!('level' in a) || okInt(d.level, 1, 30000000))
+          && (!('badges' in a) || okInt(d.badges, 0, 511))
+          && (!('bestWeek' in a) || okInt(d.bestWeek, 0, 1000000))
+          && (!('cupWeek' in a) || okInt(d.cupWeek, 0, 100000))
+          && (!('cupScore' in a) || okInt(d.cupScore, 0, 10))
+          && (!('previousWeek' in a) || okInt(d.previousWeek, 0, 100000))
+          && (!('previousScore' in a) || okInt(d.previousScore, 0, 10))
+          && (!('gift' in a) || (okStr(d.gift, 7) && d.gift.matches('[0-9]{1,7}')))
           && okBoard(d, a);
       }
       match /players/{uid} {
@@ -149,6 +158,41 @@ service cloud.firestore {
         // A member may remove only their own row (leaving a group, account deletion).
         allow delete: if isOwner(uid);
       }
+    }
+
+    // A backup belongs to one linked account. Never expose it through a group query.
+    match /clubBackups/{uid} {
+      allow get, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid) && request.auth.token.firebase.sign_in_provider == 'google.com'
+        && request.resource.data.keys().hasOnly(['save', 'at'])
+        && okStr(request.resource.data.save, 200000) && request.resource.data.at == request.time;
+    }
+
+    match /privateTables/{host} {
+      function member(group, id) {
+        return exists(/databases/$(database)/documents/groups/$(group)/players/$(id));
+      }
+      function fresh(d) {
+        return isOwner(host) && d.keys().hasOnly(['guest','group','seed','a','b','joined','at'])
+          && d.guest != host && d.guest.matches('[A-Za-z0-9_-]{1,128}') && okCode(d.group)
+          && member(d.group, host) && member(d.group, d.guest)
+          && okInt(d.seed,0,2147483647) && d.a == '' && d.b == '' && d.joined == false && d.at == request.time;
+      }
+      function append(old, next) {
+        return okStr(next, 44) && next.matches(old + '[HSD]');
+      }
+      function move(d, before) {
+        return request.time < before.at + duration.value(30, 'm')
+          && member(before.group, host) && member(before.group, before.guest)
+          && (isOwner(host) && before.joined && touchedOnUpdate().hasOnly(['a']) && append(before.a,d.a)
+            || isOwner(before.guest) && (
+                !before.joined && touchedOnUpdate().hasOnly(['joined']) && d.joined == true
+                || before.joined && touchedOnUpdate().hasOnly(['b']) && append(before.b,d.b)));
+      }
+      allow get, delete: if isOwner(host) || isOwner(resource.data.guest);
+      allow list: if isOwner(resource.data.guest);
+      allow create: if fresh(request.resource.data);
+      allow update: if fresh(request.resource.data) || move(request.resource.data,resource.data);
     }
 
     // ---- config/features: remote switches --------------------------------------------------------------------

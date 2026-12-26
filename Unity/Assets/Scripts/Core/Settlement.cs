@@ -34,7 +34,8 @@ namespace Blackjack.Core
             var dealerBlackjack = s.DealerHand.Count == 2 && dealerValue == 21;
 
             var chipsDelta = s.InsuranceBet > 0 && dealerBlackjack ? s.InsuranceBet * 3 : 0;
-            var netDelta = chipsDelta - s.InsuranceBet;
+            chipsDelta += s.SideReturn;
+            var netDelta = chipsDelta - s.InsuranceBet - s.SideCost;
             int wins = 0, losses = 0, pushes = 0, blackjacks = 0;
             var history = s.History.ToList();
             var outcomes = new List<string>();
@@ -154,8 +155,8 @@ namespace Blackjack.Core
                 MessageType = messageType,
                 SweepAmount = sweep,
                 RoundNet = netDelta,
-                RoundStake = heroBetTotal + s.InsuranceBet,
-                RoundHandNet = netDelta - sweep,
+                RoundStake = heroBetTotal + s.InsuranceBet + s.SideCost,
+                RoundHandNet = netDelta - sweep - s.SideReturn + s.SideCost,
                 SweepInfo = sweepInfo,
                 History = history,
                 Duel = s.Stake?.Key == "headsup" ? s.Duel.Score(wins, losses) : s.Duel,

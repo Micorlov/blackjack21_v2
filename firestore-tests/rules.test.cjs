@@ -7,7 +7,7 @@ const { test, before, after, beforeEach } = require('node:test');
 const fs = require('node:fs');
 const path = require('node:path');
 const { initializeTestEnvironment, assertFails, assertSucceeds } = require('@firebase/rules-unit-testing');
-const { doc, getDoc, setDoc, deleteDoc, updateDoc } = require('firebase/firestore');
+const { doc, getDoc, setDoc, deleteDoc, updateDoc, collection, getDocs, query, where, serverTimestamp, onSnapshot, runTransaction, writeBatch } = require('firebase/firestore');
 
 const ADMIN_EMAIL = 'micorlov@gmail.com';
 let env;
@@ -161,3 +161,83 @@ test('reads: a stranger cannot read another player\'s pointer document nor fetch
   await assertSucceeds(getDoc(doc(as('bob'), 'leaderboard/bob')));
 });
 
+
+test('Club profiles and scores are owner-written and bounded', async () => {
+  const row = 'groups/ABC234/players/alice';
+  const owner = doc(as('alice'), row);
+  await assertSucceeds(updateDoc(owner, {level: 3, badges: 257, bestWeek: 8, cupWeek: 120,
+    cupScore: 8, previousWeek: 119, previousScore: 6, gift: '888'}));
+  await assertFails(updateDoc(owner, {cupScore: 11}));
+  await assertFails(updateDoc(owner, {gift: 'abc'}));
+  await assertFails(updateDoc(doc(as('bob'),row), {level: 4}));
+});
+
+test('Club backup is private, linked and bounded. The owner can delete even after unlinking.', async () => {
+  const path = 'clubBackups/alice';
+  const linked = as('alice', {firebase: {sign_in_provider: 'google.com'}});
+  const backup = {save: '{"v":1}', at: serverTimestamp()};
+  await assertFails(setDoc(doc(as('alice'),path),backup));
+  await assertSucceeds(setDoc(doc(linked,path),backup));
+  await assertFails(setDoc(doc(linked,path),{...backup,save:'a'.repeat(200001)}));
+  await assertFails(getDoc(doc(as('bob'),path)));
+  await assertSucceeds(getDoc(doc(linked,path)));
+  await assertSucceeds(deleteDoc(doc(as('alice'),path)));
+});
+
+test('Private table only allows two participants, sequential appends and cleanup', async () => {
+  const alice = as('alice'), bob = as('bob'), carol = as('carol');
+  const path = 'privateTables/alice';
+  const host = doc(alice,path), guest = doc(bob,path);
+  const hand = {guest: 'bob', group: 'ABC234', seed: 85, a:'', b:'', joined:false, at:serverTimestamp()};
+  await assertFails(setDoc(host,{...hand,guest:'carol'}));
+  await assertSucceeds(setDoc(host,hand));
+  await assertFails(getDoc(doc(carol,path)));
+  await assertFails(getDocs(collection(bob,'privateTables')));
+  const invited = await assertSucceeds(getDocs(query(collection(bob,'privateTables'),where('guest','==','bob'))));
+  assert.equal(invited.size,1);
+  await assertFails(updateDoc(host,{a:'H'}));
+  await assertSucceeds(updateDoc(guest,{joined:true}));
+  await assertFails(updateDoc(guest,{a:'H'}));
+  await assertSucceeds(updateDoc(host,{a:'H'}));
+  await assertFails(updateDoc(host,{a:'S'}));
+  await assertSucceeds(updateDoc(host,{a:'HS'}));
+  await assertSucceeds(updateDoc(guest,{b:'D'}));
+  await assertFails(deleteDoc(doc(carol,path)));
+  await assertSucceeds(deleteDoc(guest));
+  await assertSucceeds(deleteDoc(host));
+});
+
+test('Two live clients see the same hand, reject stale updates, and remove a guest account', async () => {
+  const a = as('alice'), b = as('bob');
+  const table = 'privateTables/alice';
+  const ref = doc(a, table);
+  const waitFor = (db, condition) => new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => { stop(); reject(Error('No snapshot')); }, 8000);
+    const stop = onSnapshot(doc(db,table), snapshot => {
+      if (snapshot.metadata.fromCache || !condition(snapshot.data())) return;
+      clearTimeout(timeout);
+      stop();
+      resolve(snapshot.data());
+    }, err => { clearTimeout(timeout); reject(err); });
+  });
+  await setDoc(ref,{guest:'bob', group:'ABC234', seed:65, a:'', b:'', joined:false, at:serverTimestamp()});
+  const joined = waitFor(a, x => x?.joined);
+  await updateDoc(doc(b,table), {joined:true});
+  assert.equal((await joined).seed,65);
+  const played = waitFor(b,x => x?.a === 'S');
+  await runTransaction(a, async tx => {
+    const snap = await tx.get(ref);
+    assert.equal(snap.data().a,'');
+    tx.update(ref,{a:'S'});
+  });
+  await played;
+  await assertFails(updateDoc(ref,{a:'D'}));
+  const finished = waitFor(a,x => x?.b === 'D');
+  await updateDoc(doc(b,table),{b:'D'});
+  assert.equal((await finished).a,'S');
+  const batch = writeBatch(b);
+  for (const path of [table,'privateTables/bob','clubBackups/bob','players/bob',
+      'leaderboard/bob','groups/ABC234/players/bob']) batch.delete(doc(b,path));
+  await assertSucceeds(batch.commit());
+  assert.equal((await getDoc(ref)).exists(), false);
+});

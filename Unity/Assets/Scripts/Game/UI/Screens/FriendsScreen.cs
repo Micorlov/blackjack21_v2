@@ -43,6 +43,7 @@ namespace Blackjack.Game.UI
         {
             W.ScreenTitle(host, Loc.Or("navFriends", "Friends"));
 
+            ClubPage.FriendsLink(host, G, Overlays);
             W.SectionLabel(host, Loc.Or("friendsYourGroup", "Your friends group"));
             var panel = W.Panel(host, Ui.Pad(16), 0);
             panel.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.UpperCenter;

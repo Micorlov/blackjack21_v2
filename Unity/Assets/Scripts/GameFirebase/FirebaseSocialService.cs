@@ -16,7 +16,7 @@ namespace Blackjack.Game.Firebase
     /// app (<c>players</c>, <c>groups/{code}/players</c>, <c>leaderboard</c>, <c>config/features</c>), so both
     /// builds can share a group. Every callback runs on the main thread.
     /// </summary>
-    public sealed class FirebaseSocialService : ISocialService
+    public sealed partial class FirebaseSocialService : ISocialService, IClubNetwork
     {
         private static readonly TimeSpan OnlineWindow = TimeSpan.FromMinutes(5);
         private const int CodeAttempts = 5;
@@ -285,7 +285,13 @@ namespace Blackjack.Game.Firebase
                 DailyScore: Points.Rolled(Int("daily"), Str("dayKey", ""), dayKey),
                 HourlyScore: Points.Rolled(Int("hourly"), Str("hourKey", ""), hourKey),
                 InvitedBy: d.TryGetValue("invitedBy", out var by) ? by as string : null,
-                TableKey: online && rawTable.Length > 0 ? rawTable : null);
+                TableKey: online && rawTable.Length > 0 ? rawTable : null)
+            {
+                Level = Int("level"), Badges = Int("badges"), Record = Int("bestWeek"),
+                CupWeek = Int("cupWeek"), CupScore = Int("cupScore"),
+                PreviousWeek = Int("previousWeek"), PreviousScore = Int("previousScore"),
+                Gift = Str("gift", "")
+            };
         }
 
         // ---- Google sign-in ----------------------------------------------------------------------------
@@ -511,12 +517,25 @@ namespace Blackjack.Game.Firebase
         private void RemoveOwnRecords(string uid, List<string> codes, List<DocumentReference> createdGroups,
             DocumentReference player, Action<CloudDeleteResult> done)
         {
+            _db.Collection("privateTables").WhereEqualTo("guest", uid).GetSnapshotAsync(Source.Server).ContinueWithOnMainThread(query =>
+            {
+                if (!query.IsCompletedSuccessfully) { done(CloudDeleteResult.NothingDeleted); return; }
+                DeleteWithClub(uid, codes, createdGroups, player, query.Result.Documents.Select(d => d.Reference).ToArray(), done);
+            });
+        }
+
+        private void DeleteWithClub(string uid, List<string> codes, List<DocumentReference> createdGroups,
+            DocumentReference player, DocumentReference[] invitations, Action<CloudDeleteResult> done)
+        {
             var board = _db.Collection("leaderboard").Document(uid);
             Debug.Log("Delete: final transaction started");
             _db.RunTransactionAsync(tx =>
             {
                 foreach (var g in createdGroups) tx.Update(g, new Dictionary<string, object> { ["createdBy"] = Tombstone });
                 foreach (var c in codes) tx.Delete(_db.Collection("groups").Document(c).Collection("players").Document(uid));
+                tx.Delete(_db.Collection("clubBackups").Document(uid));
+                tx.Delete(_db.Collection("privateTables").Document(uid));
+                foreach (var invitation in invitations) tx.Delete(invitation);
                 tx.Delete(player);
                 tx.Delete(board);
                 return System.Threading.Tasks.Task.CompletedTask;

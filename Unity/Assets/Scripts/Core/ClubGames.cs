@@ -15,7 +15,11 @@ namespace Blackjack.Core
 
         public static RoundState Play(int seed, string moves)
         {
-            var shoe = new Shoe(new Random(seed));
+            return Play(new Shoe(new Random(seed)), moves);
+        }
+
+        public static RoundState Play(Shoe shoe, string moves, bool hitSoft17 = false)
+        {
             var r = RoundEngine.Deal(new RoundState
             {
                 Stake = TableCatalog.ByKey("headsup"), Bet = 100, Chips = 1000, ComebackOn = false,
@@ -33,7 +37,11 @@ namespace Blackjack.Core
                     _ => r,
                 };
             }
-            return r.Phase == RoundPhase.Dealer ? RoundEngine.RunToSettlement(r, shoe, Array.Empty<string>()) : r;
+            if (r.Phase != RoundPhase.Dealer) return r;
+            while (RoundEngine.DealerShouldHit(r.DealerHand) ||
+                   hitSoft17 && BlackjackRules.HandValue(r.DealerHand) == 17 && BlackjackRules.IsSoft(r.DealerHand))
+                r = RoundEngine.DealerDraw(r, shoe);
+            return Settlement.Settle(r with { HoleRevealed = true }, Array.Empty<string>());
         }
 
         // Each computer player sees the same ten openings. Only its own hand and the upcard guide play.

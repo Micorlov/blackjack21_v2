@@ -14,6 +14,14 @@ namespace Blackjack.Core
         string InvitedBy = null,
         string TableKey = null)
     {
+        public int Level { get; init; }
+        public int Badges { get; init; }
+        public int Record { get; init; }
+        public int CupWeek { get; init; }
+        public int CupScore { get; init; }
+        public int PreviousWeek { get; init; }
+        public int PreviousScore { get; init; }
+        public string Gift { get; init; }
         public string FirstName => Name.Split(' ')[0];
         public string Initial => string.IsNullOrEmpty(Name) ? "?" : Name.Substring(0, 1).ToUpperInvariant();
     }

@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using Blackjack.Core;
+using Blackjack.Game.Services;
 using TMPro;
 using UnityEngine;
 
@@ -18,10 +19,18 @@ namespace Blackjack.Game.UI
             var practice = mode == ClubMode.Practice;
             var cup = mode == ClubMode.Cup;
             var limit = cup ? ClubGames.CupCount : ClubGames.DailyCount;
+            var sound = g.Services.Sound as UnitySoundService;
+            bool daily = !cup && !practice;
             var name = L(practice ? "Practice" : cup ? "Cup" : "Daily");
             o.Page((safe, close) =>
             {
                 var content = Body(safe, close, name);
+                if (daily && g.Club.Daily.Length < limit)
+                {
+                    var who = g.State.SignedIn ? g.State.DisplayName.Split(' ')[0] + ", can" : "Can";
+                    Title(content, "Maya’s challenge");
+                    Note(content, who + " you beat me three times in five hands?");
+                }
                 var dyn = new Dyn(Ui.VStack(content, Theme.Md));
                 int rev = 0, seed = 0;
                 string moves = "";
@@ -97,6 +106,12 @@ namespace Blackjack.Game.UI
                     {
                         var card = W.Panel(h, Ui.Pad(Theme.Lg), Theme.Md, Theme.Gold, Theme.FeltDark);
                         Title(card, name);
+                        if (daily)
+                        {
+                            MayaLine(safe,card,g,score >= 3 ? "win3" : "mayaKind");
+                            Title(card,score >= 3 ? "Challenge medal earned" : "Try again tomorrow");
+                            Line(card,"Maya medals",g.Club.MayaMedals.ToString());
+                        }
                         Ui.Text(card, $"{score} / {limit}", Type.Display, Theme.Gold, TextAlignmentOptions.Center);
                         Ui.Text(card, Scores(scores), Type.Body, Theme.Ivory, TextAlignmentOptions.Center);
                         if (cup)
@@ -115,8 +130,19 @@ namespace Blackjack.Game.UI
                         Button(h, L("Copy"), () => { g.Services.Platform.SetClipboard(InviteLink.PlayStoreUrl); g.ShowToast(L("Copied")); });
                     });
                 }
-                Start();
-            }, done);
+                if (daily && g.Club.Daily.Length == 0)
+                {
+                    var intro = W.Panel(content,Ui.Pad(Theme.Md),Theme.Sm);
+                    MayaLine(safe,intro,g,"mayaBold");
+                    Button(intro,"Play five hands",() =>
+                    {
+                        intro.parent.gameObject.SetActive(false);
+                        if (sound) sound.SilenceVoice();
+                        Start();
+                    },true,"MayaChallenge");
+                }
+                else Start();
+            }, () => { if (daily && sound) sound.SilenceVoice(); done?.Invoke(); });
         }
 
         internal static void ShareCard(GameController g, string title, string score, string detail)

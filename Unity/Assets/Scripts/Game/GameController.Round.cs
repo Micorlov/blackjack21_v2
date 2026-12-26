@@ -79,7 +79,7 @@ namespace Blackjack.Game
 
         public void ClearBet()
         {
-            if (Round.Bet == 0) return;
+            if (Round.Bet == 0 && Round.Side == SideGame.None) return;
             SetRound(RoundEngine.ClearBet);
             HapticLight();
         }
@@ -119,6 +119,20 @@ namespace Blackjack.Game
         }
 
         // ---- dealing --------------------------------------------------------------------------------
+
+        public int ShuffleCount => _shoe.Shuffles;
+        private float Pace => Club.Speed == 1 ? 1.45f : Club.Speed == 2 ? .48f : 1f;
+        public void ChooseSide(SideGame side)
+        {
+            if (Round.Phase != RoundPhase.Betting) return;
+            int required = SideWager.Cost + Math.Max(Round.Bet, Round.Stake?.Min ?? 25);
+            if (side != SideGame.None && Round.Chips < required)
+            {
+                ShowToast(Loc.T("gameMinimum", ("amount", required)));
+                return;
+            }
+            SetRound(r => r with { Side = side });
+        }
 
         public void DealRound()
         {
@@ -267,12 +281,12 @@ namespace Blackjack.Game
             if (State.Screen != AppScreen.Table) return;
             if (k >= seats.Count)
             {
-                _npcTimer = After(NpcHandOverPause, FinishSeatTurns);
+                _npcTimer = After(NpcHandOverPause * Pace, FinishSeatTurns);
                 return;
             }
             var seat = seats[k];
             SetRound(r => RoundEngine.SetActingSeat(r, seat));
-            _npcTimer = After(NpcDecisionLead, () => NpcDecide(seats, k));
+            _npcTimer = After(NpcDecisionLead * Pace, () => NpcDecide(seats, k));
         }
 
         private void NpcDecide(IReadOnlyList<int> seats, int k)
@@ -283,7 +297,7 @@ namespace Blackjack.Game
             var seat = Round.NpcSeats[index];
             if (!seat.Done)
             {
-                _npcTimer = After(NpcHitPause, () => NpcDecide(seats, k));
+                _npcTimer = After(NpcHitPause * Pace, () => NpcDecide(seats, k));
                 return;
             }
 
@@ -302,8 +316,8 @@ namespace Blackjack.Game
             }
 
             // A following bust can interrupt speech. Give each seat time to finish its call.
-            double pause = bust ? NpcHitPause : NpcStandPause;
-            if (end.HasValue) pause = Math.Max(pause, end.Value - Clock() - NpcDecisionLead);
+            double pause = (bust ? NpcHitPause : NpcStandPause) * Pace;
+            if (end.HasValue) pause = Math.Max(pause, end.Value - Clock() - NpcDecisionLead * Pace);
             _npcTimer = After(pause, () => StepNpc(seats, k + 1));
         }
 
@@ -348,6 +362,7 @@ namespace Blackjack.Game
         {
             Cancel(ref _dealerTimer);
             Cancel(ref _dealerTotalTimer);
+            floor *= Pace;
             var floorEndsAt = Clock() + floor;
             _dealerTimer = After(floor, DealerDrawStep);
 
@@ -376,7 +391,7 @@ namespace Blackjack.Game
             if (!RoundEngine.DealerShouldHit(Round.DealerHand))
             {
                 Cancel(ref _dealerTimer);
-                _dealerTimer = After(DealerSettlePause, () =>
+                _dealerTimer = After(DealerSettlePause * Pace, () =>
                 {
                     if (Round.Phase != RoundPhase.Dealer) return;
                     Settle(holeJustRevealed: false);
