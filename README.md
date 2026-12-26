@@ -620,6 +620,7 @@ lines show the SDK initialising and the anonymous sign-in.
 ## Changelog
 
 ### 2026-12-26
+- fix: Kept “Blackjack pays 3 to 2” and the dealer rule curved and steady as the betting panel resizes.
 - feat: Maya explains when you beat the dealer but a higher hand wins the sweep pot.
 - chore: Removed Hebrew from the language picker. Devices set to Hebrew and players with Hebrew selected now use English by default.
 - feat: Start playing without a Google prompt and choose whether to share usage and crash reports.

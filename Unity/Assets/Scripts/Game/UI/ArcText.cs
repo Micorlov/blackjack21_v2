@@ -15,8 +15,6 @@ namespace Blackjack.Game.UI
         public float Radius = 360f;
 
         private TMP_Text _text;
-        private bool _dirty = true;
-        private bool _warping;
 
         public static ArcText Apply(TMP_Text text, float radius)
         {
@@ -29,29 +27,20 @@ namespace Blackjack.Game.UI
 
         private void OnEnable()
         {
-            TMPro_EventManager.TEXT_CHANGED_EVENT.Add(OnTextChanged);
-            _dirty = true;
+            _text.OnPreRenderText += Warp;
+            _text.SetVerticesDirty();
         }
 
-        private void OnDisable() => TMPro_EventManager.TEXT_CHANGED_EVENT.Remove(OnTextChanged);
-
-        private void OnTextChanged(Object changed)
+        private void OnDisable()
         {
-            if (!_warping && changed == _text) _dirty = true;
+            _text.OnPreRenderText -= Warp;
         }
 
-        private void LateUpdate()
+        // TMP can rebuild after LateUpdate. Bend each fresh mesh before TMP uploads it
+        // so a layout change never shows a frame of straight lettering.
+        private void Warp(TMP_TextInfo info)
         {
-            if (!_dirty || Mathf.Abs(Radius) < 1f) return;
-            _dirty = false;
-            Warp();
-        }
-
-        private void Warp()
-        {
-            _warping = true;
-            _text.ForceMeshUpdate();
-            var info = _text.textInfo;
+            if (Mathf.Abs(Radius) < 1f) return;
             for (var i = 0; i < info.characterCount; i++)
             {
                 var ch = info.characterInfo[i];
@@ -66,8 +55,6 @@ namespace Blackjack.Game.UI
                 for (var v = 0; v < 4; v++)
                     vertices[first + v] = turn * (vertices[first + v] - pivot) + onArc;
             }
-            _text.UpdateVertexData(TMP_VertexDataUpdateFlags.Vertices);
-            _warping = false;
         }
     }
 }

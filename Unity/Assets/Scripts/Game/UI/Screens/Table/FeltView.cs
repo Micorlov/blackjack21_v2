@@ -107,12 +107,13 @@ namespace Blackjack.Game.UI
             _canvas.localScale = Vector3.one * m.Scale;
             _canvas.anchoredPosition = Vector2.zero;
             var printWidth = m.ContentWidth - 2 * Theme.Space48;
-            // With the coach open the minimum font size can push the payout text into the seat names.
+            // Open the gap gradually as the panel grows. At .65 scale the minimum
+            // font size needs the full gap to keep the rules clear of the seat names.
             var printTop = m.Y(FeltMetrics.PrintTop);
-            var compact = m.Scale < .65f;
-            _print.At(m.CentreX, printTop - (compact ? PrintLineGap : 0f));
+            var compact = Mathf.InverseLerp(.75f, .65f, m.Scale);
+            _print.At(m.CentreX, printTop - compact * PrintLineGap);
             _print.sizeDelta = new Vector2(printWidth, PrintHeight);
-            _note.At(m.CentreX, printTop + PrintLineGap + (compact ? Theme.Sm : 0f));
+            _note.At(m.CentreX, printTop + PrintLineGap + compact * Theme.Sm);
             _note.sizeDelta = new Vector2(printWidth, PrintHeight);
 
             _dealer.Refresh(_state, m);
