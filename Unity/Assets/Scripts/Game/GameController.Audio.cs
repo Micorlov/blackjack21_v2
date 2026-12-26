@@ -69,10 +69,10 @@ namespace Blackjack.Game
             return null;
         }
 
-        /// <summary>Maya calls the opponent's action when their turn ends.</summary>
-        private void PlaySpokenVoice(GameVoice voice)
+        private static IReadOnlyList<string> TotalWords(string name, IReadOnlyList<PlayingCard> cards)
         {
-            if (VoiceAllowed) _svc.Sound.PlayVoice(voice);
+            var prefix = BustCalls.FirstNameKey(name) ?? "you_have";
+            return new[] { prefix }.Concat(SpokenAmount.Words(BlackjackRules.HandValue(cards))).ToList();
         }
 
         /// <summary>With voice off there is no call-out to clear, so the pot flourish follows the tone directly.</summary>
@@ -136,18 +136,22 @@ namespace Blackjack.Game
             if (!VoiceAllowed) return;
             var cards = Round.ActiveHand.Cards;
             var pot = PotWords();
+            if (pot.Count == 0)
+            {
+                AnnounceHandTotal(cards, TurnVoiceLead);
+                return;
+            }
 
             Cancel(ref _potTimer);
             _potTimer = After(TurnVoiceLead, () =>
             {
-                if (!VoiceAllowed) return;
-                var endsAt = pot.Count == 0 ? null : _svc.Sound.PlayWords(pot);
+                if (!VoiceAllowed || Round.Phase != RoundPhase.Playing) return;
+                var endsAt = _svc.Sound.PlayWords(pot);
                 // The pot line's length depends on the figure, so the pause is measured from when it finishes.
                 var remaining = endsAt.HasValue ? Math.Max(0, endsAt.Value - Clock()) : 0;
                 var lead = (float)remaining + PostPotPause;
 
-                // A quick player can hit or stand while the pot is still being called; their move announces the new total.
-                if (Round.Phase != RoundPhase.Playing) return;
+                // A quick hit or split already scheduled a newer total.
                 if (!Round.ActiveHand.Cards.SequenceEqual(cards)) return;
                 AnnounceHandTotal(cards, lead);
             });
@@ -164,19 +168,11 @@ namespace Blackjack.Game
             return new[] { "sweep_pot" }.Concat(amount).Append("dollars").ToList();
         }
 
-        /// <summary>The hero's hand total, called when action reaches them and after every card they take. Over 21 is a bust.</summary>
+        /// <summary>Busts have their own call. Only keep the latest total when cards arrive quickly.</summary>
         private void AnnounceHandTotal(IReadOnlyList<PlayingCard> cards, float lead = HandTotalVoiceLead)
         {
             if (!VoiceAllowed) return;
-            var value = BlackjackRules.HandValue(cards);
-            List<string> line;
-            if (value > 21) line = new List<string> { "player_bust" };
-            else
-            {
-                var words = SpokenAmount.Words(value);
-                if (words.Count == 0) return;
-                line = new[] { "you_have" }.Concat(words).ToList();
-            }
+            var line = TotalWords(State.DisplayName, cards);
             Cancel(ref _handTotalTimer);
             _handTotalTimer = After(lead, () => { if (VoiceAllowed) _svc.Sound.PlayWords(line); });
         }

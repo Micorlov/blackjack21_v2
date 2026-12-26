@@ -89,6 +89,53 @@ namespace Blackjack.PlayTests
         }
 
         [UnityTest]
+        public IEnumerator NamedTotalsJoinTheRightClipsAndStayInSeatOrder()
+        {
+            var stage = Shots.Create(1080, 2400, 3);
+            var host = new GameObject("Table totals");
+            if (!Object.FindFirstObjectByType<AudioListener>()) host.AddComponent<AudioListener>();
+            var sound = host.AddComponent<UnitySoundService>();
+            var game = host.AddComponent<GameController>();
+            game.Init(new GameServices { Sound = sound }, boot: false);
+            game.Force(new AppState { Screen = AppScreen.Lobby, TutorialDismissed = true });
+            AppRoot.Attach(stage.Root, game);
+            try
+            {
+                game.EnterTable(TableCatalog.ByKey("trio"));
+                yield return Shots.Settle(5, .25f);
+                var ranks = new[] { "10","8", "10","9", "10","6", "10","7" };
+                var cards = ranks.Concat(Enumerable.Repeat("2", 20)).Reverse().Select(r => new PlayingCard(r, "♠"));
+                game.UseShoe(new Shoe(new System.Random(1), cards));
+                game.PlaceBet(100);
+                game.DealRound();
+                yield return new WaitForSecondsRealtime(.85f);
+                var clip = sound.DealerVoice.clip;
+                Assert.AreEqual("Mia, eighteen.", DealerActor.Caption(clip.name));
+                Assert.AreEqual(Resources.Load<AudioClip>("Maya/Voice/nameMia").samples +
+                    Resources.Load<AudioClip>("Maya/Voice/eighteen").samples, clip.samples);
+                yield return Shots.Capture(stage, "maya_total", 2, .2f);
+                float timeout = Time.realtimeSinceStartup + 4;
+                while (Time.realtimeSinceStartup < timeout && sound.DealerVoice.clip?.name != "nameJordan|nineteen")
+                    yield return null;
+                Assert.AreEqual("Jordan, nineteen.", DealerActor.Caption(sound.DealerVoice.clip.name));
+                game.ExitTable();
+
+                // No prepared device voice. The caption still includes the name and only the number plays.
+                Assert.IsNotNull(sound.PlayWords(new[] { "@Noa", "twenty", "one" }));
+                clip = sound.DealerVoice.clip;
+                Assert.AreEqual("Noa, twenty one.", DealerActor.Caption(clip.name));
+                Assert.AreEqual(Resources.Load<AudioClip>("Maya/Voice/twenty").samples +
+                    Resources.Load<AudioClip>("Maya/Voice/one").samples, clip.samples);
+                yield return Shots.Settle(4, .15f);
+            }
+            finally
+            {
+                Object.Destroy(host);
+                Shots.Destroy(stage);
+            }
+        }
+
+        [UnityTest]
         public IEnumerator MayaExplainsAndCallsThePot()
         {
             var stage = Shots.Create(1080, 2400, 3);

@@ -185,9 +185,11 @@ A Unity (Android) blackjack game with a multi-seat table and a friends race. Fiv
   last ten hands as a colour-and-glyph strip
 - **Navy interface** with gold totals, mint action buttons and four tabs for Home, Stats, Friends and Settings.
 - **Sound effects** play for chips, deals, turns, wins, losses, pushes and blackjack.
-- **Dealer voice** — Maya is the only speaker. She calls each opponent’s stand or bust,
-  announces the sweep pot amount or “No sweep pot”, then reads your hand total.
-  In Heads-Up she skips the pot call. She updates your total after a hit, double or split.
+- **Dealer voice** — Maya calls each opponent’s first name and final total in seat order,
+  for example “Mia, eighteen.” She announces the sweep pot or “No sweep pot” before
+  calling your name and total. In Heads-Up she skips the pot call. She updates your
+  total after a hit, double or split. Guests hear “You have” followed by the number.
+  If Android has no offline audio for a name, Maya says the number and the caption keeps the name.
 - **Bust reactions** — When a player goes over 21, Maya calls their first name and teases
   them. She shuffles 20 lines independently of the cards, with no repeats until all 20
   have played. The reactions also cover hits, doubles and both split hands. Guests hear
@@ -207,7 +209,7 @@ A Unity (Android) blackjack game with a multi-seat table and a friends race. Fiv
   comments. Most calls that would start more than three seconds late are dropped.
   Split busts and the dealer reveal can wait longer so both hands get their calls.
 - **Voice toggle** — every spoken call-out above (hand totals, results, the sweep pot, and the
-  NPC "Stand"/"Bust" lines) can be switched off without silencing the tones, from the onboarding
+  opponents’ totals and busts) can be switched off without silencing the tones, from the onboarding
   screen before the first hand and from Settings → Sound & haptics afterwards. It sits under
   "Sound effects", so muting sound mutes the voice too and the Settings row dims while it is off
 - **Haptics** — selection/light/medium/heavy impact and vibrate feedback, toggleable in settings,
@@ -604,6 +606,7 @@ lines show the SDK initialising and the anonymous sign-in.
 ## Changelog
 
 ### 2026-12-26
+- feat: Maya now addresses players by first name when announcing their hand totals, including in Heads-Up.
 - feat: Maya calls out players who go over 21 by name with 20 playful lines, captions and lip sync.
 - chore: Added a separate blackjack icon with Maya and a gold 21 against a Miami sunset.
 - fix: Made Maya about 15% larger at all five tables and shortened the felt slightly. Hand announcements now leave room for the sweep pot on compact screens.

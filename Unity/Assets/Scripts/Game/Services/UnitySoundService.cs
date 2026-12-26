@@ -128,7 +128,7 @@ namespace Blackjack.Game.Services
             if (bust)
             {
                 // Drop a queued split total that has already been superseded by another bust.
-                while (_pending.Count > 0 && _pending.Peek().name.StartsWith("you_have|"))
+                while (_pending.Count > 0 && IsPlayerTotal(_pending.Peek().name))
                 {
                     var stale = _pending.Dequeue();
                     _voiceFreeAt -= stale.length;
@@ -145,6 +145,9 @@ namespace Blackjack.Game.Services
             _voiceFreeAt = System.Math.Max(now, _voiceFreeAt) + clip.length;
             return _voiceFreeAt;
         }
+
+        private static bool IsPlayerTotal(string key) =>
+            key.StartsWith("you_have|") || ((key.StartsWith("name") || key.StartsWith("@")) && !key.Contains("|tease"));
 
         public static string ResultKey(GameVoice voice) => voice switch
         {
@@ -196,6 +199,8 @@ namespace Blackjack.Game.Services
                 {
                     var name = NameSamples(word.Substring(1));
                     if (name != null) { parts.Add(name); continue; }
+                    // Keep the name in the caption, but never announce a bust for a valid hand.
+                    if (!words[1].StartsWith("tease")) continue;
                     key = "npc_bust";
                 }
                 var clip = Clip("Maya/Voice/" + key);

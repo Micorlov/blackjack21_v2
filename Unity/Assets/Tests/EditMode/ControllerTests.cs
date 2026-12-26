@@ -139,6 +139,78 @@ namespace Blackjack.Core.Tests
             Assert.AreNotEqual(calls[0].Split(' ')[1], calls[1].Split(' ')[1]);
         }
 
+        [Test]
+        public void FinalTotalsUseFirstNamesInSeatOrderThenThePlayersName()
+        {
+            _rig = new Rig();
+            var c = _rig.C;
+            c.Set(s => s with { DisplayName = "Michael T.", Friends = new[] { new Friend("friend", "Alex K.", 500, true, 0, 0) } });
+            c.EnterTable(T.Bronze);
+            // Alex draws to 21. All other opponents stand immediately.
+            c.UseShoe(T.Stacked("10","4", "10","8", "10","9", "10","7", "10","6", "10","7", "7","5"));
+            c.PlaceBet(100);
+            c.DealRound();
+            Assert.IsTrue(_rig.AdvanceUntil(() => c.Round.Phase == RoundPhase.Playing));
+            _rig.Advance(2);
+            c.PlayerDouble();
+            _rig.Advance(1);
+            CollectionAssert.AreEqual(new[] { "nameAlex twenty one", "nameMia eighteen", "nameJordan nineteen",
+                "nameSam seventeen", "nameMichael sixteen", "nameMichael twenty one" },
+                _rig.Sound.Spoken.Where(w => w.StartsWith("name")));
+            CollectionAssert.Contains(_rig.Sound.Spoken, "dealer_has seventeen");
+        }
+
+        [TestCase("דניאל לוי", "nameDaniel")]
+        [TestCase("נועה לוי", "@נועה")]
+        [TestCase("Guest", "you_have")]
+        public void HeadsUpCallsTheOpeningAndHitTotals(string displayName, string prefix)
+        {
+            _rig = new Rig();
+            var c = _rig.C;
+            c.Set(s => s with { DisplayName = displayName });
+            c.EnterTable(TableCatalog.ByKey("headsup"));
+            c.UseShoe(T.Stacked("10", "4", "10", "7", "5"));
+            c.PlaceBet(100);
+            c.DealRound();
+            _rig.Advance(1);
+            c.PlayerHit();
+            _rig.Advance(1);
+            CollectionAssert.AreEqual(new[] { prefix + " fourteen", prefix + " nineteen" }, _rig.Sound.Spoken);
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void SplitHandsUseTheSameNameAndRespectVoiceSettings(bool audible)
+        {
+            _rig = new Rig();
+            var c = _rig.C;
+            c.Set(s => s with { Screen = AppScreen.Table, DisplayName = "Sarah", VoiceOn = audible,
+                Round = T.Playing(1000, 100, "8", "8") });
+            c.UseShoe(T.Stacked("8", "7"));
+            c.PlayerSplit();
+            _rig.Advance(1);
+            c.PlayerStand();
+            _rig.Advance(1);
+            CollectionAssert.AreEqual(audible ? new[] { "nameSarah sixteen", "nameSarah fifteen" } : Array.Empty<string>(),
+                _rig.Sound.Spoken);
+        }
+
+        [TestCase("A", "K", "twenty one")]
+        [TestCase("10", "8", "eighteen")]
+        public void NaturalOrImmediateStandCallsThePlayerBeforeTheDealer(string first, string second, string total)
+        {
+            _rig = new Rig();
+            var c = _rig.C;
+            c.Set(s => s with { DisplayName = "Michael" });
+            c.EnterTable(TableCatalog.ByKey("headsup"));
+            c.UseShoe(T.Stacked(first, second, "10", "7"));
+            c.PlaceBet(100);
+            c.DealRound();
+            if (c.Round.Phase == RoundPhase.Playing) c.PlayerStand();
+            _rig.Advance(1);
+            CollectionAssert.AreEqual(new[] { "nameMichael " + total, "dealer_has seventeen" }, _rig.Sound.Spoken);
+        }
+
         [TestCase(true)]
         [TestCase(false)]
         public void BothSplitBustsGetTheirOwnCallEvenWhenMuted(bool audible)

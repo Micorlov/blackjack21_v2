@@ -138,6 +138,7 @@ namespace Blackjack.Game
             {
                 case RoundPhase.Npcs:
                 case RoundPhase.NpcsAfter: StartSeatTurns(); break;
+                case RoundPhase.Playing: AnnounceTurn(); break; // Heads-Up skips the opponent phase.
                 case RoundPhase.Dealer when next.Phase != prev.Phase: StartDealer(); break;
                 case RoundPhase.Settlement when prev.Phase != RoundPhase.Settlement:
                     // The only way to settle straight out of a deal/insurance is a dealer natural.
@@ -230,6 +231,14 @@ namespace Blackjack.Game
                 AnnounceBust(State.DisplayName, hero: true);
             }
             else if (announceHand) AnnounceHandTotal(played.Cards);
+            else if (next.Phase == RoundPhase.Dealer)
+            {
+                // A quick stand can beat the opening announcement. Call it before Maya reveals her hand.
+                var pending = _potTimer?.Active == true || _handTotalTimer?.Active == true;
+                Cancel(ref _potTimer);
+                Cancel(ref _handTotalTimer);
+                if (pending && played.Status == HandStatus.Stood) AnnounceHandTotal(played.Cards);
+            }
             if (next.ActiveHandIndex != prev.ActiveHandIndex && next.Phase == RoundPhase.Playing)
                 AnnounceHandTotal(next.ActiveHand.Cards);
             if (next.Phase == RoundPhase.NpcsAfter && prev.Phase != RoundPhase.NpcsAfter) StartSeatTurns();
@@ -265,28 +274,32 @@ namespace Blackjack.Game
         {
             if (State.Screen != AppScreen.Table) return;
             var index = seats[k];
-            var hit = BlackjackRules.HandValue(Round.NpcSeats[index].Cards) < 17;
             SetRound(r => RoundEngine.NpcAct(r, _shoe, index));
             var seat = Round.NpcSeats[index];
-            if (hit)
+            if (!seat.Done)
             {
-                var bust = seat.Action == "BUST";
-                double pause = NpcHitPause;
-                if (bust)
-                {
-                    var end = AnnounceBust(SeatNames()[index]);
-                    // The next seat has a decision lead of its own. Keep back-to-back names in order.
-                    if (end.HasValue) pause = Math.Max(pause, end.Value - Clock() - NpcDecisionLead);
-                    HapticLight();
-                }
-                _npcTimer = After(pause, () => { if (bust) StepNpc(seats, k + 1); else NpcDecide(seats, k); });
+                _npcTimer = After(NpcHitPause, () => NpcDecide(seats, k));
+                return;
+            }
+
+            var name = SeatNames()[index];
+            var bust = seat.Action == "BUST";
+            double? end;
+            if (bust)
+            {
+                end = AnnounceBust(name);
+                HapticLight();
             }
             else
             {
-                PlaySpokenVoice(GameVoice.NpcStand);
+                end = VoiceAllowed ? _svc.Sound.PlayWords(TotalWords(name, seat.Cards)) : null;
                 HapticSelection();
-                _npcTimer = After(NpcStandPause, () => StepNpc(seats, k + 1));
             }
+
+            // A following bust can interrupt speech. Give each seat time to finish its call.
+            double pause = bust ? NpcHitPause : NpcStandPause;
+            if (end.HasValue) pause = Math.Max(pause, end.Value - Clock() - NpcDecisionLead);
+            _npcTimer = After(pause, () => StepNpc(seats, k + 1));
         }
 
         private void FinishSeatTurns()
@@ -321,6 +334,8 @@ namespace Blackjack.Game
         private void StartDealer()
         {
             if (Round.Phase != RoundPhase.Dealer) SetRound(RoundEngine.BeginDealer);
+            // A natural skips the player's turn, including its opening call.
+            if (Round.ActiveHand.Status == HandStatus.Blackjack) AnnounceHandTotal(Round.ActiveHand.Cards);
             DealerBeat(DealerRevealPause, DealerRevealVoiceLead, opening: true);
         }
 

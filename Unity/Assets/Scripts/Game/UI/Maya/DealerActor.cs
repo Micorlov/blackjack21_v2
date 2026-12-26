@@ -135,6 +135,12 @@ namespace Blackjack.Game.UI
             }
             for (int i = 0; i < words.Length; i++)
             {
+                if (i == 0 && (words[i].StartsWith("@") || words[i].StartsWith("name")))
+                {
+                    var name = words[i].StartsWith("@") ? words[i].Substring(1) : tracks[words[i]].caption.TrimEnd('!');
+                    words[i] = name + ",";
+                    continue;
+                }
                 var word = tracks[words[i]].caption.TrimEnd('.', '!');
                 words[i] = i == 0 ? word : word.ToLowerInvariant();
             }
