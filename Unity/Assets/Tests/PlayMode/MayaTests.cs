@@ -242,6 +242,62 @@ namespace Blackjack.PlayTests
         }
 
         [UnityTest]
+        public IEnumerator MayaExplainsTheHigherSweepWithAndWithoutVoice()
+        {
+            var stage = Shots.Create(1080, 2400, 3);
+            var host = new GameObject("Higher sweep");
+            if (!Object.FindFirstObjectByType<AudioListener>()) host.AddComponent<AudioListener>();
+            var sound = host.AddComponent<UnitySoundService>();
+            var game = host.AddComponent<GameController>();
+            game.Init(new GameServices { Sound = sound }, boot: false);
+            game.Force(new AppState { Screen = AppScreen.Lobby, TutorialDismissed = true });
+            AppRoot.Attach(stage.Root, game);
+            try
+            {
+                game.EnterTable(TableCatalog.ByKey("trio"));
+                yield return Shots.Settle(4, .15f);
+                foreach (var name in new[] { "Mia", "Jordan", "Sam", "Priya", "Noa" })
+                {
+                    var key = UnitySoundService.ResultKey(GameVoice.PlayerWinRivalPot, name);
+                    var who = name == "Noa" ? "Another player" : name;
+                    Assert.AreEqual($"You beat me! {who} took the sweep pot with a higher hand.", DealerActor.Caption(key));
+                }
+
+                var ranks = new[] { "10","6", "10","9", "10","8", "10","7", "K" };
+                var cards = ranks.Concat(Enumerable.Repeat("2", 20)).Reverse().Select(r => new PlayingCard(r, "♠"));
+                game.UseShoe(new Shoe(new System.Random(1), cards));
+                game.PlaceBet(100);
+                game.DealRound();
+                float timeout = Time.realtimeSinceStartup + 12;
+                while (game.Round.Phase != RoundPhase.Playing && Time.realtimeSinceStartup < timeout) yield return null;
+                Assert.AreEqual(RoundPhase.Playing, game.Round.Phase);
+                game.PlayerStand();
+                timeout = Time.realtimeSinceStartup + 12;
+                while (sound.DealerVoice.clip?.name != "sweepHigherJordan" && Time.realtimeSinceStartup < timeout) yield return null;
+                Assert.AreEqual("sweepHigherJordan", sound.DealerVoice.clip?.name);
+                yield return Shots.Capture(stage, "maya_higher_sweep", 3, .4f);
+                var subtitle = stage.Root.GetComponentsInChildren<TMPro.TextMeshProUGUI>()
+                    .Single(t => t.transform.parent.name == "Subtitles");
+                Assert.AreEqual(DealerActor.Caption("sweepHigherJordan"), subtitle.text);
+                Assert.IsFalse(subtitle.isTextOverflowing);
+                var settled = game.State;
+                game.NextHand();
+                yield return null;
+                Assert.IsFalse(sound.DealerVoice.isPlaying);
+                game.Force(settled with { VoiceOn = false });
+                yield return Shots.Settle(4, .7f);
+                Assert.IsFalse(sound.DealerVoice.isPlaying);
+                Assert.IsTrue(subtitle.gameObject.activeInHierarchy);
+                Assert.AreEqual(DealerActor.Caption("sweepHigherJordan"), subtitle.text);
+            }
+            finally
+            {
+                Object.Destroy(host);
+                Shots.Destroy(stage);
+            }
+        }
+
+        [UnityTest]
         public IEnumerator MayaExplainsAndCallsThePot()
         {
             var stage = Shots.Create(1080, 2400, 3);

@@ -8,7 +8,7 @@ namespace Blackjack.Game.Services
 
     public enum GameVoice
     {
-        PlayerWin, PlayerLose, Push, PlayerBlackjack, PlayerBlackjackPot, PlayerPot, NpcStand, NpcBust,
+        PlayerWin, PlayerLose, Push, PlayerBlackjack, PlayerBlackjackPot, PlayerPot, NpcStand, NpcBust, PlayerWinRivalPot,
     }
 
     /// <summary>Tone effects and queued spoken lines. Times are <c>Time.realtimeSinceStartupAsDouble</c> seconds.</summary>
@@ -17,7 +17,7 @@ namespace Blackjack.Game.Services
         void Play(GameSfx sfx);
 
         /// <summary>Queues a line behind whatever is speaking; returns when it will finish, or null if dropped.</summary>
-        double? PlayVoice(GameVoice voice);
+        double? PlayVoice(GameVoice voice, string potWinner = null);
 
         /// <summary>Queues a spoken number/phrase built from word clips; returns when it will finish, or null.</summary>
         double? PlayWords(IReadOnlyList<string> words);

@@ -205,6 +205,10 @@ A Unity (Android) blackjack game with a multi-seat table and a friends race. Fiv
   where the chips come from and how you win, including ties for the best total. Tap her to
   replay the explanation while the tip is visible. Dealing or skipping ends it immediately.
 - **Spoken results** follow the outcome tone. Maya reacts to a win, loss, push, sweep or natural.
+  When you beat Maya but another player wins the sweep pot, she explains that the other
+  hand was higher. She names Mia, Jordan, Sam or Priya and says “another player” for
+  other names. Muting her voice keeps the caption. Tying for the highest winning hand
+  still gives you the pot.
   The result sheet shows the exact payout. A sweep adds a drum flourish after the voice.
 - **Dealer totals** — Maya says “I have fourteen” as the hole card turns over, then calls
   her running total after each draw. She names a blackjack or bust. She waits at least two
@@ -528,7 +532,7 @@ build and on a Play-distributed one. If Play's signing key ever changes, repeat 
   previews for a separate blackjack app. The current game's launcher and store icon are unchanged.
 
 - `Unity/Assets/Resources/Maya/` contains the portrait atlases, fitted body, motion data, city
-  artwork, shaders and 110 English clips with 50 Hz mouth and expression tracks. Adapted from
+  artwork, shaders and 115 English clips with 50 Hz mouth and expression tracks. Adapted from
   the owner’s `pokervsdeller/Unity` project. See [model and motion credits](Unity/Assets/Licenses/DealerPerformance.md).
   `Scripts/Game/UI/Maya/MayaStage.cs` connects the portrait, captions, camera and table events.
   The dress uses the shared `BlackSatin.cginc` shader function for both the actor and the queen.
@@ -539,6 +543,7 @@ build and on a Play-distributed one. If Play's signing key ever changes, repeat 
 - `Unity/Assets/Resources/Locales/*.json` — the 9 UI languages (en, es, fr, de, pt, ru, zh, ja, ar),
   with right-to-left layout for `ar`.
 - `Unity/Assets/Resources/Sfx/` holds only nonverbal effects. All dialogue lives in `Maya/Voice/`.
+  The five `sweepHigher*` clips cover the four practice names and a generic winner.
   Each of the ten `joke*` clips has a pause between the first sentence and the punchline.
   Keep that pause the longest in the clip so the caption and expression change together.
   The 20 `name*` and 20 `tease*` clips join at runtime, including recorded names for all
@@ -615,6 +620,7 @@ lines show the SDK initialising and the anonymous sign-in.
 ## Changelog
 
 ### 2026-12-26
+- feat: Maya explains when you beat the dealer but a higher hand wins the sweep pot.
 - chore: Removed Hebrew from the language picker. Devices set to Hebrew and players with Hebrew selected now use English by default.
 - feat: Start playing without a Google prompt and choose whether to share usage and crash reports.
 - fix: Moved the upper opponents closer to Maya, brought the lower pair inward and aligned chips under each hand. Player cards are 10% larger and opponent cards are 15% larger.

@@ -312,6 +312,33 @@ namespace Blackjack.Core.Tests
             CollectionAssert.Contains(_rig.Sound.Voices, GameVoice.PlayerPot);
         }
 
+        [TestCase("9", "8", GameVoice.PlayerWinRivalPot)]
+        [TestCase("9", "9", GameVoice.PlayerPot)]
+        [TestCase("9", "7", GameVoice.Push)]
+        [TestCase("9", "6", GameVoice.PlayerLose)]
+        public void Trio_callsAHigherSweepOnlyWhenThePlayerBeatsTheDealer(string rival, string player, GameVoice expected)
+        {
+            _rig = new Rig(seed: 3);
+            var c = _rig.C;
+            c.EnterTable(TableCatalog.ByKey("trio"));
+            // Mia busts, Jordan stands on 19, the dealer has 17.
+            c.UseShoe(T.Stacked("10", "6", "10", rival, "10", player, "10", "7", "K"));
+            c.PlaceBet(100);
+            c.DealRound();
+            Assert.IsTrue(_rig.AdvanceUntil(() => c.Round.Phase == RoundPhase.Playing));
+            c.PlayerStand();
+            Assert.IsTrue(_rig.AdvanceUntil(() => c.Round.Phase == RoundPhase.Settlement));
+            _rig.Advance(2);
+            Assert.AreEqual(expected == GameVoice.PlayerPot ? "You" : "Jordan", c.Round.SweepInfo.Winner);
+            CollectionAssert.AreEqual(new[] { expected }, _rig.Sound.Voices);
+            if (expected == GameVoice.PlayerWinRivalPot)
+            {
+                Assert.AreEqual(100, c.Round.RoundNet);
+                Assert.AreEqual(0, c.Round.SweepAmount);
+                CollectionAssert.DoesNotContain(_rig.Sound.Tones, GameSfx.PotCelebration);
+            }
+        }
+
         [Test]
         public void TheNewRoomsAlwaysSettle_andConserveChips()
         {

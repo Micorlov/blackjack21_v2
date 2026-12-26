@@ -78,6 +78,19 @@ namespace Blackjack.Game
             return new[] { prefix }.Concat(SpokenAmount.Words(BlackjackRules.HandValue(cards))).ToList();
         }
 
+        // Use the same settled outcome for speech, muted captions and taps on Maya.
+        internal static GameVoice ResultVoice(RoundState hand)
+        {
+            if (hand.MessageType == MessageType.Lose) return GameVoice.PlayerLose;
+            if (hand.MessageType != MessageType.Win) return GameVoice.Push;
+            var sweep = hand.SweepInfo;
+            if (hand.Message.StartsWith("Blackjack"))
+                return sweep?.HeroTook == true ? GameVoice.PlayerBlackjackPot : GameVoice.PlayerBlackjack;
+            if (sweep?.HeroTook == true) return GameVoice.PlayerPot;
+            // Settlement awards top ties to the player, so a rival sweep here is strictly higher.
+            return sweep?.WinnerTotal > 0 ? GameVoice.PlayerWinRivalPot : GameVoice.PlayerWin;
+        }
+
         /// <summary>With voice off there is no call-out to clear, so the pot flourish follows the tone directly.</summary>
         private void CelebrateSweep()
         {
@@ -87,18 +100,18 @@ namespace Blackjack.Game
         }
 
         /// <summary>
-        /// Speaks the hand's result <see cref="VoiceLead"/> after the outcome tone. When <paramref name="celebrate"/>
+        /// Speaks the hand's result <see cref="VoiceLead"/> after the outcome tone. On a player sweep,
         /// the sweep drum is scheduled from the moment the words actually finish.
         /// </summary>
-        private void PlayVoice(GameVoice voice, bool celebrate = false)
+        private void PlayResult(RoundState hand)
         {
             if (!VoiceAllowed) return;
             Cancel(ref _voiceTimer);
             _voiceTimer = After(VoiceLead, () =>
             {
                 if (!VoiceAllowed) return;
-                var endsAt = _svc.Sound.PlayVoice(voice);
-                if (!celebrate || endsAt == null || !State.SoundOn) return;
+                var endsAt = _svc.Sound.PlayVoice(ResultVoice(hand), hand.SweepInfo?.Winner);
+                if (hand.SweepInfo?.HeroTook != true || endsAt == null || !State.SoundOn) return;
                 Cancel(ref _celebrationTimer);
                 var wait = Math.Max(0, endsAt.Value - Clock());
                 _celebrationTimer = After(wait, () => PlaySfx(GameSfx.PotCelebration));

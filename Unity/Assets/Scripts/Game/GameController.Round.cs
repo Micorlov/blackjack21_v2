@@ -417,7 +417,6 @@ namespace Blackjack.Game
             if (heroBlackjack)
             {
                 PlayOutcomeTone(GameSfx.Blackjack, holeJustRevealed);
-                PlayVoice(heroTakesPot ? GameVoice.PlayerBlackjackPot : GameVoice.PlayerBlackjack, celebrate: heroTakesPot);
                 if (heroTakesPot) CelebrateSweep();
                 HapticCelebrate();
             }
@@ -426,28 +425,26 @@ namespace Blackjack.Game
                 PlayOutcomeTone(GameSfx.Win, holeJustRevealed);
                 if (heroTakesPot)
                 {
-                    PlayVoice(GameVoice.PlayerPot, celebrate: true);
                     CelebrateSweep();
                     HapticCelebrate();
                 }
                 else
                 {
-                    PlayVoice(GameVoice.PlayerWin);
                     HapticMedium();
                 }
             }
             else if (next.MessageType == MessageType.Lose)
             {
                 PlayOutcomeTone(GameSfx.Lose, holeJustRevealed);
-                PlayVoice(GameVoice.PlayerLose);
                 HapticLight();
             }
             else
             {
                 PlayOutcomeTone(GameSfx.Push, holeJustRevealed);
-                PlayVoice(GameVoice.Push);
                 HapticSelection();
             }
+
+            PlayResult(next);
 
             // Hourly/daily buckets roll over when the clock period changed, then absorb this round's net result.
             var now = _now();

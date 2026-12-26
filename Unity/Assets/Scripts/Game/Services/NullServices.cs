@@ -11,7 +11,7 @@ namespace Blackjack.Game.Services
         public readonly List<string> Spoken = new List<string>();
 
         public void Play(GameSfx sfx) => Tones.Add(sfx);
-        public double? PlayVoice(GameVoice voice) { Voices.Add(voice); return null; }
+        public double? PlayVoice(GameVoice voice, string potWinner = null) { Voices.Add(voice); return null; }
         public double? PlayWords(IReadOnlyList<string> words) { Spoken.Add(string.Join(" ", words)); return null; }
         public void PrepareName(string name) { }
         public void SilenceVoice() { }

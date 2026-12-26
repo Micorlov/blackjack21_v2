@@ -245,13 +245,8 @@ namespace Blackjack.Game.UI
         public bool ShowingCaption => _caption.gameObject.activeSelf;
         private bool Audible => _sound && _game.State.VoiceOn && _game.State.SoundOn;
 
-        private string Result()
-        {
-            if (_prior.MessageType == MessageType.Lose) return "mayaKind";
-            if (_prior.MessageType != MessageType.Win) return "even";
-            if (_prior.Message.StartsWith("Blackjack")) return "rareHand";
-            return _prior.SweepInfo?.HeroTook == true ? "win3" : "you";
-        }
+        private string Result() =>
+            UnitySoundService.ResultKey(GameController.ResultVoice(_prior), _prior.SweepInfo?.Winner);
 
         private void Talk()
         {
