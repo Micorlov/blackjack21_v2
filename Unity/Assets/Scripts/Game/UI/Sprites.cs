@@ -64,11 +64,11 @@ namespace Blackjack.Game.UI
 
         public static Sprite Circle => _circle ??= MakeCircle(128);
 
-        private static Texture2D NewTexture(int w, int h)
+        private static Texture2D NewTexture(int w, int h, bool mipmaps = false)
         {
-            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false)
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, mipmaps)
             {
-                filterMode = FilterMode.Bilinear,
+                filterMode = mipmaps ? FilterMode.Trilinear : FilterMode.Bilinear,
                 wrapMode = TextureWrapMode.Clamp,
             };
             return tex;
@@ -169,19 +169,11 @@ namespace Blackjack.Game.UI
             _ => Club,
         });
 
-        /// <summary>A court card's emblem, white to be tinted: a crown for "K", a tiara for "Q", a plumed cap for "J".</summary>
-        public static Sprite Court(string rank) => Silhouette("court" + rank, rank switch
-        {
-            "K" => Crown,
-            "Q" => Tiara,
-            _ => Cap,
-        });
-
         private static Sprite Silhouette(string key, Func<float, float, bool> inside)
         {
             if (Suits.TryGetValue(key, out var cached)) return cached;
             const int size = 128;
-            var tex = NewTexture(size, size);
+            var tex = NewTexture(size, size, mipmaps: true);
             var pixels = new Color32[size * size];
             const int samples = 3;
             for (var y = 0; y < size; y++)
@@ -206,86 +198,29 @@ namespace Blackjack.Game.UI
 
         private static bool Disc(float u, float v, float cx, float cy, float r) => (u - cx) * (u - cx) + (v - cy) * (v - cy) <= r * r;
 
-        private static bool Rhomb(float u, float v, float cx, float cy, float rx, float ry) => Mathf.Abs(u - cx) / rx + Mathf.Abs(v - cy) / ry <= 1f;
-
-        /// <summary>Piecewise-linear height through (x, y) points sorted by x.</summary>
-        private static float Profile(float u, float[] xs, float[] ys)
+        // Suit coordinates run from -1 to 1 with y pointing up. Circular lobes
+        // meet a tapered point, leaving a little space for antialiasing.
+        private static bool Heart(float x, float y)
         {
-            for (var i = 1; i < xs.Length; i++)
-                if (u <= xs[i]) return Mathf.Lerp(ys[i - 1], ys[i], (u - xs[i - 1]) / (xs[i] - xs[i - 1]));
-            return ys[ys.Length - 1];
+            x = Mathf.Abs(x);
+            if (y > .29f) return Disc(x, y, .435f, .29f, .47f);
+            float t = (.29f - y) / 1.19f;
+            return t <= 1 && x <= .905f * (1 - t * t * (2 - t));
         }
 
-        private static readonly float[] CrownXs = { -0.8f, -0.6f, -0.4f, -0.2f, 0f, 0.2f, 0.4f, 0.6f, 0.8f };
-        private static readonly float[] CrownYs = { 0.28f, -0.1f, 0.38f, -0.1f, 0.48f, -0.1f, 0.38f, -0.1f, 0.28f };
+        private static bool Diamond(float x, float y) => Mathf.Abs(x) / .68f + Mathf.Abs(y) / .96f <= 1;
 
-        // A five-pointed crown: jewelled band, a pearl on every point, a cross on the tallest.
-        private static bool Crown(float u, float v)
+        private static bool Stem(float x, float y)
         {
-            if (Mathf.Abs(u) <= 0.8f && v >= -0.64f && v <= -0.36f)
-                return !(Rhomb(u, v, 0f, -0.5f, 0.09f, 0.08f) || Disc(u, v, -0.46f, -0.5f, 0.06f) || Disc(u, v, 0.46f, -0.5f, 0.06f));
-            if (Mathf.Abs(u) <= 0.8f && v > -0.36f && v <= Profile(u, CrownXs, CrownYs)) return true;
-            if (Disc(u, v, -0.8f, 0.34f, 0.09f) || Disc(u, v, 0.8f, 0.34f, 0.09f)) return true;
-            if (Disc(u, v, -0.4f, 0.45f, 0.09f) || Disc(u, v, 0.4f, 0.45f, 0.09f)) return true;
-            if (Mathf.Abs(u) <= 0.045f && v >= 0.44f && v <= 0.86f) return true;
-            return Mathf.Abs(u) <= 0.15f && Mathf.Abs(v - 0.72f) <= 0.045f;
+            if (y < -.90f || y > 0) return false;
+            float t = Mathf.Max(0, -y - .27f);
+            return Mathf.Abs(x) < .09f + .94f * t * t * t;
         }
 
-        // A tiara: a domed, open-worked band with pearls along its rim and a jewel at the peak.
-        private static bool Tiara(float u, float v)
-        {
-            if (Mathf.Abs(u) <= 0.74f && v >= -0.62f && v <= -0.44f) return !Disc(u, v, 0f, -0.53f, 0.055f);
-            var top = -0.44f + 0.72f * (1f - (u / 0.74f) * (u / 0.74f));
-            if (Mathf.Abs(u) <= 0.74f && v > -0.44f && v <= top)
-            {
-                var hole = Disc(u * 1.4f, v, 0f, -0.08f, 0.15f)
-                           || Disc((u - 0.4f) * 1.5f, v, 0f, -0.2f, 0.12f) || Disc((u + 0.4f) * 1.5f, v, 0f, -0.2f, 0.12f);
-                return !hole;
-            }
-            foreach (var x in new[] { -0.62f, -0.32f, 0.32f, 0.62f })
-                if (Disc(u, v, x, -0.44f + 0.72f * (1f - (x / 0.74f) * (x / 0.74f)) + 0.04f, 0.075f)) return true;
-            return Rhomb(u, v, 0f, 0.44f, 0.13f, 0.2f);
-        }
+        internal static bool Spade(float x, float y) => Heart(x * 1.08f, (.225f - y) * 1.24f) || Stem(x, y);
 
-        // A jack's cap: a soft crown on a wide brim, a band round it, and a feather swept back.
-        private static bool Cap(float u, float v)
-        {
-            if (Disc(u / 0.84f, (v + 0.46f) / 0.15f, 0f, 0f, 1f)) return true;
-            var crown = v >= -0.46f && Disc((u + 0.06f) / 0.6f, (v + 0.4f) / 0.62f, 0f, 0f, 1f);
-            if (crown) return !(v >= -0.3f && v <= -0.22f);
-            // The feather: an ellipse rising from the crown and swept back to the right, its quill split down the middle.
-            const float angle = 0.5f;
-            var cx = u - 0.44f;
-            var cy = v - 0.39f;
-            var fx = cx * Mathf.Cos(angle) - cy * Mathf.Sin(angle);
-            var fy = cx * Mathf.Sin(angle) + cy * Mathf.Cos(angle);
-            return Disc(fx / 0.15f, fy / 0.5f, 0f, 0f, 1f) && Mathf.Abs(fx) > 0.018f;
-        }
-
-        // Shapes live in -1..1, y up.
-
-        private static bool Heart(float u, float v)
-        {
-            var x = u * 1.25f;
-            var y = v * 1.25f + 0.1f;
-            var a = x * x + y * y - 1f;
-            return a * a * a - x * x * y * y * y <= 0f;
-        }
-
-        private static bool Diamond(float u, float v) => Mathf.Abs(u) / 0.72f + Mathf.Abs(v) / 0.95f <= 1f;
-
-        internal static bool Spade(float u, float v)
-        {
-            // An upside-down heart for the head, a flared stem for the foot.
-            if (Heart(u * 1.05f, -(v - 0.2f) * 1.1f) && v > -0.45f) return true;
-            return v <= -0.2f && v >= -0.92f && Mathf.Abs(u) <= 0.1f + (-0.2f - v) * 0.42f;
-        }
-
-        private static bool Club(float u, float v)
-        {
-            bool Disc(float cx, float cy, float r) => (u - cx) * (u - cx) + (v - cy) * (v - cy) <= r * r;
-            if (Disc(0f, 0.42f, 0.36f) || Disc(-0.4f, -0.1f, 0.36f) || Disc(0.4f, -0.1f, 0.36f)) return true;
-            return v <= 0.05f && v >= -0.92f && Mathf.Abs(u) <= 0.1f + (0.05f - v) * 0.38f;
-        }
+        private static bool Club(float x, float y) =>
+            Disc(x, y, 0, .48f, .41f) || Disc(Mathf.Abs(x), y, .445f, -.09f, .418f) ||
+            Disc(x, y, 0, 0, .22f) || Stem(x, y);
     }
 }

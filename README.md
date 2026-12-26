@@ -66,8 +66,8 @@ A Unity (Android) blackjack game with a multi-seat table and a friends race. Fiv
   action labels. `RulesAudit` checks the 12-unit text minimum on five screen sizes.
   Short screens reduce the gaps between hands before scaling down the cards.
 - **Cards and chips** use the original blackjack ranks and suits. The deck has a navy back with
-  a gold spade. Larger queens carry Maya’s portrait. Each lobby row shows the city skyline and
-  a chip for the minimum bet.
+  a gold spade. Warm white faces have a fine gold edge, traditional pip counts and illustrated
+  court profiles. Each lobby row shows the city skyline and a chip for the minimum bet.
 - **Hero acts last** — every opponent seat (Mia, Jordan, Sam and Priya, right to left across the felt)
   plays before you, then you decide with their busts and totals on the table, then the dealer. A bust,
   surrender or natural on your side goes straight to the dealer; the seats have already played and their
@@ -540,6 +540,12 @@ build and on a Play-distributed one. If Play's signing key ever changes, repeat 
 
 ## Assets
 
+- `Unity/Assets/Resources/CourtProfiles.png` contains the jack, queen and king in three equal
+  cells from left to right. `CardViews.cs` places each profile and the corner indices.
+  `CardPips.cs` draws each number card’s suit symbols in one mesh. `Gfx.Seat.cs` draws the
+  paper and the back. Run the PlayMode `DeckTests` with `BJ_SHOTS` set to a folder to export
+  the standard deck, compact four-color deck and a sample hand with the back.
+
 - [Miami sunset dealer icon](play-assets/miami-21/README.md) contains the artwork and small-size
   previews for a separate blackjack app. The current game's launcher and store icon are unchanged.
 
@@ -549,7 +555,7 @@ build and on a Play-distributed one. If Play's signing key ever changes, repeat 
   `Scripts/Game/UI/Maya/MayaStage.cs` connects the portrait, captions, camera and table events.
   `Guests.png` holds four pairs of background card players. The stage samples each pair down
   to the brass table rim and keeps that edge aligned with the chairs as the room resizes.
-  The dress uses the shared `BlackSatin.cginc` shader function for both the actor and the queen.
+  Maya’s dress uses the `BlackSatin.cginc` shader function.
   `LivingRoom.shader` uses `VenueLighting.cginc` to simulate emission, bloom and light shafts in
   the 2D artwork. Its light positions use the original texture coordinates. Keep mipmaps enabled
   on the four city textures and the `Rooms` atlas for the two bloom radii.
@@ -635,6 +641,7 @@ lines show the SDK initialising and the anonymous sign-in.
 ## Changelog
 
 ### 2026-12-26
+- feat: Redrew all 52 cards with a lighter face, countable pips and navy court portraits with gold accents. The back has a woven navy pattern and a gold spade.
 - feat: Mute sound from any table and feel stronger taps when betting and playing a hand.
 - feat: Maya celebrates your sweep pot wins with 20 different cheers, captions and lip sync.
 - feat: Play a first-to-three duel against Maya at Heads-Up and track your match record.

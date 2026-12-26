@@ -35,42 +35,38 @@ namespace Blackjack.Game.UI
 
         // ---- cards ------------------------------------------------------------------------------------
 
-        // Big enough that an 88-unit hero card on a 1080-wide phone (about 2.6 px per unit) is drawn from texels.
         private const int CardW = 256, CardH = 372;
-        private const float CardRadius = CardW * 0.075f;
-
-        private static readonly Color CardTop = Theme.Hex(0xFFFFFEFA);
-        private static readonly Color CardBottom = Theme.Hex(0xFFF4EEE0);
+        private const float CardRadius = 18f;
         private static readonly Color CardBackRed = Theme.Hex(0xFFA8202A);
 
-        /// <summary>The cream face: a soft 170° gradient inside a hairline edge, with the design's 7.5% corner radius.</summary>
-        public static Sprite CardFace() => Bake("seatCardFace", CardW, CardH, (px, py) =>
-        {
-            var cover = RoundRectCoverage(px, py, CardW, CardH, CardRadius);
-            if (cover <= 0f) return Color.clear;
-            var t = Mathf.Clamp01((py / CardH) * 0.98f + (px / CardW) * 0.17f);
-            var c = Color.Lerp(CardTop, CardBottom, t);
-            var inner = RoundRectCoverage(px - 2f, py - 2f, CardW - 4f, CardH - 4f, CardRadius - 2f);
-            c = Color.Lerp(new Color(0.42f, 0.38f, 0.32f), c, Mathf.Lerp(0.28f, 1f, inner));
-            return WithA(c, cover);
-        });
+        private static float CardInset(float x, float y, float inset) =>
+            RoundRectCoverage(x - inset, y - inset, CardW - 2 * inset, CardH - 2 * inset, CardRadius - inset);
 
-        /// <summary>The back: a white border round a red field cross-hatched with fine white lines.</summary>
-        public static Sprite CardBack() => Bake("seatCardBack", CardW, CardH, (px, py) =>
+        // Warm white stock, with a single fine champagne rule just inside the edge.
+        public static Sprite CardFace() => Bake("seatCardFace", CardW, CardH, (x, y) =>
         {
-            var cover = RoundRectCoverage(px, py, CardW, CardH, CardRadius);
-            if (cover <= 0f) return Color.clear;
-            var inset = CardW * 0.06f;
-            var field = RoundRectCoverage(px - inset, py - inset, CardW - 2 * inset, CardH - 2 * inset, CardW * 0.04f);
-            const float period = 17f, line = 4.3f;
-            var a = Mathf.Repeat(px + py, period) < line ? 1f : 0f;
-            var b = Mathf.Repeat(px - py, period) < line ? 1f : 0f;
-            var red = Mix(CardBackRed, Color.white, Mathf.Max(a, b) * 0.32f);
-            var c = Color.Lerp(CardTop, red, field);
-            var edge = RoundRectCoverage(px - 2f, py - 2f, CardW - 4f, CardH - 4f, CardRadius - 2f);
-            c = Color.Lerp(new Color(0.42f, 0.38f, 0.32f), c, Mathf.Lerp(0.28f, 1f, edge));
-            return WithA(c, cover);
-        });
+            float edge = CardInset(x, y, 0);
+            Color paper = Mix(Color.white, ChipIvory, .06f + .21f * y / CardH);
+            float rule = CardInset(x, y, 7) - CardInset(x, y, 8.6f);
+            return WithA(Mix(paper, Theme.Brass, .70f * rule + .55f * (1 - CardInset(x, y, 2))), edge);
+        }, mipmaps: true);
+
+        // Woven navy ground with a quiet centre for the foil spade.
+        public static Sprite CardBack() => Bake("seatCardBack", CardW, CardH, (x, y) =>
+        {
+            float u = x - CardW / 2f, v = y - CardH / 2f;
+            float dist = Mathf.Sqrt(u * u + v * v);
+            float weave = Mathf.Min(Mathf.Abs(Mathf.Repeat(u + v, 24) - 12),
+                                    Mathf.Abs(Mathf.Repeat(u - v, 24) - 12));
+            Color cloth = Mix(Theme.Panel, Theme.BorderStrong, .19f * Mathf.Clamp01(1.5f - weave));
+            Color foil = Mix(Theme.BrassLight, Theme.Brass, .5f + u / CardW);
+            Color ink = Mix(Theme.Panel, cloth, Mathf.Clamp01((dist - 72) / 15));
+            float ring = Mathf.Clamp01(1.6f - Mathf.Abs(dist - 71));
+            float trim = CardInset(x, y, 12) - CardInset(x, y, 14);
+            ink = Mix(ink, foil, ring + trim);
+            if (Sprites.Spade(u / 52, -v / 52)) ink = foil;
+            return WithA(Mix(Theme.Ivory, ink, CardInset(x, y, 6)), CardInset(x, y, 0));
+        }, mipmaps: true);
 
         // ---- chips ------------------------------------------------------------------------------------
 
