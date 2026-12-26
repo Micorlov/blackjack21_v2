@@ -111,11 +111,28 @@ namespace Blackjack.Game.UI
                         Note(h, date + " UTC · " + L(cup ? "CupNote" : "DailyNote"));
                         string message = $"Blackjack 21 · {name} · {date} UTC · {score}/{limit}\n{Scores(scores)}\n{InviteLink.PlayStoreUrl}";
                         Button(h, L("Challenge"), () => Share(g, message), true);
+                        Button(h, L("Share"), () => ShareCard(g, name + " · " + date + " UTC", $"{score} / {limit}", Scores(scores)));
                         Button(h, L("Copy"), () => { g.Services.Platform.SetClipboard(InviteLink.PlayStoreUrl); g.ShowToast(L("Copied")); });
                     });
                 }
                 Start();
             }, done);
+        }
+
+        internal static void ShareCard(GameController g, string title, string score, string detail)
+        {
+            var message = $"Blackjack 21 · {title} · {score}\n{detail}\n{InviteLink.PlayStoreUrl}";
+#if UNITY_ANDROID && !UNITY_EDITOR
+            try
+            {
+                using var player = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
+                using var activity = player.GetStatic<AndroidJavaObject>("currentActivity");
+                using var helper = new AndroidJavaClass("com.micorlov.blackjack21_v2.extras.ClubShare");
+                if (helper.CallStatic<bool>("open", activity, message, title, score, detail)) return;
+            }
+            catch (Exception e) { Debug.LogWarning("Scorecard unavailable: " + e.Message); }
+#endif
+            Share(g, message);
         }
 
         private static void Share(GameController g, string message)

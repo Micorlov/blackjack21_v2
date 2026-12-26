@@ -191,6 +191,15 @@ namespace Blackjack.Game.UI
             if (review.Sweep > 0) Line("gameSweepPot", Amount(review.Sweep), Theme.Gold);
             W.Divider(bill);
             Line("gameRoundResult", Amount(review.Net), Ink(review.Net));
+            var game = host.GetComponentInParent<AppRoot>()?.Controller;
+            if (game != null)
+            {
+                var totals = string.Join(" / ", review.Hands.Select(h => BlackjackRules.HandValue(h.Cards)));
+                var detail = $"{Loc.T("orderYou")} {totals}   ·   Maya {BlackjackRules.HandValue(review.Dealer)}";
+                W.SeatButton(host, Loc.T("clubShare"), null, W.Finish.Felt,
+                    () => ClubPage.ShareCard(game, $"{Room(review.Table)}  #{review.Number}", Amount(review.Net), detail),
+                    height: W.SeatButtonShort, name: "ShareRound");
+            }
         }
 
         internal static void Cards(RectTransform board, string name, IReadOnlyList<PlayingCard> cards,

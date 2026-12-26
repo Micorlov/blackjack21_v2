@@ -18,6 +18,9 @@ A Unity (Android) blackjack game with a multi-seat table and a friends race. Fiv
   strategies. Tying or beating the highest score earns 250 chips. Each positive round
   scores once. Both modes save decisions on this device. Practice deals unlimited free
   rounds with hints. All three skip insurance and leave real table totals untouched.
+- **Share card** opens the Android share sheet from the last replay frame or a daily
+  or cup result. It includes the score and a Play Store QR code. It leaves out account
+  details and the chip balance. If image sharing fails, the game offers the score as text.
 - **Bonus games** use their own deck. Your first profitable round earns an invitation,
   then another two to four wins after each invitation is used. Opening one consumes it.
   Winning adds the qualifying round’s profit to the Club. All twelve games rotate before
@@ -561,6 +564,10 @@ build and on a Play-distributed one. If Play's signing key ever changes, repeat 
 
 ## Assets
 
+- Rebuild the offline Android invite QR with `uv run Unity/tools/club_qr.py` whenever
+  InviteLink.PlayStoreUrl changes. ClubShare serves only temporary scorecards from the
+  app cache and removes cards older than a day when generating a new one.
+
 - Club dialogue uses 43 existing English voice clips from the owner’s pokervsdeller project,
   under Maya/ClubVoice with captions and facial timing in ClubSpeech.json. MayaPostcards.png
   holds eight illustrations. The bonus logic in Core/BonusRound.cs adapts that project’s games.
@@ -666,6 +673,8 @@ lines show the SDK initialising and the anonymous sign-in.
 ## Changelog
 
 ### 2026-12-26
+- feat: Share replay, daily and cup results as Android images. Completed Club translations
+  across nine locales, fixed the postcard texture and added Club logic and PlayMode tests.
 - feat: Added Club progression, daily and weekly challenges, practice, strategy hints and 12 bonus games.
 - feat: Added table styles, voiced postcard chapters, chat choices and a cards-only preference.
 - feat: Redrew all 52 cards with a lighter face, countable pips and navy court portraits with gold accents. The back has a woven navy pattern and a gold spade.

@@ -11,6 +11,11 @@
     </queries>
 
     <application>
+        <provider android:name="com.micorlov.blackjack21_v2.extras.ClubShare"
+            android:authorities="${applicationId}.clubshare"
+            android:exported="false" android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/club_share_paths" />
+        </provider>
         <!-- Set here too: the plugin's own build step is compiled out when batch mode starts on another target, and
              the SDK crashes at launch without this. Keep it equal to GoogleMobileAdsSettings.asset. -->
         <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-2693008307172998~5118761930" />
