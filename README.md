@@ -12,7 +12,7 @@ A Unity (Android) blackjack game with a multi-seat table and a friends race. Fiv
   The character follows the deal and reacts after the hole card turns. English captions remain
   available with voice or sound turned off. All dialogue runs locally.
 - **Maya’s jokes** — Tap Maya or the three dots while placing bets to hear a joke. In the
-  lobby or on the welcome screen, tap again after her introduction. She shuffles ten jokes
+  lobby or on the welcome screen, tap again after her introduction. She shuffles 20 jokes
   across screens and saves each punchline for the pause in her delivery, even on mute.
   After the tutorial, she can tell one automatically if you pause for 1.5 seconds after
   Next Hand. She waits at least four hands before volunteering another. Dealing cuts her
@@ -198,7 +198,7 @@ A Unity (Android) blackjack game with a multi-seat table and a friends race. Fiv
   total after a hit, double or split. Guests hear “You have” followed by the number.
   If Android has no offline audio for a name, Maya says the number and the caption keeps the name.
 - **Bust reactions** — When a player goes over 21, Maya calls their first name and teases
-  them. She shuffles 20 lines independently of the cards, with no repeats until all 20
+  them. She shuffles 40 lines independently of the cards, with no repeats until all 40
   have played. The reactions also cover hits, doubles and both split hands. Guests hear
   “You bust” before the joke. Muting speech leaves the caption visible.
 - **Sweep pot lesson** — on the third tutorial hand at tables with a sweep pot, Maya explains
@@ -532,7 +532,7 @@ build and on a Play-distributed one. If Play's signing key ever changes, repeat 
   previews for a separate blackjack app. The current game's launcher and store icon are unchanged.
 
 - `Unity/Assets/Resources/Maya/` contains the portrait atlases, fitted body, motion data, city
-  artwork, shaders and 115 English clips with 50 Hz mouth and expression tracks. Adapted from
+  artwork, shaders and 145 English clips with 50 Hz mouth and expression tracks. Adapted from
   the owner’s `pokervsdeller/Unity` project. See [model and motion credits](Unity/Assets/Licenses/DealerPerformance.md).
   `Scripts/Game/UI/Maya/MayaStage.cs` connects the portrait, captions, camera and table events.
   `Guests.png` holds four pairs of background card players. The stage samples each pair down
@@ -546,9 +546,9 @@ build and on a Play-distributed one. If Play's signing key ever changes, repeat 
   with right-to-left layout for `ar`.
 - `Unity/Assets/Resources/Sfx/` holds only nonverbal effects. All dialogue lives in `Maya/Voice/`.
   The five `sweepHigher*` clips cover the four practice names and a generic winner.
-  Each of the ten `joke*` clips has a pause between the first sentence and the punchline.
+  Each of the 20 `joke*` clips has a pause between the first sentence and the punchline.
   Keep that pause the longest in the clip so the caption and expression change together.
-  The 20 `name*` and 20 `tease*` clips join at runtime, including recorded names for all
+  The 20 `name*` and 40 `tease*` clips join at runtime, including recorded names for all
   four practice seats. Common Hebrew spellings reuse the English recordings. For other
   first names, Android can use an installed offline voice. Its sound may differ from Maya.
   When unavailable, the caption still names the player and Maya says “Bust” before the joke.
@@ -622,6 +622,7 @@ lines show the SDK initialising and the anonymous sign-in.
 ## Changelog
 
 ### 2026-12-26
+- feat: Maya has 20 new quips when someone busts and 10 new jokes between hands, all voiced with captions and lip sync.
 - feat: Redrew the eight card players beside Maya with distinct faces, evening wear and clearer cards and chips.
 - fix: Kept “Blackjack pays 3 to 2” and the dealer rule curved and steady as the betting panel resizes.
 - feat: Maya explains when you beat the dealer but a higher hand wins the sweep pot.

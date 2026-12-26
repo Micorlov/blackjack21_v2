@@ -65,12 +65,14 @@ namespace Blackjack.PlayTests
                 Assert.AreEqual("mayaVegas", sound.DealerVoice.clip.name);
                 game.EnterTable(TableCatalog.ByKey("headsup"));
                 yield return Shots.Settle(5, .2f);
-                for (int i = 1; i < 10; i++)
+                var recorded = Resources.LoadAll<AudioClip>("Maya/Voice").Select(c => c.name)
+                    .Where(key => key.StartsWith("joke")).ToArray();
+                for (int i = 1; i < recorded.Length; i++)
                 {
                     Tap();
                     Assert.IsTrue(jokes.Add(sound.DealerVoice.clip.name));
                 }
-                CollectionAssert.AreEquivalent(Enumerable.Range(1, 10).Select(i => $"joke{i:00}"), jokes);
+                CollectionAssert.AreEquivalent(recorded, jokes);
                 var last = sound.DealerVoice.clip;
                 Tap();
                 var clip = sound.DealerVoice.clip;
@@ -158,8 +160,10 @@ namespace Blackjack.PlayTests
                 yield return Shots.Settle(5, .25f);
                 foreach (var name in BustCalls.RecordedNames)
                     Assert.IsNotNull(Resources.Load<AudioClip>("Maya/Voice/name" + name), name);
-                for (int i = 1; i <= 20; i++)
-                    Assert.IsNotNull(Resources.Load<AudioClip>($"Maya/Voice/tease{i:00}"));
+                var recorded = Resources.LoadAll<AudioClip>("Maya/Voice").Select(c => c.name)
+                    .Where(key => key.StartsWith("tease")).ToArray();
+                var calls = new BustCalls();
+                CollectionAssert.AreEquivalent(recorded, recorded.Select(_ => calls.Next("nameMia")[1]).ToArray());
                 Assert.IsNotNull(sound.PlayWords(new[] { "nameMia", "tease02" }));
                 var clip = sound.DealerVoice.clip;
                 Assert.AreEqual("Mia! Want a receipt for that card?", DealerActor.Caption(clip.name));

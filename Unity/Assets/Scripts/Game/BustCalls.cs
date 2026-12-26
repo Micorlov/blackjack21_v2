@@ -13,7 +13,7 @@ namespace Blackjack.Game
             "Ben", "Chris", "John", "Mike", "Anna", "Dan", "Tom", "Max", "James", "Jack"
         };
 
-        private readonly ShuffledLines _teases = new ShuffledLines("tease", 20);
+        private readonly ShuffledLines _teases = new ShuffledLines("tease", 40);
 
         public static string NameKey(string displayName, bool hero = false) =>
             FirstNameKey(displayName) ?? (hero ? "player_bust" : "npc_bust");

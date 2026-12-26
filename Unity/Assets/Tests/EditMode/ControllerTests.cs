@@ -235,13 +235,14 @@ namespace Blackjack.Core.Tests
         }
 
         [Test]
-        public void AllTwentyLinesPlayBeforeRepetition()
+        public void AllBustLinesPlayBeforeRepetition()
         {
             var bag = new BustCalls();
-            var lines = Enumerable.Range(0, 40).Select(_ => bag.Next("nameSam")[1]).ToList();
-            Assert.AreEqual(20, lines.Take(20).Distinct().Count());
-            CollectionAssert.AreEquivalent(lines.Take(20), lines.Skip(20));
-            Assert.AreNotEqual(lines[19], lines[20]);
+            var expected = Enumerable.Range(1, 40).Select(i => $"tease{i:00}").ToArray();
+            var lines = Enumerable.Range(0, expected.Length * 2).Select(_ => bag.Next("nameSam")[1]).ToList();
+            CollectionAssert.AreEquivalent(expected, lines.Take(expected.Length));
+            CollectionAssert.AreEquivalent(expected, lines.Skip(expected.Length));
+            Assert.AreNotEqual(lines[expected.Length - 1], lines[expected.Length]);
             Assert.AreEqual("namePriya", BustCalls.NameKey("PRIYA N."));
             Assert.AreEqual("nameDaniel", BustCalls.NameKey("דניאל לוי"));
             Assert.AreEqual("@נועה", BustCalls.NameKey("נועה לוי"));
