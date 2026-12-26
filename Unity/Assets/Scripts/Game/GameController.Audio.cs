@@ -66,6 +66,7 @@ namespace Blackjack.Game
 
         private double? AnnounceBust(string name, bool hero = false)
         {
+            if (State.Club.Talk == 2) return null;
             var line = _bustCalls.Next(BustCalls.NameKey(name, hero));
             if (VoiceAllowed) return _svc.Sound.PlayWords(line);
             SilentBust?.Invoke(string.Join("|", line));

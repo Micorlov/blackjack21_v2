@@ -186,7 +186,8 @@ namespace Blackjack.Game.UI
         {
             Dress(Venue(hand.Stake?.Key));
             // The betting call sits directly on the pool of light beneath the rail.
-            _cloth.color = hand.Phase == RoundPhase.Betting ? Color.Lerp(Color.black, Color.white, .52f) : Color.white;
+            var tint = ClubPage.Cloth(_game.State.Club.Felt);
+            _cloth.color = hand.Phase == RoundPhase.Betting ? Color.Lerp(Color.black, tint, .52f) : tint;
             var state = _game.State;
             bool potLesson = TableCatalog.HasSweepPot(hand.Stake) &&
                 Tutorial.Active(state.TutorialDismissed, state.Screen == AppScreen.Table,
@@ -196,7 +197,7 @@ namespace Blackjack.Game.UI
             else if (_potLesson && !potLesson && _sound)
                 _sound.SilenceVoice();
             _potLesson = potLesson;
-            if (!potLesson && _prior == null && hand.Phase == RoundPhase.Betting)
+            if (state.Club.Talk != 2 && !potLesson && _prior == null && hand.Phase == RoundPhase.Betting)
             {
                 Say(!_greeted ? "quickCall" : hand.Stake?.Key == "headsup" ? "deal" : _story > 0 ? "return" : "welcome");
                 _greeted = true;
@@ -239,6 +240,7 @@ namespace Blackjack.Game.UI
 
         private void TellJoke()
         {
+            if (_game.State.Club.Talk == 2) return;
             _jokeAt = -1;
             _handsUntilJoke = 4;
             Say(_game.Jokes.Next());
@@ -254,6 +256,13 @@ namespace Blackjack.Game.UI
         private void Talk()
         {
             if (_potLesson) { ExplainPot(); return; }
+            if (_game.State.Club.Talk == 2 && _prior?.Phase != RoundPhase.Settlement) return;
+            if (_game.CheckShoes && _prior?.Phase == RoundPhase.Betting)
+            {
+                _game.CheckShoes = false;
+                Say("mayaHearts");
+                return;
+            }
             if (!_table)
             {
                 var line = Conversation[_story++ % Conversation.Length];

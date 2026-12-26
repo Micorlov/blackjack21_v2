@@ -52,15 +52,16 @@ namespace Blackjack.Game.UI
         }, mipmaps: true);
 
         // Woven navy ground with a quiet centre for the foil spade.
-        public static Sprite CardBack() => Bake("seatCardBack", CardW, CardH, (x, y) =>
+        public static Sprite CardBack(int style = 0) => Bake("seatCardBack" + style, CardW, CardH, (x, y) =>
         {
             float u = x - CardW / 2f, v = y - CardH / 2f;
             float dist = Mathf.Sqrt(u * u + v * v);
             float weave = Mathf.Min(Mathf.Abs(Mathf.Repeat(u + v, 24) - 12),
                                     Mathf.Abs(Mathf.Repeat(u - v, 24) - 12));
-            Color cloth = Mix(Theme.Panel, Theme.BorderStrong, .19f * Mathf.Clamp01(1.5f - weave));
+            Color baseColor = style switch { 1 => Theme.FeltDark, 2 => Theme.CardRed, 3 => Theme.CardBlack, _ => Theme.Panel };
+            Color cloth = Mix(baseColor, Theme.BorderStrong, .19f * Mathf.Clamp01(1.5f - weave));
             Color foil = Mix(Theme.BrassLight, Theme.Brass, .5f + u / CardW);
-            Color ink = Mix(Theme.Panel, cloth, Mathf.Clamp01((dist - 72) / 15));
+            Color ink = Mix(baseColor, cloth, Mathf.Clamp01((dist - 72) / 15));
             float ring = Mathf.Clamp01(1.6f - Mathf.Abs(dist - 71));
             float trim = CardInset(x, y, 12) - CardInset(x, y, 14);
             ink = Mix(ink, foil, ring + trim);

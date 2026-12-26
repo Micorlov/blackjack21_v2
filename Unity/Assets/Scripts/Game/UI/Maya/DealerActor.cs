@@ -129,6 +129,7 @@ namespace Blackjack.Game.UI
 
         public static string Caption(string key)
         {
+            LoadSpeech();
             if (tracks.TryGetValue(key, out var single)) return single.caption;
             var words = key.Split('|');
             if (words.Length == 2 && words[1].StartsWith("tease"))
@@ -196,14 +197,18 @@ namespace Blackjack.Game.UI
             SetVerticesDirty();
         }
 
+        private static void LoadSpeech()
+        {
+            if (tracks != null) return;
+            tracks = new Dictionary<string, SpeechTrack>();
+            foreach (var path in new[] { "Maya/SpeechTiming", "Maya/ClubSpeech" })
+                foreach (var track in JsonUtility.FromJson<SpeechLibrary>(Resources.Load<TextAsset>(path).text).tracks)
+                    tracks.Add(track.clip, track);
+        }
+
         public void Bind(AudioSource source, bool reduced, float visible, float right)
         {
-            if(tracks==null)
-            {
-                tracks=new Dictionary<string,SpeechTrack>();
-                foreach(var track in JsonUtility.FromJson<SpeechLibrary>(Resources.Load<TextAsset>("Maya/SpeechTiming").text).tracks)
-                    tracks.Add(track.clip,track);
-            }
+            LoadSpeech();
             voice=source; height=visible; edge=right; still=reduced;
             raycastTarget=false;
             born=Time.unscaledTime;

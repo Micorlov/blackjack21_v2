@@ -15,7 +15,7 @@ namespace Blackjack.Game.UI
         private TextMeshProUGUI _name;
         private CountUpText _balance;
         private RectTransform _avatarHost;
-        private Dyn _avatar, _bonus, _reward, _tables;
+        private Dyn _avatar, _bonus, _reward, _tables, _club;
         private AppState _state;
         private float _nextMinuteCheck;
         private string _bonusLabel = "";
@@ -44,6 +44,7 @@ namespace Blackjack.Game.UI
             var scroll = W.Scroll(column, Ui.Pad(Theme.Md, Theme.Sm, Theme.Md, Theme.Lg), 0, true, false, out var sr);
             scroll.Flex();
             var content = sr.content;
+            _club = new Dyn(Ui.VStack(content, name: "Club"));
             _bonus = new Dyn(Ui.VStack(content, 0, null, TextAnchor.UpperLeft, true, "Bonus"));
             _reward = new Dyn(Ui.VStack(content, 0, null, TextAnchor.UpperLeft, true, "Reward"));
             var title = Ui.HStack(content, Theme.Md, Ui.Pad(Theme.Sm, Theme.Md), TextAnchor.MiddleCenter, false, "Rooms");
@@ -62,6 +63,9 @@ namespace Blackjack.Game.UI
             _avatar.Update($"{initial}|{s.AvatarColor}", host => W.Avatar(host, initial, Theme.AvatarColorOf(s.AvatarColor), 40));
 
             var now = DateTime.Now;
+            var club = G.Club;
+            _club.Update($"{club.Day}|{club.Xp}|{club.Daily}|{club.Bank}|{club.BonusValue}|{Loc.Code}",
+                h => ClubPage.Lobby(h, G, Overlays));
             var ready = DailyBonus.IsReady(s.LastDailyBonusClaimAt, now);
             _bonusLabel = ready ? "" : DailyBonus.CountdownLabel(s.LastDailyBonusClaimAt.Value, now);
             _bonus.Update($"{ready}|{s.DailyBonusStreakDay}|{_bonusLabel}|{Loc.Code}", host => BuildBonus(host, s, ready));

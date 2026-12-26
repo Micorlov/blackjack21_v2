@@ -30,6 +30,8 @@ namespace Blackjack.Game.UI
         private const float CompactBelow = 60f;
         private const float MirroredIndexFrom = 80f;
         private static Texture2D _profiles;
+        private static ClubProgress Style(Transform host) =>
+            host.GetComponentInParent<AppRoot>()?.Controller?.State?.Club;
 
         /// <summary>Ranks stay on top of the artwork so overlapping hands remain readable.</summary>
         public static RectTransform Face(Transform parent, PlayingCard card, float width, float height, bool shadow = true, bool fourColor = false)
@@ -49,7 +51,8 @@ namespace Blackjack.Game.UI
             var color = fourColor && card.Suit == "♦" ? Theme.DiamondBlue :
                 fourColor && card.Suit == "♣" ? Theme.ClubGreen : card.IsRed ? Theme.CardRed : Theme.CardBlack;
             var compact = width < CompactBelow;
-            if (card.Rank is "J" or "Q" or "K")
+            var court = card.Rank is "J" or "Q" or "K";
+            if (court && Style(root)?.SimpleFaces != true)
             {
                 if (!_profiles) _profiles = Resources.Load<Texture2D>("CourtProfiles");
                 var portrait = W.Raw(anim, _profiles, "Court");
@@ -64,7 +67,7 @@ namespace Blackjack.Game.UI
                 pips.texture = Sprites.Suit(card.Suit).texture;
                 pips.color = color;
                 pips.raycastTarget = false;
-                pips.Count = card.Rank == "A" ? 1 : BlackjackRules.RankValue(card.Rank);
+                pips.Count = court || card.Rank == "A" ? 1 : BlackjackRules.RankValue(card.Rank);
                 pips.Compact = compact;
             }
             Index(anim, card, color, width, compact, mirrored: false);
@@ -108,7 +111,7 @@ namespace Blackjack.Game.UI
             var scale = width / 58f;
             if (shadow) AddShadow(anim, width, height, scale, 0.5f, CardShadowBlur, CardShadowDrop);
             var back = Ui.Box(anim, Color.white, 0, "Back");
-            back.sprite = Gfx.CardBack();
+            back.sprite = Gfx.CardBack(Style(parent)?.Back ?? 0);
             back.rectTransform.Fill();
             return root;
         }
@@ -118,6 +121,7 @@ namespace Blackjack.Game.UI
         /// <summary>Eases a card in as it is dealt: it drops 12 units, un-tilts 4 degrees, scales .92→1 and fades in.</summary>
         public static void DealIn(RectTransform card, int index)
         {
+            if (Style(card)?.ReducedMotion == true) return;
             var anim = AnimOf(card);
             if (anim == null) return;
             var deal = anim.gameObject.AddComponent<DealInAnimation>();
@@ -216,6 +220,12 @@ namespace Blackjack.Game.UI
         {
             if (revealed == _revealed) return false;
             _revealed = revealed;
+            if (revealed && GetComponentInParent<AppRoot>()?.Controller.State.Club.ReducedMotion == true)
+            {
+                _start = -1f;
+                Pose(1f);
+                return true;
+            }
             if (revealed) _start = Time.unscaledTime; else { _start = -1f; Pose(0f); }
             return true;
         }

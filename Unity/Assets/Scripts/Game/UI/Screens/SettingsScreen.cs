@@ -28,7 +28,7 @@ namespace Blackjack.Game.UI
 
         public override void Refresh(AppState s)
         {
-            var sig = $"{s.SignedIn}|{s.DisplayName}|{s.AvatarColor}|{s.LanguageOverride}|{s.HapticsOn}{s.SoundOn}{s.VoiceOn}{s.FourColorDeck}{s.TurnTimerOn}{s.Round.ComebackOn}"
+            var sig = $"{s.SignedIn}|{s.DisplayName}|{s.AvatarColor}|{s.LanguageOverride}|{s.HapticsOn}{s.SoundOn}{s.VoiceOn}{s.Club.Coach}{s.FourColorDeck}{s.TurnTimerOn}{s.Round.ComebackOn}"
                       + $"{s.NotifSocial}{s.NotifLeaderboard}{s.NotifDaily}{s.AnalyticsOn}{G.AnalyticsCollecting}{G.Services.Ads.PrivacyOptionsRequired}|{s.HeroUid}|{Loc.Code}";
             _body.Update(sig, host => Build(host, s));
         }
@@ -58,6 +58,7 @@ namespace Blackjack.Game.UI
 
             W.SectionLabel(host, Loc.T("settingsSectionTable"));
             Toggles(host,
+                (Loc.T("clubCoach"), s.Club.Coach, () => G.ChangeClub(c => c with { Coach = !c.Coach }), Loc.T("clubCoachNote"), true),
                 (Loc.T("fourColorDeck"), s.FourColorDeck, G.ToggleFourColorDeck, Loc.T("fourColorHint"), true),
                 (Loc.T("turnTimerLabel"), s.TurnTimerOn, G.ToggleTurnTimer, Loc.T("turnTimerSublabel"), true),
                 (Loc.T("comebackLabel"), s.Round.ComebackOn, G.ToggleComeback, Loc.T("comebackSublabel"), true));

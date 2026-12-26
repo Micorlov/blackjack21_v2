@@ -70,7 +70,7 @@ namespace Blackjack.Game.UI
         }
 
         /// <summary>A full-screen opaque page above everything (the legal documents). Back closes it.</summary>
-        public Action Page(Action<RectTransform, Action> build)
+        public Action Page(Action<RectTransform, Action> build, Action onClose = null)
         {
             var root = Ui.Node("Page", _layer).Fill();
             var bg = Ui.Box(root, Theme.Surface, 0, "PageBackground");
@@ -78,7 +78,7 @@ namespace Blackjack.Game.UI
             bg.raycastTarget = true;
             var safe = Ui.Node("Safe", root).Fill();
             safe.gameObject.AddComponent<SafeAreaFitter>();
-            var entry = new Entry { Root = root.gameObject };
+            var entry = new Entry { Root = root.gameObject, OnClose = onClose };
             _stack.Add(entry);
             Action close = () => { if (_stack.Remove(entry)) { entry.OnClose?.Invoke(); UnityEngine.Object.Destroy(entry.Root); } };
             build(safe, close);

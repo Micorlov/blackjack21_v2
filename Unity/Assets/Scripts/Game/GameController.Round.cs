@@ -462,6 +462,7 @@ namespace Blackjack.Game
 
             Set(s => s with
             {
+                Club = s.Club.Earn(next, ClubDay, _clubRandom),
                 HeroHourlyPoints = heroHourly,
                 HeroDailyPoints = heroDaily,
                 HeroHourKey = hourKey,

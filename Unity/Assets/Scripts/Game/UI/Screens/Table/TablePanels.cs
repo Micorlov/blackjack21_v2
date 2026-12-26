@@ -158,7 +158,7 @@ namespace Blackjack.Game.UI
         {
             var r = s.Round;
             return $"play{RoundEngine.CanDouble(r)}{RoundEngine.CanSplit(r)}{RoundEngine.CanSurrender(r)}|{r.ActiveHandIndex}|{r.Hands.Count}"
-                   + $"|{r.ActiveHand.Bet}|{r.ActiveHand.Doubled}|{Loc.Code}";
+                   + $"|{r.ActiveHand.Bet}|{r.ActiveHand.Doubled}|{r.ActiveHand.Cards.Count}|{s.Club.Coach}|{Loc.Code}";
         }
 
         private void Playing(RectTransform host, AppState s)
@@ -170,6 +170,7 @@ namespace Blackjack.Game.UI
             var label = hand.Doubled
                 ? Loc.T("turnDoubled", ("total", BlackjackRules.HandValue(hand.Cards)))
                 : split ? Loc.T("turnHandOf", ("hand", r.ActiveHandIndex + 1), ("total", r.Hands.Count)) : Loc.T("gameYourTurn");
+            if (s.Club.Coach) label = Loc.T("clubCoach") + " · " + ClubPage.Move(ClubGames.Suggest(r));
             TurnTimerView.Build(col, _g, label, hand.Doubled ? Loc.T("turnStandsAutomatically") : "");
 
             var moves = Ui.HStack(col, Theme.Sm, null, TextAnchor.MiddleCenter, true, "Moves");
@@ -306,7 +307,7 @@ namespace Blackjack.Game.UI
         private static string SettlementSignature(AppState s)
         {
             var r = s.Round;
-            return $"set{r.Stats.HandsPlayed}|{r.Message}|{r.RoundNet}|{r.SweepAmount}|{r.Chips}"
+            return $"set{s.Club.BonusValue}|{s.Club.Xp}|{r.Stats.HandsPlayed}|{r.Message}|{r.RoundNet}|{r.SweepAmount}|{r.Chips}"
                    + $"|{s.TutorialRoundsSeen}|{s.TutorialDismissed}|{Loc.Code}";
         }
 
@@ -349,6 +350,15 @@ namespace Blackjack.Game.UI
             // The coached lesson rides on the sheet rather than floating above it, where it lay over the seats.
             CoachCard.Build(sheet, s, _g, _overlays, onSheet: true);
             Ui.Spacer(sheet, Theme.Sm);
+            if (s.Club.LastXp > 0)
+            {
+                var reward = s.Club.LastPrize > 0 ? "  ·  " + ClubPage.Prize(s.Club.LastPrize) : "";
+                Ui.Text(sheet, $"{Loc.T("clubLevel")} {s.Club.Level}  ·  +{s.Club.LastXp} XP{reward}",
+                    Type.BodySm, Theme.Gold, TextAlignmentOptions.Center);
+            }
+            if (s.Club.BonusValue > 0 && !coaching)
+                W.SeatButton(sheet, Loc.T("clubBonus") + "  " + ClubPage.Prize(s.Club.BonusValue), null, W.Finish.Felt,
+                    () => ClubPage.Bonus(_g, _overlays), height: W.SeatButtonShort, name: "BonusOffer");
             var rematch = r.Stake?.Key == "headsup" && r.Duel.Finished;
             W.SeatButton(sheet, Loc.T(rematch ? "duelRematch" : "gameNextHand"), null, W.Finish.Gold,
                 _g.NextHand, true, W.SeatButtonShort + Theme.Xs);

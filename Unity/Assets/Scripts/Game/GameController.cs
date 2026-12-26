@@ -179,6 +179,7 @@ namespace Blackjack.Game
                 Chips = s.Round.Chips,
                 Stats = s.Round.Stats,
                 History = s.Round.History,
+                Club = s.Club,
                 Duel = s.Round.Duel,
                 Reviews = s.Round.Reviews,
                 FourColorDeck = s.FourColorDeck,
@@ -233,6 +234,7 @@ namespace Blackjack.Game
             {
                 Round = s.Round with { Chips = saved.Chips, Stats = saved.Stats, History = saved.History,
                     Duel = saved.Duel, Reviews = saved.Reviews, ComebackOn = saved.ComebackOn },
+                Club = saved.Club.Today(ClubDay),
                 FourColorDeck = saved.FourColorDeck,
                 // Points from an earlier hour/day are worth nothing now.
                 HeroHourlyPoints = Points.Rolled(saved.HourlyPoints, saved.HourKey, hourKey),

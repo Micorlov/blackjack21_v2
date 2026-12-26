@@ -7,6 +7,25 @@ A Unity (Android) blackjack game with a multi-seat table and a friends race. Fiv
 
 ## Features
 
+- **Club** in the lobby tracks XP, six titles, three daily goals, eight medals, five table
+  milestones and weekly divisions. Collect banked play chips in the Club. A round earns
+  10 XP, plus 15 for a positive net and 5 for finishing on 20 or 21. Every 100 XP earns
+  100 chips times your new level. Every third straight win pays a minimum bet and the
+  fifth win at each table pays five minimum bets once. Goals pay 50 and one point on
+  the free 28-day season pass. Weeks start Monday UTC. Progress starts with this update.
+- **Daily five** offers the same five free deals to everyone each UTC day. Challenge a
+  friend from the result. The weekly cup plays ten fixed rounds against four computer
+  strategies. Tying or beating the highest score earns 250 chips. Each positive round
+  scores once. Both modes save decisions on this device. Practice deals unlimited free
+  rounds with hints. All three skip insurance and leave real table totals untouched.
+- **Bonus games** use their own deck. Your first profitable round earns an invitation,
+  then another two to four wins after each invitation is used. Opening one consumes it.
+  Winning adds the qualifying round’s profit to the Club. All twelve games rotate before
+  repeating. You can also try each of them for free without prizes from the Club.
+- **Style** previews table tints, card backs and simplified court cards. Reduce card
+  motion or enable visible-card hints. **Meet Maya** includes her postcards, optional
+  playful replies, a cards-only mode and a best-win memory you can clear.
+
 - **Heads-Up duel** — The first to three points wins. The side that wins more hands in
   a round earns one point. Pushes and a split with one win each leave the score unchanged.
   Insurance only affects chips. Normal bets and payouts apply. The score stays on this device
@@ -540,6 +559,10 @@ build and on a Play-distributed one. If Play's signing key ever changes, repeat 
 
 ## Assets
 
+- Club dialogue uses 43 existing English voice clips from the owner’s pokervsdeller project,
+  under Maya/ClubVoice with captions and facial timing in ClubSpeech.json. MayaPostcards.png
+  holds eight illustrations. The bonus logic in Core/BonusRound.cs adapts that project’s games.
+
 - `Unity/Assets/Resources/CourtProfiles.png` contains the jack, queen and king in three equal
   cells from left to right. `CardViews.cs` places each profile and the corner indices.
   `CardPips.cs` draws each number card’s suit symbols in one mesh. `Gfx.Seat.cs` draws the
@@ -641,6 +664,8 @@ lines show the SDK initialising and the anonymous sign-in.
 ## Changelog
 
 ### 2026-12-26
+- feat: Added Club progression, daily and weekly challenges, practice, strategy hints and 12 bonus games.
+- feat: Added table styles, voiced postcard chapters, chat choices and a cards-only preference.
 - feat: Redrew all 52 cards with a lighter face, countable pips and navy court portraits with gold accents. The back has a woven navy pattern and a gold spade.
 - feat: Mute sound from any table and feel stronger taps when betting and playing a hand.
 - feat: Maya celebrates your sweep pot wins with 20 different cheers, captions and lip sync.

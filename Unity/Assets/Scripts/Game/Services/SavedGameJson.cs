@@ -36,6 +36,7 @@ namespace Blackjack.Game.Services
                 ["soundOn"] = g.SoundOn,
                 ["voiceOn"] = g.VoiceOn,
                 ["languageOverride"] = g.LanguageOverride,
+                ["club"] = JObject.FromObject(g.Club),
                 ["fourColorDeck"] = g.FourColorDeck,
                 ["duel"] = new JObject { ["you"] = g.Duel.You, ["maya"] = g.Duel.Maya,
                     ["won"] = g.Duel.Won, ["played"] = g.Duel.Played },
@@ -99,6 +100,7 @@ namespace Blackjack.Game.Services
                 SoundOn = Bool(o["soundOn"], defaults.SoundOn),
                 VoiceOn = Bool(o["voiceOn"], defaults.VoiceOn),
                 LanguageOverride = o["languageOverride"]?.Type == JTokenType.String ? (string)o["languageOverride"] : null,
+                Club = ReadClub(o["club"]),
                 FourColorDeck = Bool(o["fourColorDeck"], false),
                 Duel = ReadDuel(o["duel"] as JObject),
                 Reviews = ReadReviews(o["reviews"] as JArray),
@@ -132,6 +134,28 @@ namespace Blackjack.Game.Services
                 EveningGiftKey = Str(o["eveningGiftKey"], ""),
                 NotifPermissionAsked = Bool(o["notifPermissionAsked"], false),
             };
+        }
+
+        private static ClubProgress ReadClub(JToken token)
+        {
+            if (token is JObject data)
+            {
+                try
+                {
+                    var c = data.ToObject<ClubProgress>();
+                    bool Valid(string value, string allowed, int limit) =>
+                        value != null && value.Length <= limit && value.All(ch => allowed.Contains(ch));
+                    if (c.RoomWins?.Length == TableCatalog.Tables.Length && c.RoomWins.All(n => n >= 0) &&
+                        c.Bank >= 0 && c.Xp >= 0 && c.BonusMask >= 0 && c.BonusMask < (1 << BonusRound.Count) &&
+                        c.BonusKindId >= (c.BonusValue > 0 ? 0 : -1) && c.BonusKindId < BonusRound.Count &&
+                        c.Story >= 0 && c.Story <= 32 && c.Talk >= 0 && c.Talk <= 2 &&
+                        c.Felt >= 0 && c.Felt <= 3 && c.Back >= 0 && c.Back <= 3 &&
+                        Valid(c.Daily, "WLT", ClubGames.DailyCount) && Valid(c.Cup, "WLT", ClubGames.CupCount) &&
+                        Valid(c.DailyMoves, "HSDP", 44) && Valid(c.CupMoves, "HSDP", 44)) return c;
+                }
+                catch (Exception) { /* Keep the rest of a legacy or damaged save intact. */ }
+            }
+            return new ClubProgress();
         }
 
         private static DuelScore ReadDuel(JObject o)

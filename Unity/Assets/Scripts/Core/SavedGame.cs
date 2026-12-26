@@ -14,6 +14,7 @@ namespace Blackjack.Core
 
         public int Chips { get; init; } = TableCatalog.StartingChips;
         public StatsSummary Stats { get; init; } = new StatsSummary();
+        public ClubProgress Club { get; init; } = new ClubProgress();
         public DuelScore Duel { get; init; } = new DuelScore();
         public IReadOnlyList<RoundReview> Reviews { get; init; } = System.Array.Empty<RoundReview>();
         public IReadOnlyList<RoundResult> History { get; init; } = new RoundResult[0];

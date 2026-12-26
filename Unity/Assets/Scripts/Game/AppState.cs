@@ -36,6 +36,7 @@ namespace Blackjack.Game
         public string FriendCodeInput { get; init; } = "";
         public StatsTab StatsTab { get; init; } = StatsTab.Recent;
 
+        public ClubProgress Club { get; init; } = new ClubProgress();
         public bool FourColorDeck { get; init; }
         public bool HapticsOn { get; init; } = true;
 

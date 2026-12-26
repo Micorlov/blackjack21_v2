@@ -97,6 +97,8 @@ namespace Blackjack.Game.Services
         {
             if (_clips.TryGetValue(path, out var cached)) return cached;
             var clip = Resources.Load<AudioClip>(path);
+            if (!clip && path.StartsWith("Maya/Voice/"))
+                clip = Resources.Load<AudioClip>("Maya/ClubVoice/" + path.Substring("Maya/Voice/".Length));
             if (clip == null) Debug.LogWarning("Missing audio clip " + path);
             _clips[path] = clip;
             return clip;

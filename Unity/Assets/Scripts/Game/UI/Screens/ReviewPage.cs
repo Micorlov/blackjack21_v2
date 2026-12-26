@@ -11,7 +11,7 @@ namespace Blackjack.Game.UI
     /// <summary>Two stacked pages keep the filter and scroll position while reviewing a round.</summary>
     public static class ReviewPage
     {
-        private static string Room(string key) => Loc.T(key switch
+        internal static string Room(string key) => Loc.T(key switch
         {
             "bronze" => "gameBronzeTable", "silver" => "gameSilverTable", "vip" => "gameVipTable",
             "trio" => "gameTrioTable", _ => "gameHeadsUpTable",
@@ -193,7 +193,7 @@ namespace Blackjack.Game.UI
             Line("gameRoundResult", Amount(review.Net), Ink(review.Net));
         }
 
-        private static void Cards(RectTransform board, string name, IReadOnlyList<PlayingCard> cards,
+        internal static void Cards(RectTransform board, string name, IReadOnlyList<PlayingCard> cards,
             bool fourColor, bool hidden, bool active = false)
         {
             var line = Ui.HStack(board, Theme.Sm);
