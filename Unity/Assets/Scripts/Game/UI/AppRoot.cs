@@ -67,7 +67,7 @@ namespace Blackjack.Game.UI
             _g.OverlayBack = () => _accept != null || _overlays.CloseTop(); // Back cannot skip the ACCEPT screen
             _g.Changed += OnState;
             _g.LowChipsOffer += OnLowChipsOffer;
-            _g.TournamentFinished += OnTournamentFinished;
+            _g.EventFinished += OnEventFinished;
             Loc.Changed += OnLanguageChanged;
             OnState(_g.State);
         }
@@ -79,6 +79,13 @@ namespace Blackjack.Game.UI
             host.gameObject.AddComponent<SafeAreaFitter>();
             _accept = host.gameObject;
             AcceptScreen.Build(host, _g, () => { Destroy(_accept); _accept = null; accepted(); });
+        }
+
+        /// <summary>Greets a returning player with the daily bonus when it is ready. Called once, at launch.</summary>
+        public void OfferDailyBonus()
+        {
+            if (_state.Screen != AppScreen.Lobby || _state.Round.Stats.HandsPlayed == 0 || _overlays.Any) return;
+            if (DailyBonus.IsReady(_state.LastDailyBonusClaimAt, DateTime.Now)) DailyBonusDialog.Show(_g, _overlays);
         }
 
         private ScreenView Create(AppScreen screen) => screen switch
@@ -214,11 +221,11 @@ namespace Blackjack.Game.UI
 
         private void OnLowChipsOffer() => RewardedOfferSheet.Show(_g, _overlays);
 
-        private void OnTournamentFinished(int place, int prize) => TournamentResultDialog.Show(_overlays, place, prize);
+        private void OnEventFinished(EventResult result) => EventResultDialog.Show(_overlays, result);
 
         private void OnDestroy()
         {
-            if (_g != null) { _g.LowChipsOffer -= OnLowChipsOffer; _g.TournamentFinished -= OnTournamentFinished; }
+            if (_g != null) { _g.LowChipsOffer -= OnLowChipsOffer; _g.EventFinished -= OnEventFinished; }
             Loc.Changed -= OnLanguageChanged;
             if (_g != null) { _g.Changed -= OnState; _g.OverlayBack = null; }
         }

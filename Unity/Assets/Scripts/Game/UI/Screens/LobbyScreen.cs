@@ -9,24 +9,31 @@ using UnityEngine.UI;
 namespace Blackjack.Game.UI
 {
     /// <summary>
-    /// The home of the game, on one screen: the coach over her table, everything that pays down both sides of her, the rooms
-    /// as pictures to swipe through, and one green button into the room in the middle.
+    /// The home of the game, on one screen: the coach over her table, everything that pays down both sides of her, the tables
+    /// and the events as two rows of pictures to swipe through, and one green button into the one in the middle.
     /// </summary>
     public sealed class LobbyScreen : ScreenView
     {
         private const float RailIcon = 56f, RailWidth = 92f;
         private const float RoomWidth = 164f, RoomHeight = 214f;
 
-        private Dyn _left, _right, _rooms, _play;
+        private Dyn _left, _right, _tabs, _rooms, _play;
         private RoomCarousel _carousel;
         private AppState _state;
         private float _nextCheck;
         private string _recommended;
-        private int _selected;
+        private int _selectedRoom;
+        private int _selectedEvent = 1; // opens with a card on both sides
+        private LobbyTab _tab;
 
-        // The three stake rooms in rising order with a special one at each end, so the room a player is sent to always has a neighbour on both sides.
-        private static readonly TableStake[] Rooms = new[] { "headsup", "bronze", "silver", "vip", "trio" }
-            .Select(key => TableCatalog.Tables.First(t => t.Key == key)).ToArray();
+        // In rising order of stakes, so the way up is always to the right.
+        private static readonly TableStake[] Rooms = TableCatalog.Tables.OrderBy(t => t.Min).ThenBy(t => t.Opponents).ToArray();
+
+        private int Selected
+        {
+            get => _tab == LobbyTab.Events ? _selectedEvent : _selectedRoom;
+            set { if (_tab == LobbyTab.Events) _selectedEvent = value; else _selectedRoom = value; }
+        }
 
         public LobbyScreen(GameController g, Overlays o) : base(g, o) { }
 
@@ -38,6 +45,7 @@ namespace Blackjack.Game.UI
             _left = Rail(hero, Loc.IsRtl);
             _right = Rail(hero, !Loc.IsRtl);
 
+            _tabs = new Dyn(Ui.VStack(Root, 0, Ui.Pad(Theme.Xl, 0, Theme.Xl, Theme.Sm), TextAnchor.UpperCenter, true, "LobbyTabs"));
             var rooms = Ui.Node("Rooms", Root);
             rooms.Size(null, RoomHeight);
             _rooms = new Dyn(rooms);
@@ -71,12 +79,10 @@ namespace Blackjack.Game.UI
             });
 
             var meta = G.CurrentMeta();
-            var tournaments = meta.TournamentsLeft(Points.DayKeyOf(now));
             var video = G.RewardedOfferAvailable;
-            _right.Update($"{tournaments}|{video}|{Loc.Code}", host =>
+            _right.Update($"{video}|{Loc.Code}", host =>
             {
                 RailItem(host, "season", Loc.T("sectionSeason"), null, () => G.GoRewards(RewardsTab.Season));
-                RailItem(host, "trophy", Loc.T("sectionTournament"), tournaments > 0 ? tournaments.ToString() : null, () => TournamentDialog.Show(G, Overlays));
                 // Rewarded video: player-initiated, off the table and away from every gameplay button.
                 if (video) RailItem(host, "video", "+" + TableCatalog.FormatChips(AdReward.Chips), null, G.WatchAdForChips);
             });
@@ -86,25 +92,42 @@ namespace Blackjack.Game.UI
             if (recommended != _recommended)
             {
                 _recommended = recommended;
-                _selected = Array.FindIndex(Rooms, t => t.Key == recommended);
-                if (_carousel != null) _carousel.Select(_selected);
+                _selectedRoom = Array.FindIndex(Rooms, t => t.Key == recommended);
+                if (_carousel != null && _tab == LobbyTab.Tables) _carousel.Select(_selectedRoom);
             }
+            _tab = s.LobbyTab;
+            _tabs.Update($"{_tab}|{Loc.Code}", host => TabPills.Row(host,
+                (Loc.T("lobbyTables"), _tab == LobbyTab.Tables, () => G.SetLobbyTab(LobbyTab.Tables)),
+                (Loc.T("lobbyEvents"), _tab == LobbyTab.Events, () => G.SetLobbyTab(LobbyTab.Events))));
             var here = s.FriendsAreLive ? s.Friends : Array.Empty<Friend>();
-            var sig = $"{level}|{Loc.Code}|{string.Join(",", s.Friends.Select(f => f.Id + f.TableKey))}|"
+            var plays = GameEvents.All.Select(e => meta.PlaysLeft(e, Points.DayKeyOf(now))).ToArray();
+            var sig = $"{_tab}|{level}|{Loc.Code}|{string.Join(",", plays)}|{string.Join(",", s.Friends.Select(f => f.Id + f.TableKey))}|"
                       + string.Join(",", Rooms.Select(t => Roster.AtTable(here, t.Key).Count));
             _rooms.Update(sig, host =>
             {
                 _carousel = RoomCarousel.Make(host, RoomWidth, Theme.Xs);
-                for (var i = 0; i < Rooms.Length; i++)
+                var tables = _tab == LobbyTab.Events ? GameEvents.All.Select(e => e.Table).ToArray() : Rooms;
+                for (var i = 0; i < tables.Length; i++)
                 {
-                    var table = Rooms[i];
+                    var table = tables[i];
                     var index = i;
-                    BuildRoom(_carousel.Add("Table_" + table.Key), table, Roster.AtTable(here, table.Key), Roster.TableSeats(s.Friends, table.Key), level, () => OnRoom(index));
+                    var card = _carousel.Add("Table_" + table.Key);
+                    var seats = Roster.TableSeats(s.Friends, table.Key);
+                    if (_tab == LobbyTab.Events)
+                    {
+                        var e = GameEvents.All[i];
+                        BuildCard(card, table, seats, "+" + TableCatalog.FormatChips(e.TopPrize), plays[i] <= 0, null, () => OnCard(index));
+                        if (plays[i] > 0) W.Badge(card, plays[i].ToString(), Theme.Xs);
+                        continue;
+                    }
+                    var locked = !Levels.IsUnlocked(table.Key, level);
+                    var atTable = Roster.AtTable(here, table.Key);
+                    BuildCard(card, table, seats, atTable.Count > 0 && !locked ? Roster.PresenceLabel(atTable) : Limits(table), locked, "lock", () => OnCard(index));
                 }
-                _carousel.Select(_selected);
-                _carousel.Changed = i => { _selected = i; BuildPlay(level); };
+                _carousel.Select(Selected);
+                _carousel.Changed = i => { Selected = i; BuildPlay(); };
             });
-            BuildPlay(level);
+            BuildPlay();
         }
 
         public override void Tick()
@@ -114,13 +137,20 @@ namespace Blackjack.Game.UI
             Refresh(_state);
         }
 
-        // A tap on the room in the middle sits down; a tap on a neighbour brings it to the middle.
-        private void OnRoom(int index)
+        // A tap on the card in the middle opens it; a tap on a neighbour brings it to the middle.
+        private void OnCard(int index)
         {
-            if (index == _selected) { G.EnterTable(Rooms[index]); return; }
-            _selected = index;
+            if (index == Selected) { Open(); return; }
+            Selected = index;
             _carousel.Select(index);
-            BuildPlay(G.Level);
+            BuildPlay();
+        }
+
+        // A table is sat down at; an event first says what it is.
+        private void Open()
+        {
+            if (_tab == LobbyTab.Events) EventDialog.Show(G, Overlays, GameEvents.All[_selectedEvent]);
+            else G.EnterTable(Rooms[_selectedRoom]);
         }
 
         /// <summary>An illustrated button at the side of the photo: its picture, its name on a dark pill, and what waits there.</summary>
@@ -136,35 +166,48 @@ namespace Blackjack.Game.UI
             item.MakePressable(onTap);
         }
 
-        private void BuildPlay(int level)
+        private void BuildPlay()
         {
-            var table = Rooms[_selected];
-            var open = Levels.IsUnlocked(table.Key, level);
+            if (_tab == LobbyTab.Events)
+            {
+                var e = GameEvents.All[_selectedEvent];
+                var left = G.CurrentMeta().PlaysLeft(e, Points.DayKeyOf(DateTime.Now));
+                _play.Update($"{e.Key}|{left > 0}|{Loc.Code}", host =>
+                {
+                    if (left > 0) W.PlayButton(host, Loc.T("playNow"), GameController.EventLine(e), Open);
+                    else W.LockedButton(host, TitleOf(e.Table), Loc.T("tournamentTomorrow"), Open);
+                });
+                return;
+            }
+            var table = Rooms[_selectedRoom];
+            var open = Levels.IsUnlocked(table.Key, G.Level);
             _play.Update($"{table.Key}|{open}|{Loc.Code}", host =>
             {
-                if (open) W.PlayButton(host, Loc.T("playNow"), $"{TitleOf(table)} · {Limits(table)}", () => G.EnterTable(table));
+                if (open) W.PlayButton(host, Loc.T("playNow"), $"{TitleOf(table)} · {Limits(table)}", Open);
                 // A locked room keeps the button's place, and says what opens it.
-                else W.LockedButton(host, Loc.T("tableOpensAt", ("level", Levels.UnlockLevel(table.Key))), $"{TitleOf(table)} · {Limits(table)}", () => G.EnterTable(table));
+                else W.LockedButton(host, Loc.T("tableOpensAt", ("level", Levels.UnlockLevel(table.Key))), $"{TitleOf(table)} · {Limits(table)}", Open);
             });
         }
 
         public static string TitleOf(TableStake table) => table.Key switch
         {
             "bronze" => Loc.T("gameBronzeTable"), "silver" => Loc.T("gameSilverTable"), "vip" => Loc.T("gameVipTable"),
-            "trio" => Loc.T("gameTrioTable"), "headsup" => Loc.T("gameHeadsUpTable"), _ => table.Name,
+            "trio" => Loc.T("gameTrioTable"), "headsup" => Loc.T("gameHeadsUpTable"), "duo" => Loc.T("gameDuoTable"),
+            "club" => Loc.T("gameClubTable"), "gold" => Loc.T("gameGoldTable"), "diamond" => Loc.T("gameDiamondTable"),
+            "penthouse" => Loc.T("gamePenthouseTable"), "tournament" => Loc.T("tournamentTitle"),
+            _ => GameEvents.ByKey(table.Key) != null ? Loc.T("event_" + table.Key) : table.Name,
         };
 
         private static string Limits(TableStake table) => $"${TableCatalog.FormatChips(table.Min)} – ${TableCatalog.FormatChips(table.Max)}";
 
-        /// <summary>One room as a picture of its own table: the name at the head, who sits there and the limits at the foot, a lock over it until it opens.</summary>
-        private void BuildRoom(RectTransform card, TableStake table, IReadOnlyList<Friend> here, IReadOnlyList<Friend> seats, int level, Action onTap)
+        /// <summary>One room or event as a picture of its own table: the name at the head, who sits there and a line at the foot; dimmed while it is closed.</summary>
+        private static void BuildCard(RectTransform card, TableStake table, IReadOnlyList<Friend> seats, string line, bool closed, string seal, Action onTap)
         {
-            var locked = !Levels.IsUnlocked(table.Key, level);
             var cloth = Theme.ClothOf(table.Key);
             var frame = Ui.Box(card, Color.white, Theme.RadiusXl, "Frame");
             frame.rectTransform.Fill();
             frame.gameObject.AddComponent<Mask>();
-            var art = Ui.Box(frame.transform, locked ? new Color(0.42f, 0.4f, 0.44f) : Color.white, 0, "Picture");
+            var art = Ui.Box(frame.transform, closed ? new Color(0.42f, 0.4f, 0.44f) : Color.white, 0, "Picture");
             art.sprite = Gfx.Art("room_" + table.Key);
             art.type = Image.Type.Simple;
             var fit = art.gameObject.AddComponent<AspectRatioFitter>();
@@ -177,10 +220,9 @@ namespace Blackjack.Game.UI
             var title = Ui.Text(head.transform, TitleOf(table), new TextStyle(24, FontKind.Display), Theme.TextPrimary, TextAlignmentOptions.Center, false).Shrink();
             title.rectTransform.Fill(Theme.Sm, 0, Theme.Sm, 0);
 
-            if (locked)
+            if (closed)
             {
-                var closed = W.Art(frame.transform, "lock", 64);
-                closed.rectTransform.PinCentre(new Vector2(0, 2), new Vector2(64, 64));
+                if (seal != null) W.Art(frame.transform, seal, 64).rectTransform.PinCentre(new Vector2(0, 2), new Vector2(64, 64));
             }
             else
             {
@@ -192,11 +234,10 @@ namespace Blackjack.Game.UI
 
             var foot = Ui.Box(frame.transform, Theme.BarTrack.WithAlpha(0.9f), 0, "Foot");
             foot.rectTransform.PinBottom(34);
-            var line = here.Count > 0 && !locked ? Roster.PresenceLabel(here) : Limits(table);
             Ui.Text(foot.transform, line, Type.Numeral(15), Theme.GoldOnFelt, TextAlignmentOptions.Center, false).Shrink().rectTransform.Fill(Theme.Xs, 0, Theme.Xs, 0);
 
             var edge = Ui.Box(card, Theme.Gold, 0, "Edge");
-            Ui.StyleRing(edge, locked ? Theme.BorderStrong : Theme.Gold, Theme.RadiusXl, 2.5f);
+            Ui.StyleRing(edge, closed ? Theme.BorderStrong : Theme.Gold, Theme.RadiusXl, 2.5f);
             edge.rectTransform.Fill();
             card.MakePressable(onTap);
         }

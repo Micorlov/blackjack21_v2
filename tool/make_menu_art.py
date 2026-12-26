@@ -587,10 +587,134 @@ def room_headsup():
     room((.015, .05, .22), (.03, .015, .07), (.95, .86, 1), (.75, .35, 1), pieces)
 
 
+# The newer rooms and the events: (cloth, wall, lamp, accent, pieces). Cloths follow Theme.ClothOf.
+PLUM, ONYX, TEAL, ROYAL = (.085, .015, .17), (.032, .026, .022), (.005, .085, .11), (.022, .032, .24)
+FELT, NAVY, WINE = (.01, .17, .085), (.012, .07, .24), (.23, .012, .035)
+
+
+def room_duo():
+    def pieces():
+        lean("Q", "C", -.52, .1, 10)
+        lean("8", "D", .62, .35, -8)
+        stack([ORANGE] * 3, -1.25, -1.0, r=.48, seed=40)
+        stack([GREEN] * 3, 1.25, -1.0, r=.48, seed=41)
+    room(FELT, (.05, .025, .012), (1, .72, .4), (1, .5, .2), pieces)
+
+
+def room_club():
+    def pieces():
+        lean("K", "C", -.55, .1, 10)
+        lean("Q", "H", .6, .35, -8)
+        stack([PURPLE] * 6, -1.3, -.8, r=.48, seed=42)
+        stack([RED] * 5, 1.3, -.75, r=.48, seed=43)
+        stack([PURPLE] * 2, .1, -1.35, r=.48, seed=44)
+    room(PLUM, (.05, .012, .08), (1, .7, .95), (1, .15, .75), pieces)
+
+
+def room_gold():
+    def pieces():
+        lean("A", "D", -.55, .1, 10)
+        lean("K", "S", .6, .35, -8)
+        stack([GOLD] * 8, -1.35, -.65, r=.48, seed=45)
+        stack([GOLD] * 6, 1.35, -.65, r=.48, seed=46)
+        stack([BLACK] * 4, -.45, -1.3, r=.48, seed=47)
+        chip(GOLD, (.6, -1.4, .07), (0, 0, .4), r=.48, h=.13, golden=True)
+    room(ONYX, (.06, .035, .01), (1, .76, .38), (1, .66, .2), pieces)
+
+
+def room_diamond():
+    def pieces():
+        lean("A", "D", -1.0, .3, 14, 1.2)
+        lean("K", "D", 0, .05, 0, 1.2)
+        lean("Q", "D", 1.0, .3, -14, 1.2)
+        stack([STEEL] * 7, -1.3, -1.0, r=.46, seed=48)
+        stack([CREAM] * 4, 0, -1.35, r=.46, seed=49)
+        stack([STEEL] * 7, 1.3, -1.0, r=.46, seed=50)
+    room(TEAL, (.01, .04, .055), (.82, .96, 1), (.25, .85, 1), pieces)
+
+
+def room_penthouse():
+    def pieces():
+        lean("A", "S", -.55, .1, 10)
+        lean("A", "H", .6, .35, -8)
+        stack([CREAM] * 9, -1.4, -.6, r=.46, seed=51)
+        stack([GOLD] * 10, 1.4, -.6, r=.46, seed=52)
+        stack([BLACK] * 6, -.55, -1.3, r=.46, seed=53)
+        stack([GOLD] * 4, .55, -1.35, r=.46, seed=54)
+    room(ROYAL, (.012, .015, .06), (.9, .9, 1), (.4, .5, 1), pieces)
+
+
+def room_sprint():
+    def pieces():
+        # Five chips on edge, rolling: five quick hands.
+        lean("5", "H", 0, .3, 0, 1.45)
+        for i, c in enumerate((RED, ORANGE, GOLD, GREEN, BLUE)):
+            chip(c, (-1.5 + .75 * i, -1.1 + .12 * abs(i - 2), .42), (math.radians(82), 0, math.radians(28)), r=.42, h=.13)
+    room(TEAL, (.01, .04, .055), (1, .9, .7), (.2, .9, .9), pieces)
+
+
+def on_felt(build, scale, y, foot):
+    """Stands a menu icon on the room's table; `foot` is how far the icon reaches below its own origin."""
+    before = set(bpy.data.objects)
+    build()
+    made = [o for o in bpy.data.objects if o not in before]
+    base = bpy.data.objects.new("base", None)
+    bpy.context.collection.objects.link(base)
+    for o in made:
+        o.parent = base
+    base.scale = (scale,) * 3
+    base.location = (0, y, foot * scale)
+
+
+def room_tournament():
+    def pieces():
+        on_felt(trophy, .92, .15, 1.3)
+        stack([GOLD] * 4, -1.35, -.8, r=.46, seed=60)
+        stack([RED] * 4, 1.35, -.8, r=.46, seed=61)
+    room(WINE, (.07, .01, .015), (1, .75, .42), (1, .35, .3), pieces)
+
+
+def room_grand():
+    def pieces():
+        on_felt(crown, .95, .1, .8)
+        stack([GOLD] * 9, -1.45, -.5, r=.46, seed=62)
+        stack([GOLD] * 9, 1.45, -.5, r=.46, seed=63)
+        stack([BLUE] * 4, -.6, -1.35, r=.46, seed=64)
+        stack([BLUE] * 4, .6, -1.35, r=.46, seed=65)
+    room(ROYAL, (.012, .015, .06), (1, .84, .55), (.45, .5, 1), pieces)
+
+
+def room_duel():
+    def pieces():
+        lean("K", "S", -.95, .15, 24, 1.35)
+        lean("K", "H", .95, .15, -14, 1.35)
+        stack([BLUE] * 5, -1.2, -1.15, r=.46, seed=66)
+        stack([RED] * 5, 1.2, -1.15, r=.46, seed=67)
+    room(PLUM, (.05, .012, .08), (.95, .86, 1), (.75, .35, 1), pieces)
+
+
+def room_double():
+    def pieces():
+        lean("6", "S", -.55, .1, 10)
+        lean("5", "D", .6, .35, -8)
+        stack([GREEN] * 4, -1.0, -1.15, r=.5, seed=68)
+        stack([GREEN] * 8, 1.0, -1.15, r=.5, seed=69)
+    room(ONYX, (.06, .035, .01), (1, .8, .5), (.3, 1, .5), pieces)
+
+
+def room_streak():
+    def pieces():
+        lean("A", "H", 0, .35, 0, 1.45)
+        # Five wins in a row, each worth more.
+        for i in range(5):
+            stack([RED if i < 4 else GOLD] * (i * 2 + 1), -1.6 + .8 * i, -1.0, r=.38, seed=70 + i)
+    room(WINE, (.09, .012, .008), (1, .62, .3), (1, .25, .08), pieces)
+
+
 ICONS = {"gift": gift, "missions": missions, "trophy": trophy, "season": season, "shop": shop, "play": play, "friends": friends,
          "stats": stats, "gear": gear, "lock": lock, "video": video, "medal": medal, "crown": crown, "coin": coin, "envelope": envelope}
 ICONS.update({f"pile{d}": (lambda d=d: pile(d)) for d in PILE})
-ROOMS = {"room_bronze": room_bronze, "room_silver": room_silver, "room_vip": room_vip, "room_trio": room_trio, "room_headsup": room_headsup}
+ROOMS = {name: f for name, f in globals().items() if name.startswith("room_")}
 
 
 def main():

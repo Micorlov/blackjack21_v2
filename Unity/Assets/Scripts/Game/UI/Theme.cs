@@ -103,11 +103,20 @@ namespace Blackjack.Game.UI
         private static readonly Cloth Midnight = new Cloth(0xFF1F5080, 0xFF143A66, 0xFF0A1F3D);
         private static readonly Cloth Burgundy = new Cloth(0xFF8C263D, 0xFF601528, 0xFF360A17);
 
-        /// <summary>The cloth of a room, by its table key: green where everybody starts, blue and burgundy further in.</summary>
+        private static readonly Cloth Plum = new Cloth(0xFF5C3282, 0xFF422161, 0xFF251138);
+        private static readonly Cloth Onyx = new Cloth(0xFF46403A, 0xFF2E2A27, 0xFF171514);
+        private static readonly Cloth Teal = new Cloth(0xFF12606C, 0xFF0D4752, 0xFF072931);
+        private static readonly Cloth Royal = new Cloth(0xFF343F96, 0xFF232C6C, 0xFF11173B);
+
+        /// <summary>The cloth of a room or an event, by its table key: green where everybody starts, richer further in.</summary>
         public static Cloth ClothOf(string tableKey) => tableKey switch
         {
             "silver" or "headsup" => Midnight,
-            "vip" => Burgundy,
+            "vip" or "streak" => Burgundy,
+            "club" or "duel" => Plum,
+            "gold" or "double" => Onyx,
+            "diamond" or "sprint" => Teal,
+            "penthouse" or "grand" => Royal,
             _ => Green,
         };
 
@@ -118,6 +127,8 @@ namespace Blackjack.Game.UI
         public static readonly Color ChipPurple = Hex(0xFF6B3FA0);
         public static readonly Color ChipYellow = Hex(0xFFE0A030);
         public static readonly Color ChipRed = Hex(0xFFC8283A);
+        public static readonly Color ChipTeal = Hex(0xFF0F6F7C);
+        public static readonly Color ChipIvory = Hex(0xFFD9D2C4);
 
         public static Color ChipColor(int denomination) => denomination switch
         {
@@ -126,6 +137,8 @@ namespace Blackjack.Game.UI
             100 => ChipBlack,
             500 => ChipPurple,
             1000 => ChipYellow,
+            10000 => ChipTeal,
+            25000 => ChipIvory,
             _ => ChipRed,
         };
 

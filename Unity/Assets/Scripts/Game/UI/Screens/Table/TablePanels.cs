@@ -123,8 +123,8 @@ namespace Blackjack.Game.UI
                 : W.SeatButton(buttons, Loc.T("gameDeal"), null, W.Finish.Gold, _g.DealRound, !dealDisabled);
             deal.FlexW();
 
-            // In a tournament its standing takes the practice line's place, so the felt keeps its room.
-            if (s.Meta.Tournament is { } run) TournamentLine(col, run, r.Chips);
+            // In an event its standing takes the practice line's place, so the felt keeps its room.
+            if (s.Meta.Tournament is { } run) EventStanding(col, run, r.Chips);
             // Practice bots fill the empty seats; say so once, quietly.
             else if (!s.FriendsAreLive && TableCatalog.OpponentsFor(stake?.Key) > 0)
             {
@@ -135,6 +135,12 @@ namespace Blackjack.Game.UI
 
             // Below the table minimum the rebuy must appear before the stack hits zero.
             if (r.Chips >= (stake?.Min ?? TableCatalog.StartingChips)) return;
+            // A video or a rebuy cannot buy a seat here, but the stack may still be good for another room.
+            if (TableCatalog.IsHighLimit(stake) && r.Chips >= TableCatalog.Tables[0].Min)
+            {
+                W.SeatButton(col, Loc.T("chooseTable"), null, W.Finish.Gold, _g.ExitTable, true, W.SeatButtonShort);
+                return;
+            }
             // Out of chips offers the video and nothing else; the rebuy and the other routes are the fallback when none can play.
             if (_g.RewardedOfferAvailable)
             {
@@ -157,11 +163,19 @@ namespace Blackjack.Game.UI
                 on ? Theme.Gold : Theme.TextPrimary, 14, FontKind.Bold);
         }
 
-        /// <summary>Hands left in the tournament and where the hero stands against the seats' stacks.</summary>
-        private static void TournamentLine(RectTransform col, TournamentRun run, int stack)
+        /// <summary>How the event stands: the hand it is on with the place or the target, or the wins in a row so far.</summary>
+        private static void EventStanding(RectTransform col, TournamentRun run, int stack)
         {
-            Ui.Text(col, Loc.T("tournamentStatus", ("hand", Tournament.Hands - run.HandsLeft + 1), ("hands", Tournament.Hands),
-                ("place", Tournament.Place(stack, run.BotStacks))), Type.Body, Theme.Gold, TextAlignmentOptions.Center);
+            var e = GameEvents.ByKey(run.EventKey);
+            if (e == null) return;
+            var (hand, hands) = (("hand", (object)(e.Hands - run.HandsLeft + 1)), ("hands", (object)e.Hands));
+            var line = e.Goal switch
+            {
+                EventGoal.WinStreak => Loc.T("eventStatusStreak", ("wins", run.Wins), ("target", e.Target)),
+                EventGoal.ReachTarget => Loc.T("eventStatusTarget", hand, hands, ("target", TableCatalog.FormatChips(e.Target))),
+                _ => Loc.T("eventStatusPlace", hand, hands, ("place", Tournament.Place(stack, run.BotStacks))),
+            };
+            Ui.Text(col, line, Type.Body, Theme.Gold, TextAlignmentOptions.Center);
         }
 
         // ---- insurance ------------------------------------------------------------------------------

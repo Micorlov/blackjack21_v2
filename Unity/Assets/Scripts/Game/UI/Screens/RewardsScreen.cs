@@ -9,6 +9,8 @@ namespace Blackjack.Game.UI
     /// <summary>The Rewards tab, one page each: today's missions with the weekly goal and the tournament, the season's track, and the achievements.</summary>
     public sealed class RewardsScreen : ScreenView
     {
+        private static readonly GameEvent MainEvent = GameEvents.ByKey(Tournament.Table.Key);
+
         private Dyn _body;
         private UnityEngine.UI.ScrollRect _scroll;
         private RewardsTab? _shownTab;
@@ -28,7 +30,7 @@ namespace Blackjack.Game.UI
             var m = G.CurrentMeta();
             var sig = string.Join("|", s.RewardsTab, m.Xp, string.Join(",", m.MissionProgress), string.Join(",", m.MissionClaimed), m.MissionDay,
                 m.WeekHands, m.WeekPaid, m.SeasonIndex, m.SeasonPoints, string.Join(",", m.Achievements),
-                m.TournamentsLeft(Points.DayKeyOf(DateTime.Now)), s.Round.Stats.HandsPlayed, Loc.Code);
+                m.PlaysLeft(MainEvent, Points.DayKeyOf(DateTime.Now)), s.Round.Stats.HandsPlayed, Loc.Code);
             _body.Update(sig, host => BuildBody(host, s, m));
             if (_shownTab == s.RewardsTab) return;
             _shownTab = s.RewardsTab;
@@ -79,12 +81,12 @@ namespace Blackjack.Game.UI
             var col = Ui.VStack(row, Theme.Xs, null, TextAnchor.MiddleLeft, true);
             col.FlexW();
             Ui.Text(col, Loc.T("tournamentTitle"), Type.H2, Theme.TextPrimary, TextAlignmentOptions.Left, false).Shrink();
-            var left = m.TournamentsLeft(Points.DayKeyOf(DateTime.Now));
+            var left = m.PlaysLeft(MainEvent, Points.DayKeyOf(DateTime.Now));
             Ui.Text(col, left > 0 ? Loc.T("tournamentPrizes", ("first", TableCatalog.FormatChips(Tournament.Prizes[0])),
                     ("second", TableCatalog.FormatChips(Tournament.Prizes[1])), ("third", TableCatalog.FormatChips(Tournament.Prizes[2])))
                 : Loc.T("tournamentTomorrow"), Type.BodySm, Theme.GoldOnFelt, TextAlignmentOptions.TopLeft);
             W.Icon(row, Loc.IsRtl ? "chevron_left" : "chevron_right", 24, Theme.TextPrimary);
-            ((RectTransform)card.parent).MakePressable(() => TournamentDialog.Show(G, Overlays));
+            ((RectTransform)card.parent).MakePressable(() => EventDialog.Show(G, Overlays, MainEvent));
         }
 
         private static string ArtOf(MissionKind kind) => kind switch

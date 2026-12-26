@@ -93,7 +93,7 @@ namespace Blackjack.Core
                 MissionKind.WinStreak => Math.Max(progress, f.WinStreak),
                 MissionKind.NetWin => progress + Math.Max(0, f.Net),
                 MissionKind.SideBetWin => progress + (f.SideBetWon ? 1 : 0),
-                MissionKind.HighTable => progress + (f.TableKey == "silver" || f.TableKey == "vip" ? 1 : 0),
+                MissionKind.HighTable => progress + (Levels.UnlockLevel(f.TableKey) >= Levels.UnlockLevel("silver") ? 1 : 0),
                 MissionKind.TournamentHands => progress + (f.Tournament ? 1 : 0),
                 _ => progress,
             };
@@ -149,14 +149,17 @@ namespace Blackjack.Core
         public static int RewardFor(int level) => 100 * level;
 
         /// <summary>The level a table opens at; the starter rooms are open from level 1.</summary>
-        public static int UnlockLevel(string tableKey) => tableKey switch { "silver" => 3, "vip" => 6, _ => 1 };
+        public static int UnlockLevel(string tableKey) => tableKey switch
+        {
+            "silver" => 3, "club" => 4, "vip" => 6, "gold" => 9, "diamond" => 15, "penthouse" => 20, _ => 1,
+        };
 
         public static bool IsUnlocked(string tableKey, int level) => level >= UnlockLevel(tableKey);
 
         /// <summary>The next thing a level opens above <paramref name="level"/> (a table or a card back), or null when nothing is left.</summary>
         public static (int level, string what)? NextUnlock(int level)
         {
-            var unlocks = new[] { (3, "silver"), (6, "vip"), (10, "emerald") };
+            var unlocks = new[] { (3, "silver"), (4, "club"), (6, "vip"), (9, "gold"), (10, "emerald"), (15, "diamond"), (20, "penthouse") };
             foreach (var u in unlocks) if (u.Item1 > level) return u;
             return null;
         }
@@ -278,8 +281,11 @@ namespace Blackjack.Core
 
     // ---- tournaments against the practice seats -------------------------------------------------------
 
-    /// <summary>A tournament in progress: the bankroll set aside while the hero plays a fresh stack, and the seats' stacks.</summary>
-    public sealed record TournamentRun(int HandsLeft, int BankrollAside, IReadOnlyList<int> BotStacks);
+    /// <summary>
+    /// An event in progress (<see cref="GameEvents"/>): the bankroll set aside while the hero plays a fresh stack, the seats'
+    /// stacks, and the hands won so far.
+    /// </summary>
+    public sealed record TournamentRun(int HandsLeft, int BankrollAside, IReadOnlyList<int> BotStacks, string EventKey = "tournament", int Wins = 0);
 
     public static class Tournament
     {
@@ -288,9 +294,6 @@ namespace Blackjack.Core
         public const int PerDay = 3;
         public static readonly int[] Prizes = { 2000, 750, 250 };
         public static readonly TableStake Table = new TableStake("tournament", "Tournament", 25, 500);
-
-        public static TournamentRun Start(int bankroll) =>
-            new TournamentRun(Hands, bankroll, Enumerable.Repeat(Stack, TableCatalog.OpponentSeats).ToList());
 
         /// <summary>What a seat's hand did to its stack against the dealer: its bet won, lost or pushed (a natural pays 3:2).</summary>
         public static int SeatNet(NpcSeat seat, IReadOnlyList<PlayingCard> dealer)
@@ -318,10 +321,6 @@ namespace Blackjack.Core
 
         /// <summary>The hero's finishing place, 1-based; a tie goes to the hero.</summary>
         public static int Place(int heroStack, IReadOnlyList<int> botStacks) => 1 + botStacks.Count(b => b > heroStack);
-
-        public static int PrizeFor(int place) => place >= 1 && place <= Prizes.Length ? Prizes[place - 1] : 0;
-
-        public static bool IsOver(TournamentRun run, int heroStack) => run.HandsLeft <= 0 || heroStack < Table.Min;
     }
 
     // ---- everything above, saved as one record --------------------------------------------------------
@@ -354,6 +353,8 @@ namespace Blackjack.Core
 
         public string TournamentDay { get; init; } = "";
         public int TournamentsToday { get; init; }
+        /// <summary>The other events played on <see cref="TournamentDay"/>, one key per play.</summary>
+        public IReadOnlyList<string> EventsToday { get; init; } = Array.Empty<string>();
         public TournamentRun Tournament { get; init; }
 
         public string WeekKey { get; init; } = "";
@@ -379,7 +380,18 @@ namespace Blackjack.Core
         /// <summary>The weekly goal, starting over on Monday.</summary>
         public MetaProgress ForWeek(string weekKey) => WeekKey == weekKey ? this : this with { WeekKey = weekKey, WeekHands = 0, WeekPaid = false };
 
-        public int TournamentsLeft(string dayKey) => Core.Tournament.PerDay - (TournamentDay == dayKey ? TournamentsToday : 0);
+        /// <summary>Plays of an event left on the day.</summary>
+        public int PlaysLeft(GameEvent e, string dayKey) => e.PerDay - (TournamentDay != dayKey ? 0
+            : e.Key == Core.Tournament.Table.Key ? TournamentsToday : EventsToday.Count(k => k == e.Key));
+
+        /// <summary>One more play of an event on the day; a new day starts the count over.</summary>
+        public MetaProgress WithPlay(GameEvent e, string dayKey)
+        {
+            var m = TournamentDay == dayKey ? this : this with { TournamentDay = dayKey, TournamentsToday = 0, EventsToday = Array.Empty<string>() };
+            return e.Key == Core.Tournament.Table.Key
+                ? m with { TournamentsToday = m.TournamentsToday + 1 }
+                : m with { EventsToday = m.EventsToday.Append(e.Key).ToList() };
+        }
     }
 
     /// <summary>

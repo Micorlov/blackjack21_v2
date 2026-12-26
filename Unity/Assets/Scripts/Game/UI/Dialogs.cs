@@ -65,41 +65,48 @@ namespace Blackjack.Game.UI
         }
     }
 
-    /// <summary>What the tournament is, what it pays, and the way in.</summary>
-    public static class TournamentDialog
+    /// <summary>What an event is, what it pays, and the way in.</summary>
+    public static class EventDialog
     {
-        public static void Show(GameController g, Overlays overlays)
+        public static void Show(GameController g, Overlays overlays, GameEvent e)
         {
-            var left = g.CurrentMeta().TournamentsLeft(Points.DayKeyOf(DateTime.Now));
+            var left = g.CurrentMeta().PlaysLeft(e, Points.DayKeyOf(DateTime.Now));
             overlays.Dialog((card, close) =>
             {
                 var col = Ui.VStack(card, 0, null, TextAnchor.UpperCenter, true, "Tournament");
                 W.Prize(col, "trophy", 116);
                 Ui.Spacer(col, Theme.Sm);
-                Ui.Text(col, Loc.T("tournamentBody", ("hands", Tournament.Hands), ("stack", TableCatalog.FormatChips(Tournament.Stack))),
+                Ui.Text(col, Loc.T(e.IsTournament ? "tournamentBody" : "eventBody_" + e.Key, ("hands", e.Hands),
+                        ("stack", TableCatalog.FormatChips(e.Stack)), ("target", TableCatalog.FormatChips(e.Target))),
                     Type.Body, Theme.TextMutedOnFelt, TextAlignmentOptions.Center);
                 Ui.Spacer(col, Theme.Lg);
                 var podium = Ui.HStack(col, Theme.Sm, null, TextAnchor.LowerCenter, true, "Podium");
-                Step(podium, 2, 84);
-                Step(podium, 1, 108);
-                Step(podium, 3, 68);
+                if (e.IsTournament)
+                {
+                    Step(podium, e, 2, 84, false);
+                    Step(podium, e, 1, 108, true);
+                    Step(podium, e, 3, 68, false);
+                }
+                // One prize stands alone; a streak's climb with the hands won.
+                else for (var i = 1; i <= e.Prizes.Length; i++) Step(podium, e, i, 68 + 8 * i, i == e.Prizes.Length);
                 Ui.Spacer(col, Theme.Xl);
-                if (left > 0) W.PlayButton(col, Loc.T("tournamentPlay", ("left", left)), null, () => { close(); g.StartTournament(); }, 24);
+                if (left > 0) W.PlayButton(col, Loc.T("tournamentPlay", ("left", left)), null, () => { close(); g.StartEvent(e); }, 24);
                 else W.WoodButton(col, Loc.T("tournamentTomorrow"), close, 15, 15);
-            }, Loc.T("tournamentTitle"));
+            }, LobbyScreen.TitleOf(e.Table));
         }
 
-        private static void Step(RectTransform row, int place, float height)
+        private static void Step(RectTransform row, GameEvent e, int place, float height, bool top)
         {
-            var step = W.Tile(row, place == 1 ? Theme.RibbonTop : Theme.TileTop, place == 1 ? Theme.RibbonFoot : Theme.TileFoot, Ui.Pad(Theme.Xs, Theme.Sm), Theme.Xs, Theme.Medal(place), "Place" + place);
+            var metal = Theme.Medal(top ? 1 : e.IsTournament ? place : 2);
+            var step = W.Tile(row, top ? Theme.RibbonTop : Theme.TileTop, top ? Theme.RibbonFoot : Theme.TileFoot, Ui.Pad(Theme.Xs, Theme.Sm), Theme.Xs, metal, "Place" + place);
             var outer = ((RectTransform)step.parent).EqualW();
             outer.MinSize(null, height);
             step.MinSize(null, height - 3f);
             step.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.UpperCenter;
             var medal = Ui.HStack(step, 0, null, TextAnchor.MiddleCenter, false);
-            var disc = W.Dot(medal, 28, Theme.Medal(place));
+            var disc = W.Dot(medal, 28, metal);
             Ui.Text(disc.transform, place.ToString(), new TextStyle(15, FontKind.Bold), Theme.GoldInk, TextAlignmentOptions.Center, false).rectTransform.Fill();
-            Ui.Text(step, "+" + TableCatalog.FormatChips(Tournament.Prizes[place - 1]), Type.Numeral(20), Theme.TextPrimary, TextAlignmentOptions.Center, false).Shrink();
+            Ui.Text(step, "+" + TableCatalog.FormatChips(e.Prizes[place - 1]), Type.Numeral(20), Theme.TextPrimary, TextAlignmentOptions.Center, false).Shrink();
         }
     }
 
@@ -193,18 +200,29 @@ namespace Blackjack.Game.UI
         }
     }
 
-    /// <summary>How a tournament ended: the place and prize, or that it was left early.</summary>
-    public static class TournamentResultDialog
+    /// <summary>How an event ended: the place, the goal or the streak, and the prize, or that it was left early.</summary>
+    public static class EventResultDialog
     {
-        public static void Show(Overlays overlays, int place, int prize)
+        private static string LineOf(EventResult r)
         {
+            if (r.Place == 0) return Loc.T("tournamentLeft");
+            return r.Event.Goal switch
+            {
+                EventGoal.ReachTarget => Loc.T(r.Place == 1 ? "eventReached" : "eventMissed", ("target", TableCatalog.FormatChips(r.Event.Target))),
+                EventGoal.WinStreak => Loc.T("eventStreakDone", ("wins", r.Wins), ("target", r.Event.Target)),
+                _ => Loc.T("tournamentPlace", ("place", r.Place), ("of", r.Event.Table.Opponents + 1)),
+            };
+        }
+
+        public static void Show(Overlays overlays, EventResult result)
+        {
+            var prize = result.Prize;
             overlays.Dialog((card, close) =>
             {
                 var col = Ui.VStack(card, 0, null, TextAnchor.UpperCenter, true, "TournamentResult");
                 W.Prize(col, prize > 0 ? "trophy" : "medal", 108, prize > 0 ? (Color?)null : Color.white.WithAlpha(0.12f));
                 Ui.Spacer(col, Theme.Sm);
-                var line = place == 0 ? Loc.T("tournamentLeft") : Loc.T("tournamentPlace", ("place", place), ("of", TableCatalog.OpponentSeats + 1));
-                Ui.Text(col, line, Type.Body, Theme.TextMutedOnFelt, TextAlignmentOptions.Center, true);
+                Ui.Text(col, LineOf(result), Type.Body, Theme.TextMutedOnFelt, TextAlignmentOptions.Center, true);
                 if (prize > 0)
                 {
                     Ui.Spacer(col, Theme.Sm);
@@ -212,7 +230,7 @@ namespace Blackjack.Game.UI
                 }
                 Ui.Spacer(col, Theme.Lg);
                 W.GoldButton(col, Loc.T("tournamentOk"), close, 16, 0, 17);
-            }, Loc.T("tournamentTitle"));
+            }, LobbyScreen.TitleOf(result.Event.Table));
         }
     }
 

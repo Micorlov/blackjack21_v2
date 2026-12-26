@@ -554,6 +554,7 @@ namespace Blackjack.Game
         }
 
         public void SetStatsTab(StatsTab tab) => Set(s => s with { StatsTab = tab });
+        public void SetLobbyTab(LobbyTab tab) => Set(s => s with { LobbyTab = tab });
         public void SetRewardsTab(RewardsTab tab) => Set(s => s with { RewardsTab = tab });
         public void SetLeaderboardPeriod(LeaderboardPeriod period) => Set(s => s with { LeaderboardPeriod = period });
         public void OnFriendCodeInput(string value) => Set(s => s with { FriendCodeInput = (value ?? "").ToUpperInvariant() });

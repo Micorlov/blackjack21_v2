@@ -26,7 +26,7 @@ namespace Blackjack.Game
             var stake = State.Round.Stake;
             var minBet = stake?.Min ?? TableCatalog.ChipDenoms[0];
             var low = State.Round.Chips < minBet * AdReward.LowChipsBets;
-            if (!low || InTournament) { _lowChipsOffered = false; return; }
+            if (!low || InTournament || TableCatalog.IsHighLimit(stake)) { _lowChipsOffered = false; return; }
             if (_lowChipsOffered || State.Round.Phase != RoundPhase.Betting) return;
             if (!RewardedOfferAvailable) return;
             _lowChipsOffered = true;

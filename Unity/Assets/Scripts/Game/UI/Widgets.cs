@@ -123,7 +123,7 @@ namespace Blackjack.Game.UI
         public static RectTransform ChipButton(Transform parent, int amount, Color color, bool disabled, Action onClick, float size = 64)
         {
             // The figure alone, as on a real chip: "$25" spills onto the white ring and loses its contrast.
-            var disc = ChipDisc(parent, color, Mathf.Max(size, Theme.MinTarget), amount.ToString());
+            var disc = ChipDisc(parent, color, Mathf.Max(size, Theme.MinTarget), amount >= 5000 ? amount / 1000 + "K" : amount.ToString());
             var p = disc.MakePressable(onClick);
             p.Interactable = !disabled;
             if (disabled) disc.Ensure<CanvasGroup>().alpha = 0.4f;

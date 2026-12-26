@@ -152,6 +152,7 @@ namespace Blackjack.Game.Services
                 ["sideBetsOn"] = m.SideBetsOn,
                 ["tournamentDay"] = m.TournamentDay,
                 ["tournamentsToday"] = m.TournamentsToday,
+                ["eventsToday"] = new JArray(m.EventsToday.Cast<object>()),
                 ["weekKey"] = m.WeekKey,
                 ["weekHands"] = m.WeekHands,
                 ["weekPaid"] = m.WeekPaid,
@@ -162,6 +163,8 @@ namespace Blackjack.Game.Services
                     ["handsLeft"] = m.Tournament.HandsLeft,
                     ["bankrollAside"] = m.Tournament.BankrollAside,
                     ["botStacks"] = new JArray(m.Tournament.BotStacks.Cast<object>()),
+                    ["event"] = m.Tournament.EventKey,
+                    ["wins"] = m.Tournament.Wins,
                 };
             return o;
         }
@@ -173,7 +176,8 @@ namespace Blackjack.Game.Services
             var claimed = o["missionClaimed"] is JArray c ? c.Select(e => e.Type == JTokenType.Boolean && (bool)e).ToList() : new List<bool>();
             TournamentRun run = null;
             if (o["tournament"] is JObject t)
-                run = new TournamentRun(Int(t["handsLeft"], 0), Int(t["bankrollAside"], 0), Ints(t["botStacks"]));
+                run = new TournamentRun(Int(t["handsLeft"], 0), Int(t["bankrollAside"], 0), Ints(t["botStacks"]),
+                    Str(t["event"], Tournament.Table.Key), Int(t["wins"], 0));
             return new MetaProgress
             {
                 Xp = Int(o["xp"], 0),
@@ -196,6 +200,7 @@ namespace Blackjack.Game.Services
                 SideBetsOn = Bool(o["sideBetsOn"], false),
                 TournamentDay = Str(o["tournamentDay"], ""),
                 TournamentsToday = Int(o["tournamentsToday"], 0),
+                EventsToday = Strings(o["eventsToday"]),
                 Tournament = run,
                 WeekKey = Str(o["weekKey"], ""),
                 WeekHands = Int(o["weekHands"], 0),

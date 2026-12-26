@@ -60,19 +60,23 @@ A Unity (Android) blackjack game with a multi-seat table and a friends race. Fiv
   turn. The paced turns stay the default; each tap is logged as `seats_skipped`
 - **Menus like the big blackjack apps** (`docs/design-concepts/menus/`) — a bar with the player's level, XP, balance and
   the settings gear stays over every menu; five tabs with rendered 3D icons and red badges (Shop, Rewards, Home, Friends,
-  Stats). Home shows the rooms as a carousel of pictures with their limits, who sits there and a lock until the level opens
-  them, one large green **Play now** for the room in the middle, and buttons at the sides for missions, the daily bonus, the
-  season, the tournament and the free-chips video. Popups have a gold frame, a ribbon with their name, an X, and the prize
+  Stats). Home has a **Tables / Events** switch over a carousel of pictures: the rooms with their limits, who sits there and a
+  lock until the level opens them, or the events with their hands and top prize. One large green **Play now** goes with the
+  card in the middle, and buttons at the sides open missions, the daily bonus, the season and the free-chips video. A ready daily bonus opens by itself once at launch for a returning player. Popups have a gold frame, a ribbon with their name, an X, and the prize
   in front of turning rays. Settings is one short page; language, notifications, privacy and about open pages of their own.
   The table's ⋮ menu holds How to play, Sound effects, Table chat and Leave Table.
-- **Five tables, three seatings** — the lobby lists Bronze ($25-$500), Silver ($100-$1,000) and VIP ($500-$5,000), the
+- **Ten tables, four seatings** — the lobby lists Bronze ($25-$500), Silver ($100-$1,000) and VIP ($500-$5,000), the
   classic 5-seat rooms (you plus four opponents, sweep pot), then two smaller rooms: **Trio Table** ($50-$1,000), you plus
   two opponents (Maya and Jordan, first and third base) with the sweep pot, and **Heads-Up** ($100-$2,000), you against the
-  dealer alone with no sweep pot at all (no pill, no pot call-out, no pot line on the result sheet). The hero still acts
+  dealer alone with no sweep pot at all (no pill, no pot call-out, no pot line on the result sheet). Five more rooms:
+  **Corner Table** ($25-$1,000, you and one opponent), **Night Club** ($250-$2,500, five seats), **Gold Table**
+  ($1,000-$10,000, five seats), **Diamond Room** ($2,500-$25,000, you and two opponents) and **Penthouse** ($5,000-$50,000,
+  you against the dealer, no sweep pot). From $1,000 up the tray holds $500 to $25,000 chips, and a stack too small for the
+  room is offered another table instead of a rebuy or a video. The hero still acts
   last among the seats in every room that has any, then the dealer. A room is a `TableStake` with `Opponents` and
-  `SweepPot`; the lobby only ever *recommends* from the classic three. All rooms are open from the start; the lobby cards
-  and a "Table types" section of How to play describe them in all ten languages. Only the classic rooms are reported as
-  friends' table presence (see the Firestore note in the changelog)
+  `SweepPot`; the lobby only ever *recommends* from the classic three. The lobby cards
+  and a "Table types" section of How to play describe them in all ten languages. The five newer rooms are not shown to
+  friends as table presence yet: the deployed `firestore.rules` do not know their keys, so the game reports no room
 - **Turn timer** — your turn stands automatically after 20 seconds, as at a casino table; a gold bar
   and the seconds left sit above the action buttons and turn red for the last five. Each split hand
   gets a fresh clock (hitting does not restart it). The clock never runs on a coached tutorial hand
@@ -264,8 +268,8 @@ A Unity (Android) blackjack game with a multi-seat table and a friends race. Fiv
     plus 40 XP; a new day starts them over.
   - **Weekly goal** — 150 hands Monday to Sunday pays 2,000 chips once, automatically.
   - **XP and levels** — 10 XP a hand, +10 for a win, +15 for a blackjack, +10 for the sweep pot. Level *L* needs 50·L·(L−1)
-    XP in total and pays 100·L chips. **Silver opens at level 3 and VIP at level 6** (the other rooms are open from the
-    start); a locked room shows "Opens at level N" and the lobby never recommends it. The Stats tab says what the next unlock is.
+    XP in total and pays 100·L chips. **Silver opens at level 3, Night Club 4, VIP 6, Gold 9, Diamond Room 15 and
+    Penthouse 20** (Bronze, Corner, Trio and Heads-Up are open from the start); a locked room shows "Opens at level N" and the lobby never recommends it. The Stats tab says what the next unlock is.
   - **VIP club** — from the level: Bronze (1–4), Silver (5–9), Gold (10–19, daily bonus +25%), Platinum (20–29, +50%),
     Diamond (30+, +100%); Silver adds 10%. The daily bonus, its Shop card and its reminder all quote the boosted amount.
   - **Achievements** — 20, from hands played, wins, blackjacks, sweep pots, win streaks, level, missions, tournaments won
@@ -275,6 +279,11 @@ A Unity (Android) blackjack game with a multi-seat table and a friends race. Fiv
   - **Shop** (`ShopScreen`, its own tab) — chips are never sold for money: they come from the rewarded video (+500 chips,
     30-minute cooldown, 5 a day), the daily bonus and inviting a friend. **Card backs** (blue and green 2,000 chips, black and purple 5,000; emerald
     at level 10; gold from the season) recolour every card back dealt.
+  - **Events** (`GameEvents.cs`) — six short games on the same engine, each with its own chips and its own plays per day:
+    **Sprint** (5 hands, 800/300/100, 3 a day), **Tournament** (below), **Grand Tournament** (20 hands from 2,500 chips at a
+    $50–$1,000 table, 5,000/2,000/750, once a day), **Duel** (8 hands against one player for 600, 3 a day), **Double Up**
+    (turn 1,000 into 2,000 within 12 hands for 1,000, 3 a day) and **Hot Streak** (each win in a row raises the prize:
+    50/200/500/1,000/2,000; a push is safe, a loss ends it, 3 a day). The table shows the hand, the place or the goal.
   - **Tournaments** — up to 3 a day: 10 hands against the four practice seats at a $25–$500 table, everyone on a fresh
     1,000-chip stack while the player's own bankroll waits aside (chips earned meanwhile go to it). Each seat's stack moves
     by its own hands against the dealer; a stack under the minimum ends the run early. 1st/2nd/3rd pay 2,000/750/250.
@@ -345,8 +354,8 @@ its `assets/` and `android/` output paths; point them at `Unity/Assets/Resources
 - `Unity/Assets/Scripts/Core/` — the rules engine as plain C# (`Blackjack.Core` assembly, no Unity
   references). Every step is a pure function from one immutable `RoundState` to the next; timing is left
   to the caller (`GameController`). `Meta.cs` holds missions, levels, achievements, the season, card backs and
-  tournaments; `Strategy.cs` the basic-strategy hint and the side bets.
-- `Unity/Assets/Tests/EditMode/` — 232 NUnit tests (rules, betting, settlement, progression, controller,
+  tournaments; `GameEvents.cs` the events and how each one ends and pays; `Strategy.cs` the basic-strategy hint and the side bets.
+- `Unity/Assets/Tests/EditMode/` — 310 NUnit tests (rules, betting, settlement, progression, controller,
   RTL, contrast, turn order, turn timer). `Unity/Assets/Tests/PlayMode/` holds the scenario registry (`Scenarios.cs`), the
   screenshot test (`ScenarioShots`) and the design-rules audit (`RulesAudit` + `rules-baseline.txt`).
 - `Unity/Assets/Scripts/Game/UI/Type.cs` — the type ramp (`Type.Display` … `Type.Caption`, `Type.Numeral`)
@@ -557,7 +566,7 @@ build and on a Play-distributed one. If Play's signing key ever changes, repeat 
   OS fonts are added as fallbacks per language.
 - `Unity/Assets/Resources/Portraits/` — AI-generated portraits shared with the blackjack trainer: `emily` (the host),
   `calder` (the dealer) and `anna`, `ben`, `carla`, `iris` (the practice bots). None is a real person.
-- `Unity/Assets/Resources/Menu/` — the menus' rendered icons, chip piles and five room pictures, all original, made by
+- `Unity/Assets/Resources/Menu/` — the menus' rendered icons, chip piles, ten room pictures and six event pictures, all original, made by
   `tool/make_menu_art.py` (Blender, run headless; the command is at the top of the script).
 - `Unity/Assets/Icons/` — launcher (adaptive foreground/background, legacy) and notification icons.
 - `hosting/` — `privacy-policy.html` is the Privacy Policy URL the Play listing requires, served at
@@ -622,6 +631,15 @@ lines show the SDK initialising and the anonymous sign-in.
 ## Changelog
 
 ### 2026-12-26
+- feat: **five more rooms**: Corner Table, Night Club, Gold Table, Diamond Room and Penthouse, up to $50,000 a hand, each with
+  its own picture, cloth colour (violet, black, teal, royal blue) and opening level; $5,000, $10,000 and $25,000 chips.
+- feat: **five more ways to play** beside the tournament: Sprint, Grand Tournament, Duel, Double Up and Hot Streak, behind a
+  new **Tables / Events** switch on the home screen. The tournament moved there from the side buttons. The rules engine
+  (`RoundEngine`, `Settlement`, `Shoe`) is unchanged; an event only decides when to stop and what to pay.
+- feat: a stack too short for a high-limit room offers "Choose another table"; the "Silver or VIP" mission is now "Silver or
+  higher" and counts the new rooms too.
+- test: `EventTests.cs` plays every event to its end and checks the player's own chips come back with the prize; the new rooms,
+  events and result sheets are in the screenshot scenarios and the rules audit.
 - feat: **new menus, in the manner of the strongest blackjack apps** (what was studied and why: `docs/design-concepts/menus/`).
   A level and balance bar over every menu, five tabs with rendered icons and badges, rooms as a carousel of pictures, a green
   Play now, framed popups with a ribbon and an X, and a table menu with How to play, sound, chat and Leave Table. No rule, price,
@@ -634,6 +652,7 @@ lines show the SDK initialising and the anonymous sign-in.
   `tabAchievements`, `collect`, `dayN`, `you` in all 10 languages.
 - fix: headlines and buttons in Hebrew, Arabic, Russian, Chinese and Japanese are bold like the Latin ones; they fell back to a
   thin system font (`Fonts`).
+- feat: the daily bonus popup greets a returning player at launch when the bonus is ready (once per launch, closed with the X).
 - feat: chips fly to the balance and it counts up when a reward is collected or a table was left with a win.
 - test: RulesAudit waits for a fade to end before it reads the screen; a busy machine could catch the table's banner halfway.
 - fix: **Hebrew and Arabic names read correctly on a screen in another language.** They were drawn backwards, and Arabic

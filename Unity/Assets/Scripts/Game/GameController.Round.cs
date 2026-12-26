@@ -56,7 +56,7 @@ namespace Blackjack.Game
         {
             Cancel(ref _npcTimer);
             // Leaving a tournament ends it: paid if its last hand has settled, forfeited otherwise.
-            if (EndTournamentIfDue(leaving: true)) { Cancel(ref _dealerTimer); Cancel(ref _dealerTotalTimer); return; }
+            if (EndEventIfDue(leaving: true)) { Cancel(ref _dealerTimer); Cancel(ref _dealerTotalTimer); return; }
             var phase = Round.Phase;
             Set(s => s with { Screen = AppScreen.Lobby, Round = RoundEngine.SetActingSeat(s.Round, null) });
             // The hero's bet is already decided: play the seats after them and the dealer out now, so it settles.
@@ -539,7 +539,7 @@ namespace Blackjack.Game
 
         public void NextHand()
         {
-            if (EndTournamentIfDue(leaving: false)) return;
+            if (EndEventIfDue(leaving: false)) return;
             // The tutorial advances here rather than at settlement, so the last card of a hand is still the recap.
             var tutorialSeen = Math.Min(State.TutorialRoundsSeen + 1, Tutorial.Rounds);
             var tutorialAdvanced = tutorialSeen != State.TutorialRoundsSeen;

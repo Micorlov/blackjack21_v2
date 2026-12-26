@@ -30,7 +30,7 @@ namespace Blackjack.Game.UI
             disc.rectTransform.Pin(new Vector2(side, 1), new Vector2(0.5f, 0.5f), new Vector2(Loc.IsRtl ? inset : -inset, -inset), new Vector2(24, 24));
             var red = Dot(disc.transform, 20, Theme.ChipRed);
             red.rectTransform.PinCentre(Vector2.zero, new Vector2(20, 20));
-            Ui.Text(red.transform, text, Type.Caption, Theme.TextPrimary, TextAlignmentOptions.Center, false).rectTransform.Fill();
+            TextFloor.Apply(Ui.Text(red.transform, text, Type.Caption, Theme.TextPrimary, TextAlignmentOptions.Center, false)).rectTransform.Fill();
         }
 
         /// <summary>The green button: sit down and play. Only the way to a table is ever green.</summary>

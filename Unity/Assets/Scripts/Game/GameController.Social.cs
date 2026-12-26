@@ -167,8 +167,8 @@ namespace Blackjack.Game
             if (!State.SocialReady) return;
             _svc.Social.ReportScore(State.GroupCode, PlayerName, Bankroll, State.HeroHourlyPoints, State.HeroDailyPoints,
                 State.HeroHourKey, State.HeroDayKey,
-                // Every room is reported as presence; firestore.rules accepts the classic keys and trio / headsup (a tournament is no room).
-                State.Screen == AppScreen.Table && Round.Stake != null && !InTournament ? Round.Stake.Key : "",
+                // The room is reported as presence (an event is no room).
+                State.Screen == AppScreen.Table && !InTournament ? TableCatalog.PresenceKeyOf(Round.Stake) : "",
                 _svc.Platform.AppVersion, _svc.Platform.PlatformName, _svc.Platform.CountryCode,
                 _playTime.TakeSeconds());
         }

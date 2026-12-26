@@ -133,7 +133,8 @@ namespace Blackjack.Game.UI
 
         public ToastLayer(RectTransform parent)
         {
-            var toastBox = Ui.Card(parent, Theme.DarkButton, Theme.RadiusLg, Color.white.WithAlpha(0.1f), 1, Ui.Pad(16, 12), 0, false, "Toast");
+            var toastBox = Ui.Card(parent, Theme.TileFoot, Theme.RadiusLg, Theme.Gold, 1.5f, Ui.Pad(16, 12), 0, false, "Toast");
+            toastBox.gameObject.AddComponent<FaceLight>().Top = Theme.PageLit;
             _toast = (RectTransform)toastBox.parent;
             _toast.anchorMin = _toast.anchorMax = new Vector2(0.5f, 1);
             _toast.pivot = new Vector2(0.5f, 1);

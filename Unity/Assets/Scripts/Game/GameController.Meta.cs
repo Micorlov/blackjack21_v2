@@ -13,11 +13,11 @@ namespace Blackjack.Game
     /// </summary>
     public sealed partial class GameController
     {
-        /// <summary>Raised when a tournament ends (place 1-based, prize chips; place 0 means it was left early).</summary>
-        public event Action<int, int> TournamentFinished;
+        /// <summary>Raised when an event ends, or was left early.</summary>
+        public event Action<EventResult> EventFinished;
 
-        // Set when the last tournament hand settles; paid as that hand's result sheet is cleared.
-        private (int place, int prize)? _tournamentOver;
+        // Set when an event's last hand settles; paid as that hand's result sheet is cleared.
+        private EventResult _eventOver;
         private bool _sideBetWonThisHand;
 
         public int Level => State.Meta.Level;
@@ -60,15 +60,11 @@ namespace Blackjack.Game
         {
             _pendingMetaHand = (prev, next, _sideBetWonThisHand);
             _sideBetWonThisHand = false;
-            if (InTournament && next.Stake?.Key == Tournament.Table.Key)
+            if (State.Meta.Tournament is { } playing && GameEvents.ByKey(playing.EventKey) is { } e && next.Stake?.Key == e.Key)
             {
-                var run = Tournament.AfterHand(State.Meta.Tournament, next);
+                var run = GameEvents.AfterHand(e, playing, next);
                 SetMeta(m => m with { Tournament = run });
-                if (Tournament.IsOver(run, next.Chips))
-                {
-                    var place = Tournament.Place(next.Chips, run.BotStacks);
-                    _tournamentOver = (place, Tournament.PrizeFor(place));
-                }
+                if (GameEvents.IsOver(e, run, next.Chips)) _eventOver = GameEvents.ResultOf(e, run, next.Chips);
             }
         }
 
@@ -85,7 +81,7 @@ namespace Blackjack.Game
         {
             var now = _now();
             var dayKey = Points.DayKeyOf(now);
-            var facts = HandFacts.From(prev, next, next.Stake?.Key == Tournament.Table.Key, sideBetWon);
+            var facts = HandFacts.From(prev, next, GameEvents.ByKey(next.Stake?.Key)?.IsTournament ?? false, sideBetWon);
             var levelBefore = Level;
             var payout = MetaEngine.AfterHand(State.Meta, facts, next.Stats, dayKey, Season.IndexOf(now), WeeklyGoal.KeyOf(now));
             Set(s => s with { Meta = payout.Meta });
@@ -217,44 +213,51 @@ namespace Blackjack.Game
             _svc.Analytics.LogEvent(AnalyticsEvent.HintShown);
         }
 
-        // ---- tournaments ------------------------------------------------------------------------------
+        // ---- events -----------------------------------------------------------------------------------
 
-        public void StartTournament()
+        public void StartEvent(GameEvent e)
         {
             var dayKey = Points.DayKeyOf(_now());
             var meta = State.Meta;
-            if (InTournament || meta.TournamentsLeft(dayKey) <= 0) return;
-            var played = meta.TournamentDay == dayKey ? meta.TournamentsToday : 0;
+            if (InTournament || meta.PlaysLeft(e, dayKey) <= 0) return;
             Cancel(ref _dealerTimer);
             Cancel(ref _dealerTotalTimer);
-            _tournamentOver = null;
+            _eventOver = null;
             Set(s => s with
             {
-                Meta = s.Meta with
+                Meta = s.Meta.WithPlay(e, dayKey) with
                 {
-                    Tournament = Core.Tournament.Start(s.Round.Chips),
-                    TournamentDay = dayKey,
-                    TournamentsToday = played + 1,
-                    TournamentsPlayed = s.Meta.TournamentsPlayed + 1,
+                    Tournament = GameEvents.Start(e, s.Round.Chips),
+                    TournamentsPlayed = s.Meta.TournamentsPlayed + (e.IsTournament ? 1 : 0),
                 },
                 Screen = AppScreen.Table,
-                Round = RoundEngine.EnterTable(s.Round with { Chips = Core.Tournament.Stack }, Core.Tournament.Table, _rng),
+                Round = RoundEngine.EnterTable(s.Round with { Chips = e.Stack }, e.Table, _rng),
             });
             ScheduleSave();
-            ShowToast(Loc.T("toastTournamentStart", ("hands", Core.Tournament.Hands)));
-            _svc.Analytics.LogEvent(AnalyticsEvent.TournamentStarted);
+            ShowToast(EventLine(e));
+            _svc.Analytics.LogEvent(AnalyticsEvent.TournamentStarted, new Dictionary<string, object> { ["event"] = e.Key });
+        }
+
+        /// <summary>The event in one line: how long it is, or what it asks for, and the most it pays.</summary>
+        public static string EventLine(GameEvent e)
+        {
+            var prize = TableCatalog.FormatChips(e.TopPrize);
+            return e.Goal == EventGoal.WinStreak
+                ? Loc.T("eventLineStreak", ("n", e.Target), ("chips", prize))
+                : Loc.T("eventLineHands", ("hands", e.Hands), ("chips", prize));
         }
 
         /// <summary>Ends the run: the bankroll comes back with any prize. Leaving early (place 0) forfeits the prize.</summary>
-        private void FinishTournament(int place, int prize)
+        private void FinishEvent(EventResult result)
         {
             var run = State.Meta.Tournament;
             if (run == null) return;
-            _tournamentOver = null;
+            _eventOver = null;
+            var (place, prize) = (result.Place, result.Prize);
             Set(s => s with
             {
                 Round = RoundEngine.SetActingSeat(s.Round with { Chips = run.BankrollAside + prize, Bet = 0, LastBet = 0 }, null),
-                Meta = s.Meta with { Tournament = null, TournamentsWon = s.Meta.TournamentsWon + (place == 1 ? 1 : 0) },
+                Meta = s.Meta with { Tournament = null, TournamentsWon = s.Meta.TournamentsWon + (place == 1 && result.Event.IsTournament ? 1 : 0) },
                 Screen = AppScreen.Lobby,
             });
             var (paidMeta, achChips, ids) = MetaEngine.PayAchievements(State.Meta, State.Round.Stats);
@@ -264,18 +267,18 @@ namespace Blackjack.Game
             ScheduleSave();
             ReportScore();
             if (place == 1) PlaySfx(GameSfx.Blackjack);
-            _svc.Analytics.LogEvent(AnalyticsEvent.TournamentFinished, new Dictionary<string, object> { ["place"] = place, ["prize"] = prize });
-            TournamentFinished?.Invoke(place, prize);
+            _svc.Analytics.LogEvent(AnalyticsEvent.TournamentFinished, new Dictionary<string, object> { ["event"] = result.Event.Key, ["place"] = place, ["prize"] = prize });
+            EventFinished?.Invoke(result);
         }
 
-        /// <summary>Called by <see cref="NextHand"/> and <see cref="ExitTable"/>: true when the tournament ended here and took the player away.</summary>
-        private bool EndTournamentIfDue(bool leaving)
+        /// <summary>Called by <see cref="NextHand"/> and <see cref="ExitTable"/>: true when the event ended here and took the player away.</summary>
+        private bool EndEventIfDue(bool leaving)
         {
             ApplyPendingMeta();
-            if (!InTournament) return false;
-            if (_tournamentOver is { } over) { FinishTournament(over.place, over.prize); return true; }
+            if (State.Meta.Tournament is not { } run) return false;
+            if (_eventOver != null) { FinishEvent(_eventOver); return true; }
             if (!leaving) return false;
-            FinishTournament(0, 0);
+            FinishEvent(new EventResult(GameEvents.ByKey(run.EventKey), 0, 0, run.Wins));
             return true;
         }
     }

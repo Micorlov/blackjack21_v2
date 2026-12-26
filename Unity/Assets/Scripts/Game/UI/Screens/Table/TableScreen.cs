@@ -196,16 +196,7 @@ namespace Blackjack.Game.UI
 
             var col = Ui.VStack(row, 0, null, TextAnchor.MiddleLeft, true);
             col.FlexW();
-            var title = stake?.Key switch
-            {
-                "bronze" => Loc.T("gameBronzeTable"),
-                "silver" => Loc.T("gameSilverTable"),
-                "vip" => Loc.T("gameVipTable"),
-                "trio" => Loc.T("gameTrioTable"),
-                "headsup" => Loc.T("gameHeadsUpTable"),
-                _ => stake?.Name ?? "",
-            };
-            Ui.Text(col, title, Type.H2, Theme.TextPrimary, TextAlignmentOptions.Left, false).Shrink();
+            Ui.Text(col, stake == null ? "" : LobbyScreen.TitleOf(stake), Type.H2, Theme.TextPrimary, TextAlignmentOptions.Left, false).Shrink();
             _moment = Ui.Text(col, Moment(s), Type.BodySm, Theme.TextMuted, TextAlignmentOptions.Left, false);
             _moment.Shrink();
 
@@ -283,7 +274,8 @@ namespace Blackjack.Game.UI
             scrim.raycastTarget = true;
             scrim.rectTransform.MakePressable(G.ToggleTableChat);
 
-            var sheet = Ui.Card(host, Theme.Panel, Theme.RadiusXxl, Color.white.WithAlpha(0.08f), 1, Ui.Pad(Theme.Lg, Theme.Sm, Theme.Lg, Theme.Xxl), 0, true, "Sheet");
+            var sheet = Ui.Card(host, Theme.TileFoot, Theme.RadiusXxl, Theme.Gold, 2, Ui.Pad(Theme.Lg, Theme.Sm, Theme.Lg, Theme.Xxl), 0, true, "Sheet");
+            sheet.gameObject.AddComponent<FaceLight>().Top = Theme.PageLit;
             var outer = (RectTransform)sheet.parent;
             outer.anchorMin = new Vector2(0, 0); outer.anchorMax = new Vector2(1, 0); outer.pivot = new Vector2(0.5f, 0);
             outer.offsetMin = outer.offsetMax = Vector2.zero;
@@ -328,7 +320,7 @@ namespace Blackjack.Game.UI
             var row = Ui.HStack(parent, 0, null, self ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft, false);
             var bubble = Ui.Card(row, self ? Theme.Gold.WithAlpha(0.14f) : Color.white.WithAlpha(0.07f), Theme.RadiusMd,
                 self ? Theme.Gold.WithAlpha(0.3f) : Color.white.WithAlpha(0.1f), 1, Ui.Pad(13, 9), 2, false, "Bubble");
-            Ui.Text(bubble, m.Name, 12, self ? Theme.Gold : Theme.TextFaint, FontKind.Bold, TextAlignmentOptions.Left, false);
+            Ui.Text(bubble, m.Name, 12, self ? Theme.Gold : Theme.TextMuted, FontKind.Bold, TextAlignmentOptions.Left, false);
             Ui.Text(bubble, m.Text, 15, Theme.TextPrimary, FontKind.Text, TextAlignmentOptions.Left, true);
         }
     }

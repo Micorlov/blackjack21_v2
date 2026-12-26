@@ -79,6 +79,8 @@ namespace Blackjack.Game
             Application.deepLinkActivated += controller.HandleIncomingLink;
             if (!string.IsNullOrEmpty(Application.absoluteURL)) controller.HandleIncomingLink(Application.absoluteURL);
 
+            if (!AcceptScreen.Required) app.OfferDailyBonus();
+
             Controller = controller;
             return controller;
         }

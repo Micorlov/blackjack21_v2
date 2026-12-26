@@ -194,12 +194,13 @@ namespace Blackjack.Core.Tests
             Assert.AreEqual(-100, Tournament.SeatNet(new NpcSeat(100, T.Cards("10", "6", "9")), dealer));
             Assert.AreEqual(1, Tournament.Place(1000, new[] { 1000, 900, 800, 0 }), "a tie goes to the player");
             Assert.AreEqual(3, Tournament.Place(900, new[] { 1200, 1000, 800, 0 }));
-            Assert.AreEqual(2000, Tournament.PrizeFor(1));
-            Assert.AreEqual(0, Tournament.PrizeFor(4));
-            var run = Tournament.Start(5000);
-            Assert.IsFalse(Tournament.IsOver(run, 1000));
-            Assert.IsTrue(Tournament.IsOver(run with { HandsLeft = 0 }, 1000));
-            Assert.IsTrue(Tournament.IsOver(run, 10), "a stack below the minimum is out");
+            var e = GameEvents.ByKey("tournament");
+            var run = GameEvents.Start(e, 5000);
+            Assert.AreEqual(2000, GameEvents.ResultOf(e, run, 1000).Prize);
+            Assert.AreEqual(0, GameEvents.ResultOf(e, run, 10).Prize, "fourth or lower is not paid");
+            Assert.IsFalse(GameEvents.IsOver(e, run, 1000));
+            Assert.IsTrue(GameEvents.IsOver(e, run with { HandsLeft = 0 }, 1000));
+            Assert.IsTrue(GameEvents.IsOver(e, run, 10), "a stack below the minimum is out");
         }
 
         [Test]
@@ -210,7 +211,8 @@ namespace Blackjack.Core.Tests
                 Xp = 1234, LevelPaid = 4, MissionDay = "2026-12-03", MissionProgress = new[] { 1, 2, 3 }, MissionClaimed = new[] { true, false, true },
                 MissionsDone = 7, Pots = 3, SideBetWins = 2, TournamentsPlayed = 5, TournamentsWon = 1, Achievements = new[] { "hands10" },
                 SeasonIndex = 11, SeasonPoints = 400, SeasonTierPaid = 2, CardBack = "blue", OwnedBacks = new[] { "blue" }, SideBetsOn = true,
-                TournamentDay = "2026-12-03", TournamentsToday = 2, Tournament = new TournamentRun(4, 9000, new[] { 1000, 800, 1200, 0 }),
+                TournamentDay = "2026-12-03", TournamentsToday = 2, Tournament = new TournamentRun(4, 9000, new[] { 1000, 800, 1200, 0 }, "sprint") { Wins = 2 },
+                EventsToday = new[] { "duel", "duel" },
                 WeekKey = "2026-11-30", WeekHands = 42, WeekPaid = false,
             };
             var back = SavedGameJson.FromJson(SavedGameJson.ToJson(new SavedGame { Meta = meta })).Meta;
@@ -220,6 +222,8 @@ namespace Blackjack.Core.Tests
             Assert.AreEqual("blue", back.CardBack);
             Assert.AreEqual(9000, back.Tournament.BankrollAside);
             CollectionAssert.AreEqual(meta.Tournament.BotStacks, back.Tournament.BotStacks);
+            Assert.AreEqual(("sprint", 2), (back.Tournament.EventKey, back.Tournament.Wins));
+            CollectionAssert.AreEqual(meta.EventsToday, back.EventsToday);
             Assert.AreEqual(42, back.WeekHands);
             Assert.IsTrue(back.SideBetsOn);
             Assert.IsNull(SavedGameJson.FromJson(SavedGameJson.ToJson(new SavedGame())).Meta, "an old save has no meta block");
