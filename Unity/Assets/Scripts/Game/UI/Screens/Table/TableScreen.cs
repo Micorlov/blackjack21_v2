@@ -125,10 +125,11 @@ namespace Blackjack.Game.UI
             if (Mathf.Abs(_shownHeight - target) < 0.5f) _shownHeight = target;
             // While it eases taller the controls (anchored to the bottom) are revealed from the top for a moment.
             var room = _shownHeight;
-            // Keep at least 61% of the space between the header and controls for the felt.
-            var portrait = Mathf.Min(_content.rect.width * .54f, (total - HeaderHeight) * .30f,
-                (total - HeaderHeight - room) * .39f);
-            portrait = Mathf.Max(Theme.Space48, portrait);
+            // Layout 07 gives Maya 15% of the remaining felt without resizing the controls.
+            var playHeight = total - HeaderHeight - room;
+            var basePortrait = Mathf.Min(_content.rect.width * .54f, (total - HeaderHeight) * .30f,
+                playHeight * .39f);
+            var portrait = Mathf.Lerp(Mathf.Max(Theme.Space48, basePortrait), playHeight, .15f);
             _stage.Layout(_content.rect.width, portrait);
             _portrait.preferredHeight = portrait;
             _bannerHost.PinTop(24, HeaderHeight + portrait + Theme.Xs);

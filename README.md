@@ -42,8 +42,8 @@ A Unity (Android) blackjack game with a multi-seat table and a friends race. Fiv
   plus an export-based funnel and day-one retention report. See [growth measurement](docs/growth/README.md) and the
   [promotion plan](docs/growth/promotion-plan.md).
 
-- **Blackjack table** — Maya appears above the felt. Her portrait adapts to the space
-  left by the betting and action controls. The table supports multiple seats, insurance,
+- **Blackjack table** — Maya appears in a larger portrait above a compact felt.
+  The betting and action controls keep their size. The table supports multiple seats, insurance,
   splits, doubles and settlement panels.
 - **Drawn for large type** — the game is for players in their sixties and up, so the table is
   big by default rather than behind a setting: 88-unit hero cards (66 for the dealer, never under
@@ -608,6 +608,7 @@ lines show the SDK initialising and the anonymous sign-in.
 ### 2026-12-26
 - feat: Maya now addresses players by first name when announcing their hand totals, including in Heads-Up.
 - feat: Maya calls out players who go over 21 by name with 20 playful lines, captions and lip sync.
+- fix: Applied layout 07 to all five tables. The felt is 15% shorter, giving Maya more room above the cards.
 - chore: Added a separate blackjack icon with Maya and a gold 21 against a Miami sunset.
 - fix: Made Maya about 15% larger at all five tables and shortened the felt slightly. Hand announcements now leave room for the sweep pot on compact screens.
 - feat: Added golden highlights, cool shadows, a soft vignette and light shafts to the lobby and all five tables, with reflections along the rail and felt.
