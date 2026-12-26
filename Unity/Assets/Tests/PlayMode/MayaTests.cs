@@ -25,6 +25,11 @@ namespace Blackjack.PlayTests
                 Assert.That(track.frames.Length, Is.EqualTo(clip.length * 50 + 1).Within(1.1f), clip.name);
                 Assert.IsTrue(track.frames.Any(f => (f & 63) > 0), clip.name);
                 Assert.AreEqual(0, track.frames.Last());
+                if (clip.name.StartsWith("joke"))
+                {
+                    Assert.That(track.PhraseBreak(), Is.InRange(.5f, clip.length - .5f), clip.name);
+                    Assert.That(track.caption.IndexOfAny(new[] { '.', '?' }), Is.InRange(1, track.caption.Length - 3));
+                }
             }
             Assert.IsNotNull(Resources.Load<Texture2D>("Maya/DealerQueen"));
             Assert.AreNotEqual(UnitySoundService.ResultKey(GameVoice.PlayerWin), UnitySoundService.ResultKey(GameVoice.Push));
@@ -33,6 +38,107 @@ namespace Blackjack.PlayTests
                 Assert.IsTrue(clips.Any(c => c.name == UnitySoundService.ResultKey(cue)), cue.ToString());
             CollectionAssert.AreEquivalent(new[] { "chip", "deal", "win", "lose", "push", "blackjack", "turn", "pot_celebration" },
                 Resources.LoadAll<AudioClip>("Sfx").Select(c => c.name));
+        }
+
+        [UnityTest]
+        public IEnumerator JokesRotateAcrossScreensAndWaitForThePunchline()
+        {
+            var stage = Shots.Create(1080, 2400, 3);
+            var host = new GameObject("Jokes");
+            if (!Object.FindFirstObjectByType<AudioListener>()) host.AddComponent<AudioListener>();
+            var sound = host.AddComponent<UnitySoundService>();
+            var game = host.AddComponent<GameController>();
+            game.Init(new GameServices { Sound = sound }, boot: false);
+            game.Force(new AppState { Screen = AppScreen.Lobby, TutorialDismissed = true });
+            AppRoot.Attach(stage.Root, game);
+            void Tap() => stage.Root.GetComponentsInChildren<Pressable>().Single(p => p.name == "TalkToMaya").OnClick();
+            string Caption() => stage.Root.GetComponentsInChildren<TMPro.TextMeshProUGUI>()
+                .Single(t => t.transform.parent.name == "Subtitles").text;
+            try
+            {
+                yield return Shots.Settle(5, .2f);
+                Tap();
+                Assert.AreEqual("mayaHello", sound.DealerVoice.clip.name);
+                Tap();
+                var jokes = new System.Collections.Generic.HashSet<string> { sound.DealerVoice.clip.name };
+                Tap();
+                Assert.AreEqual("mayaVegas", sound.DealerVoice.clip.name);
+                game.EnterTable(TableCatalog.ByKey("headsup"));
+                yield return Shots.Settle(5, .2f);
+                for (int i = 1; i < 10; i++)
+                {
+                    Tap();
+                    Assert.IsTrue(jokes.Add(sound.DealerVoice.clip.name));
+                }
+                CollectionAssert.AreEquivalent(Enumerable.Range(1, 10).Select(i => $"joke{i:00}"), jokes);
+                var last = sound.DealerVoice.clip;
+                Tap();
+                var clip = sound.DealerVoice.clip;
+                Assert.AreNotEqual(last, clip);
+                yield return Shots.Capture(stage, "maya_setup", 2, .15f);
+                var full = DealerActor.Caption(clip.name);
+                Assert.AreEqual(full.Substring(0, full.IndexOfAny(new[] { '.', '?' }) + 1), Caption());
+                sound.DealerVoice.time = clip.length - .9f;
+                yield return Shots.Capture(stage, "maya_punchline", 2, .15f);
+                Assert.AreEqual(full, Caption());
+                game.ToggleVoice();
+                Tap();
+                yield return Shots.Settle(3, .1f);
+                var setup = Caption();
+                yield return new WaitForSecondsRealtime(2.3f);
+                Assert.IsFalse(sound.DealerVoice.isPlaying);
+                StringAssert.StartsWith(setup + " ", Caption());
+                game.PlaceBet(game.Round.Stake.Min);
+                game.DealRound();
+                yield return null;
+                Assert.IsFalse(stage.Root.GetComponentInChildren<MayaStage>().ShowingCaption);
+            }
+            finally
+            {
+                Object.Destroy(host);
+                Shots.Destroy(stage);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator IdleJokeWaitsForNextHandAndYieldsToDeal()
+        {
+            var stage = Shots.Create();
+            var host = new GameObject("Idle joke");
+            if (!Object.FindFirstObjectByType<AudioListener>()) host.AddComponent<AudioListener>();
+            var sound = host.AddComponent<UnitySoundService>();
+            var game = host.AddComponent<GameController>();
+            game.Init(new GameServices { Sound = sound }, boot: false);
+            game.Force(new AppState { Screen = AppScreen.Lobby, TutorialDismissed = true });
+            AppRoot.Attach(stage.Root, game);
+            void FinishHand()
+            {
+                game.Force(game.State with { Round = game.Round with { Phase = RoundPhase.Settlement, Message = "Push" } });
+                game.NextHand();
+            }
+            try
+            {
+                game.EnterTable(TableCatalog.ByKey("headsup"));
+                yield return Shots.Settle(4, .2f);
+                FinishHand();
+                game.PlaceBet(game.Round.Stake.Min);
+                yield return new WaitForSecondsRealtime(1.8f);
+                Assert.IsFalse(sound.DealerVoice.isPlaying);
+                FinishHand();
+                yield return new WaitForSecondsRealtime(1.8f);
+                StringAssert.StartsWith("joke", sound.DealerVoice.clip.name);
+                game.PlaceBet(game.Round.Stake.Min);
+                game.DealRound();
+                Assert.IsFalse(sound.DealerVoice.isPlaying);
+                FinishHand();
+                yield return new WaitForSecondsRealtime(1.8f);
+                Assert.IsFalse(sound.DealerVoice.isPlaying);
+            }
+            finally
+            {
+                Object.Destroy(host);
+                Shots.Destroy(stage);
+            }
         }
 
         [UnityTest]

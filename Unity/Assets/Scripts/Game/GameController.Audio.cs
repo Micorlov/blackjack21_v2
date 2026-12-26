@@ -49,6 +49,9 @@ namespace Blackjack.Game
         }
 
         private readonly BustCalls _bustCalls = new BustCalls();
+        // One rotation across the welcome screen, lobby and all tables.
+        internal readonly ShuffledLines Jokes = new ShuffledLines("joke", 10);
+        internal bool FullscreenAd => _fullscreenAd;
         public event Action<string> SilentBust;
 
         private void PrepareNames()

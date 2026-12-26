@@ -13,10 +13,7 @@ namespace Blackjack.Game
             "Ben", "Chris", "John", "Mike", "Anna", "Dan", "Tom", "Max", "James", "Jack"
         };
 
-        private readonly Random _random = new Random();
-        private readonly string[] _lines = Enumerable.Range(1, 20).Select(i => $"tease{i:00}").ToArray();
-        private int _remaining;
-        private string _last;
+        private readonly ShuffledLines _teases = new ShuffledLines("tease", 20);
 
         public static string NameKey(string displayName, bool hero = false) =>
             FirstNameKey(displayName) ?? (hero ? "player_bust" : "npc_bust");
@@ -46,7 +43,20 @@ namespace Blackjack.Game
             return recorded != null ? "name" + recorded : "@" + name;
         }
 
-        public string[] Next(string nameKey)
+        public string[] Next(string nameKey) => new[] { nameKey, _teases.Next() };
+    }
+
+    internal sealed class ShuffledLines
+    {
+        private readonly Random _random = new Random();
+        private readonly string[] _lines;
+        private int _remaining;
+        private string _last;
+
+        public ShuffledLines(string prefix, int count) =>
+            _lines = Enumerable.Range(1, count).Select(i => $"{prefix}{i:00}").ToArray();
+
+        public string Next()
         {
             if (_remaining == 0)
             {
@@ -59,7 +69,7 @@ namespace Blackjack.Game
                 if (_lines[^1] == _last) (_lines[^1], _lines[0]) = (_lines[0], _lines[^1]);
             }
             _last = _lines[--_remaining];
-            return new[] { nameKey, _last };
+            return _last;
         }
     }
 }

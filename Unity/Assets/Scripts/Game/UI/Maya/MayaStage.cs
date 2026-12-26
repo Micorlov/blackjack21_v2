@@ -10,7 +10,9 @@ namespace Blackjack.Game.UI
     public sealed class MayaStage : MonoBehaviour
     {
         private static readonly string[] Cities = { "Miami", "Vegas", "Monaco", "Dubai" };
-        private static readonly string[] Conversation = { "mayaHello", "mayaVegas", "mayaQueen", "mayaHearts", "mayaCompany", "mayaBold" };
+        // A joke after the introduction keeps the three-part Vegas story together.
+        private static readonly string[] Conversation = { "mayaHello", "joke", "mayaVegas", "mayaQueen", "mayaHearts", "mayaCompany", "mayaBold" };
+        private const float SilentJokeDuration = 5f;
         public static int Venue(string stake) => stake switch
         {
             "silver" => 1, "trio" => 2, "vip" => 3, _ => 0
@@ -28,6 +30,8 @@ namespace Blackjack.Game.UI
         private RectTransform _caption, _body, _tap;
         private int _venue = -1, _story;
         private float _silentUntil, _reactAt = -1;
+        private float _jokeAt = -1, _punchlineAt = -1;
+        private int _handsUntilJoke;
         private RoundState _prior;
         private bool _table, _greeted, _potLesson;
         private string _silentKey, _displayed;
@@ -207,8 +211,34 @@ namespace Blackjack.Game.UI
             if (hand.Phase == RoundPhase.Settlement && _prior?.Phase != hand.Phase)
                 _reactAt = Time.unscaledTime + (_prior?.HoleRevealed == true ? 0 : .5f);
             if (hand.Phase != RoundPhase.Settlement) _reactAt = -1;
-            if (_prior?.Phase == RoundPhase.Settlement && hand.Phase != RoundPhase.Settlement) _silentKey = null;
+            if (_prior?.Phase == RoundPhase.Settlement && hand.Phase == RoundPhase.Betting)
+            {
+                _silentKey = null;
+                if (state.TutorialDismissed || state.TutorialRoundsSeen >= Tutorial.Rounds)
+                {
+                    if (_handsUntilJoke > 0) _handsUntilJoke--;
+                    if (_handsUntilJoke == 0) _jokeAt = Time.unscaledTime + 1.5f;
+                }
+            }
+            if (hand.Phase != RoundPhase.Betting || hand.Bet > 0 || state.TableChatOpen || state.TableMenuOpen)
+                _jokeAt = -1;
             _prior = hand;
+        }
+
+        // Only one chance per completed hand. A quick bet, a modal or a call takes priority.
+        internal void CheckForJoke(bool overlayOpen)
+        {
+            if (_jokeAt < 0 || Time.unscaledTime < _jokeAt) return;
+            _jokeAt = -1;
+            if (overlayOpen || _game.FullscreenAd || _potLesson || (_sound && _sound.DealerVoice.isPlaying)) return;
+            TellJoke();
+        }
+
+        private void TellJoke()
+        {
+            _jokeAt = -1;
+            _handsUntilJoke = 4;
+            Say(_game.Jokes.Next());
         }
 
         public DealerActor Dealer => _actor;
@@ -226,9 +256,17 @@ namespace Blackjack.Game.UI
         private void Talk()
         {
             if (_potLesson) { ExplainPot(); return; }
-            if (!_table || _prior?.Phase == RoundPhase.Betting)
+            if (!_table)
             {
-                Say(Conversation[_story++ % Conversation.Length]);
+                var line = Conversation[_story++ % Conversation.Length];
+                if (line == "joke") TellJoke();
+                else Say(line);
+                return;
+            }
+            if (_prior?.Phase == RoundPhase.Betting)
+            {
+                _story++;
+                TellJoke();
                 return;
             }
             if (_reactAt >= 0 || _prior == null) return;
@@ -257,7 +295,7 @@ namespace Blackjack.Game.UI
         {
             if (Audible && _sound.Comment(key)) { _silentKey = null; return; }
             _silentKey = key;
-            _silentUntil = Time.unscaledTime + 3.5f;
+            _silentUntil = Time.unscaledTime + (key.StartsWith("joke") ? SilentJokeDuration : 3.5f);
         }
 
         private void Update()
@@ -271,17 +309,33 @@ namespace Blackjack.Game.UI
                 if (!Audible) Say(result);
             }
             var voice = _sound ? _sound.DealerVoice : null;
-            string key = voice && voice.isPlaying
-                ? voice.clip.name : Time.unscaledTime < _silentUntil ? _silentKey : null;
-            if (_displayed == key) return;
-            _displayed = key;
-            _caption.gameObject.SetActive(key != null);
-            if (key != null) _subtitle.text = DealerActor.Caption(key);
+            bool speaking = voice && voice.isPlaying;
+            string key = speaking ? voice.clip.name : Time.unscaledTime < _silentUntil ? _silentKey : null;
+            if (_displayed != key)
+            {
+                _displayed = key;
+                _caption.gameObject.SetActive(key != null);
+                _punchlineAt = -1;
+                if (key == null) return;
+                var caption = DealerActor.Caption(key);
+                if (key.StartsWith("joke"))
+                {
+                    _punchlineAt = speaking ? DealerActor.JokePause(key) : 2.2f;
+                    caption = caption.Substring(0, caption.IndexOfAny(new[] { '.', '?' }) + 1);
+                }
+                _subtitle.text = caption;
+            }
+            if (_punchlineAt < 0) return;
+            float elapsed = speaking ? (float)voice.timeSamples / voice.clip.frequency : Time.unscaledTime - (_silentUntil - SilentJokeDuration);
+            if (elapsed < _punchlineAt) return;
+            _punchlineAt = -1;
+            _subtitle.text = DealerActor.Caption(key);
         }
 
         private void OnDisable()
         {
             _reactAt = -1;
+            _jokeAt = -1;
             _prior = null;
             _potLesson = false;
             _silentKey = null;

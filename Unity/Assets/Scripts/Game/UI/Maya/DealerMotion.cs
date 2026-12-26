@@ -67,7 +67,7 @@ namespace Blackjack.Game.UI
                 phraseBreak=line?.PhraseBreak() ?? -1;
                 string key=last?last.name:"";
                 reflectiveLine=key=="mayaVegas";
-                playfulLine=key=="mayaQueen" || key=="mayaHearts" || key.Contains("|tease");
+                playfulLine=key=="mayaQueen" || key=="mayaHearts" || key.Contains("|tease") || key.StartsWith("joke");
                 questioning=key=="deal" || key=="return" || key=="mayaCompany" ? 1:0;
                 warmth=key=="welcome" || key=="rareHand" || key=="mayaHello" ||
                     key=="mayaKind" || key=="mayaBold" || key=="mayaSplit" || key=="mayaCompany" ? 1:0;

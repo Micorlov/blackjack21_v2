@@ -11,6 +11,12 @@ A Unity (Android) blackjack game with a multi-seat table and a friends race. Fiv
   and stories. At the table, tap her or the three dots to hear a comment or replay the result.
   The character follows the deal and reacts after the hole card turns. English captions remain
   available with voice or sound turned off. All dialogue runs locally.
+- **Maya’s jokes** — Tap Maya or the three dots while placing bets to hear a joke. In the
+  lobby or on the welcome screen, tap again after her introduction. She shuffles ten jokes
+  across screens and saves each punchline for the pause in her delivery, even on mute.
+  After the tutorial, she can tell one automatically if you pause for 1.5 seconds after
+  Next Hand. She waits at least four hands before volunteering another. Dealing cuts her
+  short, and the sweep pot lesson still takes priority.
 - **City tables** use the existing stakes and seat counts. Bronze and Heads-Up use Miami,
   Silver uses Las Vegas, Trio uses Monaco and VIP uses Dubai. Maya wears black satin in every
   venue. The balance stays in the header while playing.
@@ -521,7 +527,7 @@ build and on a Play-distributed one. If Play's signing key ever changes, repeat 
   previews for a separate blackjack app. The current game's launcher and store icon are unchanged.
 
 - `Unity/Assets/Resources/Maya/` contains the portrait atlases, fitted body, motion data, city
-  artwork, shaders and 100 English clips with 50 Hz mouth and expression tracks. Adapted from
+  artwork, shaders and 110 English clips with 50 Hz mouth and expression tracks. Adapted from
   the owner’s `pokervsdeller/Unity` project. See [model and motion credits](Unity/Assets/Licenses/DealerPerformance.md).
   `Scripts/Game/UI/Maya/MayaStage.cs` connects the portrait, captions, camera and table events.
   The dress uses the shared `BlackSatin.cginc` shader function for both the actor and the queen.
@@ -532,6 +538,8 @@ build and on a Play-distributed one. If Play's signing key ever changes, repeat 
 - `Unity/Assets/Resources/Locales/*.json` — the 10 UI languages (en, he, ar, es, fr, de, pt, ru, ja, zh),
   with right-to-left layout for `ar` and `he`.
 - `Unity/Assets/Resources/Sfx/` holds only nonverbal effects. All dialogue lives in `Maya/Voice/`.
+  Each of the ten `joke*` clips has a pause between the first sentence and the punchline.
+  Keep that pause the longest in the clip so the caption and expression change together.
   The 20 `name*` and 20 `tease*` clips join at runtime, including recorded names for all
   four practice seats. Common Hebrew spellings reuse the English recordings. For other
   first names, Android can use an installed offline voice. Its sound may differ from Maya.
@@ -606,6 +614,7 @@ lines show the SDK initialising and the anonymous sign-in.
 ## Changelog
 
 ### 2026-12-26
+- feat: Maya tells ten voiced jokes between hands or on tap, with lip sync and timed punchlines.
 - feat: Maya now addresses players by first name when announcing their hand totals, including in Heads-Up.
 - feat: Maya calls out players who go over 21 by name with 20 playful lines, captions and lip sync.
 - fix: Applied layout 07 to all five tables. The felt is 15% shorter, giving Maya more room above the cards.

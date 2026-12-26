@@ -124,6 +124,8 @@ namespace Blackjack.Game.UI
             blinkAt=reactedAt+(confidence>0?.68f:split>0?.94f:1.14f);
         }
 
+        internal static float JokePause(string key) => tracks[key].PhraseBreak();
+
         public static string Caption(string key)
         {
             if (tracks.TryGetValue(key, out var single)) return single.caption;

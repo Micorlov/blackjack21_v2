@@ -92,6 +92,7 @@ namespace Blackjack.Game.UI
         {
             _felt.Tick();
             if (_state == null) return;
+            _stage.CheckForJoke(Overlays.Any);
             // A rewarded video can finish loading after the table is drawn; the broke button switches to it when it does.
             if (Time.unscaledTime >= _nextAdCheck)
             {
