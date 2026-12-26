@@ -119,8 +119,8 @@ namespace Blackjack.Game.Services
     /// <summary>Full-screen ads. Nothing here may hold the game up: no SDK, no consent or no fill just means no ad.</summary>
     public interface IAds
     {
-        /// <summary>Asks for consent where the law requires it, then starts the ad SDK. Call once at launch.</summary>
-        void Init();
+        /// <summary>Checks consent and starts the SDK. Only preload interstitials on eligible launches.</summary>
+        void Init(bool allowInterstitials);
 
         bool RewardedReady { get; }
 

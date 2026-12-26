@@ -36,7 +36,7 @@ namespace Blackjack.Game.Services
         public event Action<string, long, string, string> AdPaid;
         public void RaiseAdPaid(string format, long micros, string currency) => AdPaid?.Invoke(format, micros, currency, "estimated");
 
-        public void Init() { }
+        public void Init(bool allowInterstitials) { }
         public bool RewardedReady { get; set; }
         public void ShowRewarded(Action<bool> done) => done(RewardEarned);
 

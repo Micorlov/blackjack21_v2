@@ -62,8 +62,10 @@ A Unity (Android) blackjack game with a multi-seat table and a friends race. Fiv
   site has no separate Terms page, so both links use it; the in-app Terms page still exists in Settings). The game, the ad
   SDK and therefore Google's consent form (EEA, UK, Switzerland only) wait until ACCEPT is tapped; acceptance is kept in
   PlayerPrefs (`termsAcceptedV1`), so players who update from an older version see it once too.
-- **Ads through Google AdMob** — an adaptive banner has reserved space below the game. After the tutorial,
-  an interstitial can open on Next Hand after at least **5 hands**, with a **4-minute gap** between ads in a session.
+- **Ads through Google AdMob** — an adaptive banner has reserved space below the game. The first launch skips
+  interstitial requests and displays. From the second launch, an interstitial can open on Next Hand after the
+  tutorial and at least **5 hands** across launches, with a **4-minute gap** between ads in a session.
+  Returning from the background does not count as a new launch. Banners and optional videos remain available throughout.
   Players can choose a video in the lobby or when their stack falls below three minimum bets for **500 extra chips**.
   Below the table minimum, the video instead offers a **rebuy to 1,000 chips**. A stack of 12 gets 988 chips.
   The free rebuy remains available on its own four-hour timer. Both video rewards share a **30-minute cooldown**

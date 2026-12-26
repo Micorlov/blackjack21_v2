@@ -34,6 +34,20 @@ namespace Blackjack.Core.Tests
             C.Set(s => s with { Screen = AppScreen.Lobby });
         }
 
+        // Exercise the real launch counter without depending on other tests' PlayerPrefs.
+        public static Rig ReturningPlayer()
+        {
+            const string key = "bj_review_sessions";
+            var previous = PlayerPrefs.GetInt(key, -1);
+            PlayerPrefs.SetInt(key, 1);
+            try { return new Rig(boot: true); }
+            finally
+            {
+                if (previous < 0) PlayerPrefs.DeleteKey(key);
+                else PlayerPrefs.SetInt(key, previous);
+            }
+        }
+
         public RoundState Round => C.State.Round;
 
         public void Advance(double seconds, double step = 0.05)
@@ -484,7 +498,7 @@ namespace Blackjack.Core.Tests
         [Test]
         public void BreakAd_comesEveryFewHands_butNeverTwiceInsideTheGap()
         {
-            _rig = new Rig();
+            _rig = Rig.ReturningPlayer();
             _rig.Ads.InterstitialReady = true;
             _rig.C.Set(s => s with { TutorialDismissed = true });
             for (var i = 1; i < AdPacing.HandsBetween; i++) _rig.C.NextHand();
@@ -499,24 +513,48 @@ namespace Blackjack.Core.Tests
             Assert.AreEqual(2, _rig.Ads.InterstitialsShown);
         }
 
-        [Test]
-        public void BreakAd_handCount_carriesOverToTheNextLaunch()
+        [TestCase(4)]
+        [TestCase(12)]
+        public void BreakAd_skipsFirstLaunchAndResumes_thenCountsHandsAcrossLaunches(int firstLaunchHands)
         {
-            _rig = new Rig();
-            _rig.C.Set(s => s with { TutorialDismissed = true });
-            for (var i = 1; i < AdPacing.HandsBetween; i++) _rig.C.NextHand();
-            _rig.Dispose();
-            _rig = new Rig(boot: true, keepPrefs: true);
-            _rig.Ads.InterstitialReady = true;
-            _rig.C.Set(s => s with { TutorialDismissed = true });
-            _rig.C.NextHand();
-            Assert.AreEqual(1, _rig.Ads.InterstitialsShown, "hands from the last session count towards the next ad");
+            const string key = "bj_review_sessions";
+            var previous = PlayerPrefs.GetInt(key, -1);
+            PlayerPrefs.DeleteKey(key);
+            try
+            {
+                _rig = new Rig(boot: true);
+                _rig.Ads.InterstitialReady = true;
+                _rig.Ads.RewardedReady = true;
+                _rig.C.Set(s => s with { TutorialDismissed = true });
+                Assert.IsTrue(_rig.C.RewardedOfferAvailable);
+                _rig.C.WatchAdForChips();
+                Assert.AreEqual(1, _rig.C.State.AdRewardsToday);
+                for (var i = 0; i < firstLaunchHands; i++)
+                {
+                    if (i == 3) { _rig.C.OnAppPaused(); _rig.C.OnAppResumed(); }
+                    _rig.C.NextHand();
+                }
+                Assert.AreEqual(0, _rig.Ads.InterstitialsShown);
+                CollectionAssert.DoesNotContain(_rig.Analytics.Events, AnalyticsEvent.BreakAdShown);
+                _rig.Dispose();
+                _rig = new Rig(boot: true, keepPrefs: true);
+                _rig.Ads.InterstitialReady = true;
+                _rig.C.Set(s => s with { TutorialDismissed = true });
+                Assert.AreEqual(0, _rig.Ads.InterstitialsShown, "never on launch");
+                _rig.C.NextHand();
+                Assert.AreEqual(1, _rig.Ads.InterstitialsShown, "only on the next eligible hand");
+            }
+            finally
+            {
+                if (previous < 0) PlayerPrefs.DeleteKey(key);
+                else PlayerPrefs.SetInt(key, previous);
+            }
         }
 
         [Test]
         public void BreakAd_opensOnTheNextHandTap_atOnce_withNoDelayAndNoInputBlock()
         {
-            _rig = new Rig();
+            _rig = Rig.ReturningPlayer();
             _rig.Ads.InterstitialReady = true;
             _rig.C.Set(s => s with { TutorialDismissed = true });
             for (var i = 1; i < AdPacing.HandsBetween; i++) _rig.C.NextHand();
@@ -528,7 +566,7 @@ namespace Blackjack.Core.Tests
         [Test]
         public void NextHand_withNoAdDue_isNotDelayed()
         {
-            _rig = new Rig();
+            _rig = Rig.ReturningPlayer();
             _rig.Ads.InterstitialReady = true;
             _rig.C.Set(s => s with { TutorialDismissed = true });
             _rig.C.NextHand();
@@ -537,7 +575,7 @@ namespace Blackjack.Core.Tests
         [Test]
         public void BreakAd_withNothingLoaded_isShownOnceOneIs()
         {
-            _rig = new Rig();
+            _rig = Rig.ReturningPlayer();
             _rig.C.Set(s => s with { TutorialDismissed = true });
             for (var i = 0; i < AdPacing.HandsBetween; i++) _rig.C.NextHand();
             Assert.AreEqual(0, _rig.Ads.InterstitialsShown);

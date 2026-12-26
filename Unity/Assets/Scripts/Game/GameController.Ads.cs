@@ -13,6 +13,9 @@ namespace Blackjack.Game
         private int _handsSinceAd;
         private DateTime? _lastBreakAdAt;
 
+        // Boot counts cold launches. Returning from the background or a video is still the same launch.
+        internal bool InterstitialsAllowed => _sessions >= 2;
+
         /// <summary>True when a rewarded video can be offered right now: cooled down, under the daily cap, and one is loaded.</summary>
         public bool RewardedOfferAvailable =>
             AdReward.IsAvailable(State.LastAdRewardAt, State.AdRewardsToday, State.AdRewardsDayKey, _now()) && _svc.Ads.RewardedReady;
@@ -103,7 +106,7 @@ namespace Blackjack.Game
             _handsSinceAd++;
             var now = _now();
             var tutorialDone = State.TutorialDismissed || State.TutorialRoundsSeen >= Tutorial.Rounds;
-            _fullscreenAd = AdPacing.IsDue(_handsSinceAd, _lastBreakAdAt, now, tutorialDone);
+            _fullscreenAd = InterstitialsAllowed && AdPacing.IsDue(_handsSinceAd, _lastBreakAdAt, now, tutorialDone);
             var shown = _fullscreenAd && _svc.Ads.ShowInterstitial(() => _fullscreenAd = false);
             if (!shown) _fullscreenAd = false;
             if (shown)

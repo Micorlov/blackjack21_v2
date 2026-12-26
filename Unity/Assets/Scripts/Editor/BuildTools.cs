@@ -28,9 +28,8 @@ namespace Blackjack.EditorTools
         private const string UploadKeyPassEnv = "BJ21_UPLOAD_KEY_PASS";
 
         public const string PackageId = "com.micorlov.blackjack21_v2";
-        // Above the Flutter app's versionCode (8) so `adb install -r` upgrades it in place.
-        public const string VersionName = "1.8.13";
-        public const int VersionCode = 25;
+        public const string VersionName = "1.8.17";
+        public const int VersionCode = 29;
 
         public static void Configure()
         {

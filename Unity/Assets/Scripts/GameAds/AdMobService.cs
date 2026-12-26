@@ -25,6 +25,7 @@ namespace Blackjack.Game.Ads
         private InterstitialAd _interstitial;
         private bool _loadingRewarded;
         private bool _loadingInterstitial;
+        private bool _allowInterstitials;
         private bool _started;
         private bool _consentChecked;
 
@@ -110,8 +111,9 @@ namespace Blackjack.Game.Ads
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void Register() => ServiceFactories.Ads = () => new AdMobService();
 
-        public void Init()
+        public void Init(bool allowInterstitials)
         {
+            _allowInterstitials = allowInterstitials;
             MobileAds.RaiseAdEventsOnUnityMainThread = true;
             // Main-thread callbacks wait for this object, which the SDK only makes when first used. Consent has to answer
             // before that on a fresh install, so without this its callback never arrives and ads never start.
@@ -222,6 +224,7 @@ namespace Blackjack.Game.Ads
 
         private void LoadInterstitial()
         {
+            if (!_allowInterstitials) return;
             if (_interstitial != null && !_interstitial.CanShowAd()) { _interstitial.Destroy(); _interstitial = null; }
             if (!_started || _interstitial != null || _loadingInterstitial) return;
             _loadingInterstitial = true;

@@ -120,7 +120,7 @@ namespace Blackjack.Core.Tests
         [Test]
         public void Interstitial_neverComesMidHand()
         {
-            _rig = new Rig();
+            _rig = Rig.ReturningPlayer();
             _rig.Ads.InterstitialReady = true;
             _rig.C.Set(s => s with { TutorialDismissed = true });
             _rig.C.EnterTable(T.Bronze);
@@ -250,7 +250,7 @@ namespace Blackjack.Core.Tests
         [Test]
         public void LowChipsOffer_isNotStackedOnABetweenHandsAd()
         {
-            _rig = new Rig();
+            _rig = Rig.ReturningPlayer();
             _rig.Ads.RewardedReady = true;
             _rig.Ads.InterstitialReady = true;
             _rig.C.Set(s => s with { TutorialDismissed = true, Round = s.Round with { Stake = T.Bronze, Chips = 20 } });
