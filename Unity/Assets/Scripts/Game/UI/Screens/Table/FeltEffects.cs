@@ -183,9 +183,12 @@ namespace Blackjack.Game.UI
         private void RefreshRibbon(RoundState r, FeltMetrics m)
         {
             var (token, title, detail, loss) = RibbonFor(r);
+            // The cards and sweep pot keep their height when the gaps on the felt shrink.
+            var top = Mathf.Max(m.Y(FeltMetrics.PrintTop) - RibbonDrop,
+                m.Y(FeltMetrics.DealerTop) + FeltMetrics.CardHeight + Theme.Xxxl);
             if (token == _ribbonToken)
             {
-                if (_ribbon != null) _ribbon.At(m.CentreX, m.Y(FeltMetrics.PrintTop) - RibbonDrop);
+                if (_ribbon != null) _ribbon.At(m.CentreX, top);
                 return;
             }
             _ribbonToken = token;
@@ -193,10 +196,10 @@ namespace Blackjack.Game.UI
             _ribbon = null;
             if (token.Length == 0) return;
 
-            var row = FeltBits.Pill(_layer, loss ? Theme.LoseOnFelt : Theme.BrassLight, out var root, null, "Ribbon", Theme.Lg, Theme.Xs);
-            Ui.Text(row, title, new TextStyle(15, Type.FeltPrint.Font, Type.FeltPrint.Tracking), Theme.PillInk, TextAlignmentOptions.Center, false);
+            var row = FeltBits.Pill(_layer, loss ? Theme.LoseOnFelt : Theme.BrassLight, out var root, null, "Ribbon", Theme.Sm, Theme.Xs);
+            Ui.Text(row, title, Type.Body.WithFont(Type.FeltPrint.Font), Theme.PillInk, TextAlignmentOptions.Center, false);
             Ui.Text(row, detail, Type.Numeral(Type.Floor), Theme.PillInk, TextAlignmentOptions.Center, false);
-            root.At(m.CentreX, m.Y(FeltMetrics.PrintTop) - RibbonDrop);
+            root.At(m.CentreX, top);
             _ribbon = root;
             _ribbonGroup = root.Ensure<CanvasGroup>();
             _ribbonGroup.alpha = 0f;

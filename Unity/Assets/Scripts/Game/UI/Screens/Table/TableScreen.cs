@@ -125,8 +125,9 @@ namespace Blackjack.Game.UI
             if (Mathf.Abs(_shownHeight - target) < 0.5f) _shownHeight = target;
             // While it eases taller the controls (anchored to the bottom) are revealed from the top for a moment.
             var room = _shownHeight;
-            var portrait = Mathf.Min(_content.rect.width * .47f, (total - HeaderHeight) * .26f,
-                (total - HeaderHeight - room) * .34f);
+            // Keep at least 61% of the space between the header and controls for the felt.
+            var portrait = Mathf.Min(_content.rect.width * .54f, (total - HeaderHeight) * .30f,
+                (total - HeaderHeight - room) * .39f);
             portrait = Mathf.Max(Theme.Space48, portrait);
             _stage.Layout(_content.rect.width, portrait);
             _portrait.preferredHeight = portrait;

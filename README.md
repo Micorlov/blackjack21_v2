@@ -42,8 +42,9 @@ A Unity (Android) blackjack game with a multi-seat table and a friends race. Fiv
   plus an export-based funnel and day-one retention report. See [growth measurement](docs/growth/README.md) and the
   [promotion plan](docs/growth/promotion-plan.md).
 
-- **Blackjack table** — multi-seat felt with dealer area, hero hand, betting, insurance,
-  splits/doubles, and settlement panels
+- **Blackjack table** — Maya appears above the felt. Her portrait adapts to the space
+  left by the betting and action controls. The table supports multiple seats, insurance,
+  splits, doubles and settlement panels.
 - **Drawn for large type** — the game is for players in their sixties and up, so the table is
   big by default rather than behind a setting: 88-unit hero cards (66 for the dealer, never under
   42x60 for the other seats), 64-unit chips, 20–24 unit action buttons, and no character anywhere
@@ -509,6 +510,9 @@ build and on a Play-distributed one. If Play's signing key ever changes, repeat 
 
 ## Assets
 
+- [Miami sunset dealer icon](play-assets/miami-21/README.md) contains the artwork and small-size
+  previews for a separate blackjack app. The current game's launcher and store icon are unchanged.
+
 - `Unity/Assets/Resources/Maya/` contains the portrait atlases, fitted body, motion data, city
   artwork, shaders and 60 English clips with 50 Hz mouth and expression tracks. Adapted from
   the owner’s `pokervsdeller/Unity` project. See [model and motion credits](Unity/Assets/Licenses/DealerPerformance.md).
@@ -591,6 +595,8 @@ lines show the SDK initialising and the anonymous sign-in.
 ## Changelog
 
 ### 2026-12-26
+- chore: Added a separate blackjack icon with Maya and a gold 21 against a Miami sunset.
+- fix: Made Maya about 15% larger at all five tables and shortened the felt slightly. Hand announcements now leave room for the sweep pot on compact screens.
 - feat: Added golden highlights, cool shadows, a soft vignette and light shafts to the lobby and all five tables, with reflections along the rail and felt.
 - fix: Maya now voices every call at the table and explains how to win the sweep pot during the tutorial.
 - fix: Betting chips now have ivory centers, beveled rims and shaded edges. Stacked chips cast soft shadows on the felt and show individually rotated edge markings.
