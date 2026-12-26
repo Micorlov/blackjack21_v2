@@ -131,7 +131,9 @@ namespace Blackjack.Game.UI
             for (int i = 0; i < 2; i++)
             {
                 int pair = (venue + i + 1) % 4;
-                _guests[i].uvRect = new Rect(.005f + .5f * (pair % 2), .505f - .5f * (pair / 2), .49f, .49f);
+                // Stop at the brass rim so the chairs in the panorama hide the pedestal.
+                // The second row is 602 px below the first on the 1254 px atlas.
+                _guests[i].uvRect = new Rect(.5f * (pair % 2), .61f - .48f * (pair / 2), .5f, .39f);
             }
             if (_actor) _actor.DressFor(venue);
         }
@@ -164,11 +166,12 @@ namespace Blackjack.Game.UI
                 sky.At(width / 2, height / 2, Vector2.one * .5f);
                 sky.sizeDelta = new Vector2(720, height * 720 / width);
                 sky.localScale = Vector3.one * (width / 720);
+                float guestWidth = Mathf.Min(height * .35f, width * .27f);
                 for (int i = 0; i < 2; i++)
                 {
                     var party = _guests[i].rectTransform;
-                    party.sizeDelta = Vector2.one * height * .25f;
-                    party.At(width * (i == 0 ? .16f : .84f), height * .49f);
+                    party.sizeDelta = new Vector2(guestWidth, guestWidth * .78f);
+                    party.At(width * (i == 0 ? .15f : .85f), height * .70f, new Vector2(.5f, 0));
                 }
                 _caption.PinTop(40, height - Theme.Sm, Theme.Md, Theme.Md);
             }

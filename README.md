@@ -535,6 +535,8 @@ build and on a Play-distributed one. If Play's signing key ever changes, repeat 
   artwork, shaders and 115 English clips with 50 Hz mouth and expression tracks. Adapted from
   the owner’s `pokervsdeller/Unity` project. See [model and motion credits](Unity/Assets/Licenses/DealerPerformance.md).
   `Scripts/Game/UI/Maya/MayaStage.cs` connects the portrait, captions, camera and table events.
+  `Guests.png` holds four pairs of background card players. The stage samples each pair down
+  to the brass table rim and keeps that edge aligned with the chairs as the room resizes.
   The dress uses the shared `BlackSatin.cginc` shader function for both the actor and the queen.
   `LivingRoom.shader` uses `VenueLighting.cginc` to simulate emission, bloom and light shafts in
   the 2D artwork. Its light positions use the original texture coordinates. Keep mipmaps enabled
@@ -620,6 +622,7 @@ lines show the SDK initialising and the anonymous sign-in.
 ## Changelog
 
 ### 2026-12-26
+- feat: Redrew the eight card players beside Maya with distinct faces, evening wear and clearer cards and chips.
 - fix: Kept “Blackjack pays 3 to 2” and the dealer rule curved and steady as the betting panel resizes.
 - feat: Maya explains when you beat the dealer but a higher hand wins the sweep pot.
 - chore: Removed Hebrew from the language picker. Devices set to Hebrew and players with Hebrew selected now use English by default.
