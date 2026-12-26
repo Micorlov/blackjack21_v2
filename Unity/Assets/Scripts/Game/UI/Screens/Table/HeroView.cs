@@ -9,7 +9,7 @@ namespace Blackjack.Game.UI
 {
     /// <summary>
     /// The hero's own place at the Seat table: the hand's total in a gold badge, 88-unit cards fanned toward the
-    /// player, the bet ring with its chips, and the balance racked on the rail. A double turns the third card
+    /// player, and the bet ring with its chips. A double turns the third card
     /// sideways; a split lays the two hands side by side, the one in play lit and the other dimmed.
     /// </summary>
     public sealed class HeroView
@@ -26,17 +26,11 @@ namespace Blackjack.Game.UI
         private const float IdleAlpha = 0.8f;
         private const float BetRingWidth = 84f, BetRingHeight = 30f, BigRingWidth = 104f, BigRingHeight = 38f;
         private const float BadgeDisc = 36f;
-        private const float RailStackGap = 5f;
         private const float SidewaysDrop = 20f;
 
         // The design's fan: each card turned a little more, the middle one lifted (CSS degrees, clockwise).
         private static readonly float[] Turn = { -5f, 4f, 9f, 13f, 16f, 18f };
         private static readonly float[] Lift = { 0f, -4f, -2f, 0f, 2f, 4f };
-        private static readonly (Color colour, int count)[] RailStacks =
-        {
-            (Theme.ChipBlack, 5), (Theme.ChipGreen, 3), (Theme.ChipRed, 2),
-        };
-
         private sealed class HandSlot
         {
             public RectTransform Root, Cards;
@@ -45,10 +39,9 @@ namespace Blackjack.Game.UI
             public RawImage Glow;
         }
 
-        private RectTransform _canvas, _badgeHost, _labelsHost, _betsHost, _rail;
+        private RectTransform _canvas, _badgeHost, _labelsHost, _betsHost;
         private Dyn _badge, _labels, _bets;
         private readonly List<HandSlot> _hands = new List<HandSlot>();
-        private CountUpText _balance;
 
         public void Build(RectTransform canvas)
         {
@@ -60,23 +53,6 @@ namespace Blackjack.Game.UI
             _badgeHost = Ui.VStack(canvas, 0, null, TextAnchor.UpperCenter, false, "HeroBadge");
             _badgeHost.FitContent(true, true);
             _badge = new Dyn(_badgeHost);
-            BuildRail();
-        }
-
-        /// <summary>The player's own chips racked on the rail, and the balance beside them.</summary>
-        private void BuildRail()
-        {
-            _rail = Ui.Node("Rail", _canvas);
-            _rail.sizeDelta = Vector2.zero;
-            var stacks = FeltBits.ChipStacks(_rail, RailStacks);
-            stacks.GetComponent<HorizontalLayoutGroup>().spacing = RailStackGap;
-            stacks.At(0, 0, new Vector2(0, 0));
-            var line = Ui.HStack(_rail, Theme.Xs, null, TextAnchor.MiddleLeft, false, "Balance");
-            line.FitContent(true, true);
-            line.At(-Theme.Xl, Theme.Xs, new Vector2(0, 1));
-            Ui.Text(line, Loc.T("railBalance"), Type.Caption.WithFont(FontKind.Sora), Theme.TextBody, TextAlignmentOptions.Left, false);
-            var figure = Ui.Text(line, "", Type.Numeral(14), Theme.Ivory, TextAlignmentOptions.Left, false);
-            _balance = CountUpText.Make(figure, 0, "$");
         }
 
         public void Refresh(AppState s, FeltMetrics m)
@@ -110,9 +86,6 @@ namespace Blackjack.Game.UI
 
             var bets = string.Join(",", r.Hands.Select(h => h.Bet)) + $"|{r.Bet}|{r.Phase}|{m.CentreX:0}|{m.Y(FeltMetrics.BetTop):0}|{Loc.Code}";
             _bets.Update(bets, host => BuildBets(host, r, m));
-
-            _rail.At(m.CentreX + Theme.Space48 + Theme.Xs, m.Y(FeltMetrics.RailChipsTop) + 22f, new Vector2(0, 0));
-            _balance.SetValue(r.Chips);
         }
 
         private HandSlot NewHand(int index)

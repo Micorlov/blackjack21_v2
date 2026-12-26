@@ -21,18 +21,18 @@ namespace Blackjack.Game.UI
             Loss,
         }
 
-        public const float SeatButtonTall = 64f;
-        public const float SeatButtonShort = 52f;
+        public const float SeatButtonTall = 52f;
+        public const float SeatButtonShort = 48f;
         private const float Lip = 4f;
 
         // Leather's rim is lighter than the leather so the button's edge keeps 3:1 against the dark room.
-        private static readonly Color LeatherFill = Theme.Hex(0xFF4A1F0F);
-        private static readonly Color LeatherRim = Theme.Hex(0xFFA8683C);
-        private static readonly Color LeatherLip = Theme.Hex(0xFF1E0A03);
-        private static readonly Color GoldFill = Theme.Hex(0xFFE2C686);
-        private static readonly Color GoldLip = Theme.Hex(0xFF7E5E24);
-        private static readonly Color GoldInkDeep = Theme.Hex(0xFF241608);
-        private static readonly Color FeltFill = Theme.Hex(0xFF184F38);
+        private static readonly Color LeatherFill = Theme.Hex(0xFF1C344E);
+        private static readonly Color LeatherRim = Theme.Hex(0xFF88A6C6);
+        private static readonly Color LeatherLip = Theme.Hex(0xFF0B1727);
+        private static readonly Color GoldFill = Theme.Hex(0xFF75E9BA);
+        private static readonly Color GoldLip = Theme.Hex(0xFF279674);
+        private static readonly Color GoldInkDeep = Theme.Hex(0xFF052C26);
+        private static readonly Color FeltFill = Theme.Hex(0xFF112D42);
 
         /// <summary>
         /// A Seat button: <paramref name="label"/> in caps (as <c>en.json</c> writes it) with an optional
@@ -46,7 +46,7 @@ namespace Blackjack.Game.UI
                 Finish.Gold => (GoldFill, (Color?)null, GoldLip, GoldInkDeep),
                 Finish.Leather => (LeatherFill, (Color?)LeatherRim, LeatherLip, Theme.Ivory),
                 Finish.Felt => (FeltFill, (Color?)Theme.Gold, Color.clear, Theme.Gold),
-                _ => (Color.clear, (Color?)Theme.LoseOnPanel.WithAlpha(0.6f), Color.clear, Theme.LoseOnPanel),
+                _ => (Theme.NavSurface, (Color?)Theme.LoseOnPanel.WithAlpha(0.85f), Color.clear, Theme.LoseOnPanel),
             };
 
             var root = Ui.Node(name, parent);

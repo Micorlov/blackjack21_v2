@@ -10,6 +10,8 @@ namespace Blackjack.Game.UI
     /// <summary>The lobby: who you are and your balance, the daily bonus, and the tables.</summary>
     public sealed class LobbyScreen : ScreenView
     {
+        private MayaStage _stage;
+        private RectTransform _portrait;
         private TextMeshProUGUI _name;
         private CountUpText _balance;
         private RectTransform _avatarHost;
@@ -23,11 +25,9 @@ namespace Blackjack.Game.UI
         public override void Build(RectTransform parent)
         {
             Root = Ui.Node("Lobby", parent).Fill();
-            var scroll = W.Scroll(Root, Ui.Pad(20, 16, 20, 24), 0, true, false, out _);
-            scroll.Fill();
-            var content = scroll.GetComponentInChildren<ScrollRect>().content;
-
-            var header = Ui.HStack(content, 12, null, TextAnchor.MiddleLeft, false, "Header");
+            var column = Ui.VStack(Root, 0, null, TextAnchor.UpperCenter, true, "LobbyColumn").Fill();
+            var top = Ui.Box(column, Theme.NavSurface, 0, "Wallet").rectTransform.Size(null, 56);
+            var header = Ui.HStack(top, Theme.Md, Ui.Pad(Theme.Lg, Theme.Sm), TextAnchor.MiddleLeft, false, "Header").Fill();
             _avatarHost = Ui.Node("Avatar", header);
             _avatarHost.Size(40, 40);
             _avatar = new Dyn(_avatarHost);
@@ -36,15 +36,21 @@ namespace Blackjack.Game.UI
             _name.rectTransform.FlexW();
             // The balance is counted in chips, so it wears one, drawn like the ones on the felt.
             W.ChipDisc(header, Theme.ChipYellow, 22);
-            var bal = Ui.Text(header, "0", 18, Theme.TextPrimary, FontKind.MonoBold, TextAlignmentOptions.Right, false);
+            var bal = Ui.Text(header, "0", 18, Theme.Gold, FontKind.SoraBold, TextAlignmentOptions.Right, false);
             _balance = CountUpText.Make(bal, 0);
 
-            Ui.Spacer(content, 24);
+            _portrait = Ui.Node("Welcome", column).Size(null, 192);
+            _stage = MayaStage.Build(_portrait, G, false);
+            var scroll = W.Scroll(column, Ui.Pad(Theme.Md, Theme.Sm, Theme.Md, Theme.Lg), 0, true, false, out var sr);
+            scroll.Flex();
+            var content = sr.content;
             _bonus = new Dyn(Ui.VStack(content, 0, null, TextAnchor.UpperLeft, true, "Bonus"));
             _reward = new Dyn(Ui.VStack(content, 0, null, TextAnchor.UpperLeft, true, "Reward"));
-            Ui.Spacer(content, 24);
-            W.SectionLabel(content, Loc.Or("sectionTables", "Tables"));
-            _tables = new Dyn(Ui.VStack(content, 10, null, TextAnchor.UpperLeft, true, "Tables"));
+            var title = Ui.HStack(content, Theme.Md, Ui.Pad(Theme.Sm, Theme.Md), TextAnchor.MiddleCenter, false, "Rooms");
+            Ui.Box(title, Theme.Gold.WithAlpha(.5f), 0).rectTransform.Size(null, 1).FlexW();
+            Ui.Text(title, Loc.Or("sectionTables", "Tables").ToUpperInvariant(), Type.Button, Theme.Gold, TextAlignmentOptions.Center, false);
+            Ui.Box(title, Theme.Gold.WithAlpha(.5f), 0).rectTransform.Size(null, 1).FlexW();
+            _tables = new Dyn(Ui.VStack(content, Theme.Sm, null, TextAnchor.UpperLeft, true, "Tables"));
         }
 
         public override void Refresh(AppState s)
@@ -82,6 +88,7 @@ namespace Blackjack.Game.UI
 
         public override void Tick()
         {
+            _stage.Layout(_portrait.rect.width, _portrait.rect.height);
             if (_state == null || Time.unscaledTime < _nextMinuteCheck) return;
             _nextMinuteCheck = Time.unscaledTime + 5f; // short: a rewarded video can finish loading a few seconds after the lobby opens
             Refresh(_state);
@@ -90,7 +97,7 @@ namespace Blackjack.Game.UI
         private void BuildReward(RectTransform host, bool ready, int left, string wait)
         {
             Ui.Spacer(host, 12);
-            var card = W.Panel(host, Ui.Pad(16, 14), 0);
+            var card = W.Panel(host, Ui.Pad(Theme.Md, Theme.Sm), 0);
             var row = Ui.HStack(card, 12, null, TextAnchor.MiddleLeft, false);
             var col = Ui.VStack(row, 2, null, TextAnchor.MiddleLeft, true);
             col.FlexW();
@@ -113,7 +120,7 @@ namespace Blackjack.Game.UI
                     : Loc.Or("bonusEveryDay", "+{chips} chips, every day", ("chips", TableCatalog.FormatChips(reward)));
             else sub = Loc.Or("bonusNextIn", "Next in {time}", ("time", _bonusLabel));
 
-            var card = W.Panel(host, Ui.Pad(16, 14), 0);
+            var card = W.Panel(host, Ui.Pad(Theme.Md, Theme.Sm), 0);
             var row = Ui.HStack(card, 12, null, TextAnchor.MiddleLeft, false);
             var col = Ui.VStack(row, 2, null, TextAnchor.MiddleLeft, true);
             col.FlexW();
@@ -132,9 +139,16 @@ namespace Blackjack.Game.UI
         private void BuildTable(RectTransform host, TableStake table, System.Collections.Generic.IReadOnlyList<Friend> here, bool recommended)
         {
             var label = Roster.PresenceLabel(here);
-            var card = Ui.Card(host, Theme.Panel, Theme.RadiusLg, recommended ? Theme.BorderStrong : Theme.Border, 1, Ui.Pad(14), 0, true, "Table_" + table.Key);
+            var card = Ui.Card(host, Theme.Panel, Theme.RadiusLg, recommended ? Theme.Gold : Theme.BorderStrong, 1, Ui.Pad(Theme.Md, Theme.Md), 0, true, "Table_" + table.Key);
             var shell = (RectTransform)card.parent;
-            var row = Ui.HStack(card, 14, null, TextAnchor.MiddleLeft, false);
+            var mask = Ui.Box(card, Color.white, Theme.RadiusLg, "CityMask");
+            mask.rectTransform.IgnoreLayout().Fill();
+            mask.gameObject.AddComponent<Mask>().showMaskGraphic = false;
+            var skyline = Ui.Node("City", mask.transform).Fill().gameObject.AddComponent<VenueImage>();
+            skyline.texture = Resources.Load<Texture2D>("Maya/Rooms");
+            skyline.uvRect = new Rect(0, .758f - .25f * MayaStage.Venue(table.Key), 1, .234f);
+            skyline.raycastTarget = false;
+            var row = Ui.HStack(card, Theme.Sm, null, TextAnchor.MiddleLeft, false);
             // Each room is marked by the chip its minimum bet is made of: the colour the player will be stacking there.
             W.ChipDisc(row, Theme.ChipColor(table.Min), 28);
             var col = Ui.VStack(row, 2, null, TextAnchor.MiddleLeft, true);
@@ -144,12 +158,12 @@ namespace Blackjack.Game.UI
                 "bronze" => Loc.T("gameBronzeTable"), "silver" => Loc.T("gameSilverTable"), "vip" => Loc.T("gameVipTable"),
                 "trio" => Loc.T("gameTrioTable"), "headsup" => Loc.T("gameHeadsUpTable"), _ => table.Name,
             };
-            Ui.Text(col, title, 17, Theme.TextPrimary, FontKind.SoraBold, TextAlignmentOptions.Left, false);
+            Ui.Text(col, title, Type.Title, Theme.TextPrimary, TextAlignmentOptions.Left, false).Shrink();
             var range = $"${TableCatalog.FormatChips(table.Min)} – ${TableCatalog.FormatChips(table.Max)}";
             // The smaller rooms say what is different about them; the classic ladder needs no note.
             var note = table.Key switch { "trio" => Loc.T("lobbyTrioNote"), "headsup" => Loc.T("lobbyHeadsUpNote"), _ => "" };
             if (note.Length > 0) range += " · " + note;
-            Ui.Text(col, label.Length == 0 ? range : range + " · " + label, 13, label.Length == 0 ? Theme.TextMuted : Theme.Gold,
+            Ui.Text(col, label.Length == 0 ? range : range + " · " + label, 13, label.Length == 0 ? Theme.TextPrimary : Theme.Gold,
                 FontKind.Sora, TextAlignmentOptions.TopLeft, true);
 
             if (here.Count > 0)
@@ -158,8 +172,7 @@ namespace Blackjack.Game.UI
                 foreach (var f in here.Take(3)) W.Avatar(faces, f.Initial, Theme.Gold, 28);
             }
             var tap = (Action)(() => G.EnterTable(table));
-            if (recommended) W.GoldButton(row, Loc.Or("play", "Play"), tap, 10, 20, 14);
-            else W.Icon(row, "chevron_right", 24, Theme.TextFaint);
+            W.GoldButton(row, Loc.Or("play", "Play"), tap, Theme.Sm, Theme.Lg, Type.Body.Size);
             shell.MakePressable(tap);
             shell.GetComponent<Image>().raycastTarget = true;
         }

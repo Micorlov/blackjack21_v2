@@ -29,9 +29,9 @@ namespace Blackjack.Game.UI
         /// <summary>The smallest size any character may have on screen, in canvas units.</summary>
         public const float Floor = 12f;
 
-        public static readonly TextStyle Display = new TextStyle(40, FontKind.SerifItalic);
-        public static readonly TextStyle H1 = new TextStyle(32, FontKind.SerifItalic);
-        public static readonly TextStyle H2 = new TextStyle(24, FontKind.SerifItalic);
+        public static readonly TextStyle Display = new TextStyle(40, FontKind.SoraBold);
+        public static readonly TextStyle H1 = new TextStyle(32, FontKind.SoraBold);
+        public static readonly TextStyle H2 = new TextStyle(24, FontKind.SoraBold);
         public static readonly TextStyle Title = new TextStyle(17, FontKind.SoraBold);
 
         /// <summary>Button captions: a title's size, tracked out a little, written in caps in <c>en.json</c>.</summary>
@@ -50,7 +50,7 @@ namespace Blackjack.Game.UI
             : new TextStyle(13, FontKind.SoraBold);
 
         /// <summary>The felt's second line ("Dealer stands on all 17s") in the italic serif.</summary>
-        public static readonly TextStyle FeltNote = new TextStyle(13, FontKind.SerifItalic);
+        public static readonly TextStyle FeltNote = new TextStyle(13, FontKind.SoraBold);
 
         /// <summary>Figures (chips, totals, timers) in Space Mono, never below the floor.</summary>
         public static TextStyle Numeral(float size, bool bold = true) =>

@@ -27,7 +27,7 @@ namespace Blackjack.Game.UI
             // The step between first_open and the entry choice; without these the funnel cannot show who stops here.
             g.Services.Analytics?.LogEvent(AnalyticsEvent.TermsShown);
             var root = Ui.Node("Accept", parent).Fill();
-            var table = Ui.Box(root, Theme.Felt, 0, "Table");
+            var table = Ui.Box(root, Theme.NavSurface, 0, "Table");
             table.rectTransform.Fill();
             table.raycastTarget = true; // swallows every tap behind the screen
             Ui.Box(root, Color.black.WithAlpha(0.68f), 0, "Dim").rectTransform.Fill();
@@ -52,7 +52,7 @@ namespace Blackjack.Game.UI
             body.gameObject.AddComponent<LinkTap>().Init(body, id => g.Services.Platform?.OpenUrl(id == "terms" ? TermsUrl : PrivacyUrl));
 
             Ui.Spacer(card, Theme.Xxxl);
-            W.ActionPill(card, Loc.Or("acceptButton", "ACCEPT"), Theme.Gold, Theme.ChipGreen, Theme.TextPrimary, () =>
+            W.GoldButton(card, Loc.Or("acceptButton", "ACCEPT"), () =>
             {
                 PlayerPrefs.SetInt(Pref, 1);
                 PlayerPrefs.Save();

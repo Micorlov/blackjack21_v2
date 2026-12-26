@@ -16,14 +16,14 @@ namespace Blackjack.Game.UI
 
         public static Color WithAlpha(this Color c, float alpha) => new Color(c.r, c.g, c.b, alpha);
 
-        // Shell / backgrounds: The Seat's room — near-black browns, leather-dark panels, warm keylines.
-        public static readonly Color ShellBlack = Hex(0xFF0E0805);
-        public static readonly Color Surface = Hex(0xFF140A05);
-        public static readonly Color Panel = Hex(0xFF22120A);
-        public static readonly Color NavSurface = Hex(0xFF1A0D06);
-        public static readonly Color Border = Hex(0xFF3D2618);
+        // Shell / backgrounds: Maya’s navy room, gold accents and mint actions.
+        public static readonly Color ShellBlack = Hex(0xFF071221);
+        public static readonly Color Surface = Hex(0xFF091625);
+        public static readonly Color Panel = Hex(0xFF11263E);
+        public static readonly Color NavSurface = Hex(0xFF0E2035);
+        public static readonly Color Border = Hex(0xFF334D69);
         /// <summary>A keyline that must read as a boundary: 3:1 or more against Panel and Surface.</summary>
-        public static readonly Color BorderStrong = Hex(0xFF9A7A5C);
+        public static readonly Color BorderStrong = Hex(0xFF7999B7);
 
         // Felt
         public static readonly Color Felt = Hex(0xFF175943);
@@ -31,20 +31,20 @@ namespace Blackjack.Game.UI
         public static readonly Color FeltDarkest = Hex(0xFF0A2018);
 
         // Text
-        public static readonly Color TextPrimary = Hex(0xFFF4EBD8);
-        public static readonly Color TextMuted = Hex(0xFFCFC4AE);
-        public static readonly Color TextLabel = Hex(0xFFC9BDA4);
-        public static readonly Color TextFaint = Hex(0xFFB3A68E);
-        public static readonly Color TextBody = Hex(0xFFD8D3C6);
+        public static readonly Color TextPrimary = Hex(0xFFF7FAFF);
+        public static readonly Color TextMuted = Hex(0xFFC5D5E6);
+        public static readonly Color TextLabel = Hex(0xFFC2D5EB);
+        public static readonly Color TextFaint = Hex(0xFFACC1D8);
+        public static readonly Color TextBody = Hex(0xFFDCE9F8);
 
         // Gold accent
-        public static readonly Color GoldLight = Hex(0xFFEBD7A0);
-        public static readonly Color Gold = Hex(0xFFDCBF7A);
+        public static readonly Color GoldLight = Hex(0xFFFFE4A4);
+        public static readonly Color Gold = Hex(0xFFFFD167);
         public static readonly Color GoldDark = Hex(0xFFC9A75C);
         public static readonly Color GoldInk = Hex(0xFF1A1408);
 
         // Results
-        public static readonly Color Win = Hex(0xFF4FAE8E);
+        public static readonly Color Win = Hex(0xFF75E9BA);
         public static readonly Color WinLight = Hex(0xFF9FE6C9);
         public static readonly Color Lose = Hex(0xFFC1503F);
         public static readonly Color LoseLight = Hex(0xFFF2B0A5);
@@ -55,10 +55,10 @@ namespace Blackjack.Game.UI
         // Cards
         public static readonly Color CardFaceTop = Hex(0xFFFFFDF8);
         public static readonly Color CardFaceBottom = Hex(0xFFF0E9D9);
-        public static readonly Color CardRed = Hex(0xFFA51D28);
-        public static readonly Color CardBlack = Hex(0xFF141210);
+        public static readonly Color CardRed = Hex(0xFFA10B29);
+        public static readonly Color CardBlack = Hex(0xFF09192D);
 
-        public static readonly Color Scrim = Hex(0xFF050302);
+        public static readonly Color Scrim = Hex(0xFF030913);
 
         /// <summary>Google's own blue, only on the Google sign-in button, at the shade that keeps 4.5:1 on white.</summary>
         public static readonly Color GoogleBlue = Hex(0xFF1967D2);
@@ -67,8 +67,8 @@ namespace Blackjack.Game.UI
         public static readonly Color Silver = Hex(0xFF9FB8C9);
 
         // The Seat: the room around the table, the wooden edge, the padded leather rail and the brass fittings.
-        public static readonly Color Room = Hex(0xFF1C0F07);
-        public static readonly Color RoomDeep = Hex(0xFF0E0805);
+        public static readonly Color Room = Hex(0xFF102943);
+        public static readonly Color RoomDeep = Hex(0xFF071221);
         public static readonly Color Wood = Hex(0xFF8A5530);
         public static readonly Color WoodDark = Hex(0xFF4A2812);
         public static readonly Color Leather = Hex(0xFF6A321A);
@@ -76,8 +76,8 @@ namespace Blackjack.Game.UI
         public static readonly Color Stitch = Hex(0xFFF0D2AA);
         public static readonly Color Brass = Hex(0xFFCDA65A);
         public static readonly Color BrassLight = Hex(0xFFF2DCA0);
-        public static readonly Color Ivory = Hex(0xFFF4EBD8);
-        public static readonly Color FeltPrint = Hex(0xFFE6C77A);
+        public static readonly Color Ivory = Hex(0xFFF7FAFF);
+        public static readonly Color FeltPrint = Hex(0xFFFFDD90);
         public static readonly Color PillInk = Hex(0xFF1A1206);
 
         // Text that sits straight on the felt or on a leather/wood panel needs lighter tones than on the dark
@@ -116,7 +116,7 @@ namespace Blackjack.Game.UI
 
         public static readonly Color[] SeatColors =
         {
-            Hex(0xFFC86A9E), Hex(0xFF4FAE8E), Hex(0xFF8A9BB8), Hex(0xFFE0A050),
+            Hex(0xFFC86A9E), Hex(0xFF75E9BA), Hex(0xFF8A9BB8), Hex(0xFFE0A050),
         };
 
         // Deep enough (or light enough) that an initial in ivory or ink keeps 4.5:1 on every one.

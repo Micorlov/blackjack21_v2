@@ -60,6 +60,7 @@ namespace Blackjack.Game
                 Cancel(ref _dealerTotalTimer);
                 FinishDealerWithoutPacing();
             }
+            StopTableSpeech();
             ReportScore();
         }
 
@@ -116,6 +117,7 @@ namespace Blackjack.Game
         public void DealRound()
         {
             if (!RoundEngine.CanDeal(Round)) return;
+            StopTableSpeech();
             var prev = Round;
             var next = RoundEngine.Deal(prev, _shoe, SeatNames());
             PlaySfx(GameSfx.Deal);
@@ -513,8 +515,16 @@ namespace Blackjack.Game
 
         // ---- next hand / tutorial / rebuy -----------------------------------------------------------
 
+        private void StopTableSpeech()
+        {
+            CancelVoiceTimers();
+            Cancel(ref _dealerTotalTimer);
+            _svc.Sound.SilenceVoice();
+        }
+
         public void NextHand()
         {
+            StopTableSpeech();
             // The tutorial advances here rather than at settlement, so the last card of a hand is still the recap.
             var tutorialSeen = Math.Min(State.TutorialRoundsSeen + 1, Tutorial.Rounds);
             var tutorialAdvanced = tutorialSeen != State.TutorialRoundsSeen;

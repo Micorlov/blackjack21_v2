@@ -1,13 +1,21 @@
 # blackjack21_v2
 
-A Unity (Android) blackjack game with a multi-seat table and a friends race. Four tabs, one felt, no shop.
+A Unity (Android) blackjack game with a multi-seat table and a friends race. Five tables, four city backdrops and Maya as the dealer.
 
 > **Contributor rule:** every change to this project must update this file in the same
 > commit. See [CLAUDE.md](CLAUDE.md) for the exact requirements.
 
 ## Features
 
-- **First-launch ACCEPT screen** (`AcceptScreen`, worldwide, once): "READY TO PLAY?" over the dimmed table, with the Terms of
+- **Meet Maya** on the welcome screen or in the lobby. Tap her portrait to hear her introduction
+  and stories. At the table, tap her or the three dots to hear a comment or replay the result.
+  The character follows the deal and reacts after the hole card turns. English captions remain
+  available with voice or sound turned off. All dialogue runs locally.
+- **City tables** use the existing stakes and seat counts. Bronze and Heads-Up use Miami,
+  Silver uses Las Vegas, Trio uses Monaco and VIP uses Dubai. Maya wears black satin in every
+  venue. The balance stays in the header while playing.
+
+- **First-launch ACCEPT screen** (`AcceptScreen`, worldwide, once): "READY TO PLAY?" on the navy welcome screen, with the Terms of
   Service and Privacy Policy as red underlined links that open `https://blackjack21-v2.web.app/privacy-policy.html` (the
   site has no separate Terms page, so both links use it; the in-app Terms page still exists in Settings). The game, the ad
   SDK and therefore Google's consent form (EEA, UK, Switzerland only) wait until ACCEPT is tapped; acceptance is kept in
@@ -18,7 +26,7 @@ A Unity (Android) blackjack game with a multi-seat table and a friends race. Fou
   ad opens at once on the Next Hand tap, with no delay and no input blocker. **Rewarded video for chips:** a lobby card "Watch an ad for free chips" and a route in
   the Out of chips sheet each pay **500 play chips** for a video watched through, with a **30-minute cooldown** and at most
   **5 per local day** (`AdReward`). **Out of chips means the video and nothing else:** while a video can play, the table's
-  button under the chips and the Out of chips sheet each show one gold "Watch a video for 500 chips" button; the free rebuy,
+  button under the chips and the Out of chips sheet each show one mint "Watch a video for 500 chips" button; the free rebuy,
   daily bonus and invite routes appear only when no video can play (none loaded, cooling down, or the daily cap is reached),
   so a player is never left without a way back. When the stack falls under **3 minimum bets** between hands, a dismissible sheet offers
   the same video once per dip ("No thanks" closes it; nothing plays unless tapped). **Banner:** one adaptive banner at the
@@ -38,20 +46,17 @@ A Unity (Android) blackjack game with a multi-seat table and a friends race. Fou
   42x60 for the other seats), 64-unit chips, 20–24 unit action buttons, and no character anywhere
   smaller than 12 units on screen — the felt's scaling included, which `RulesAudit` checks on four
   phone sizes. A short phone squeezes the gaps on the felt before it shrinks a single card
-- **The Seat** — the whole app is drawn as a first-person seat at a casino table
-  (`docs/design-concepts/the-seat/`): a dark room with warm lamps, a wooden dealer's edge, green felt with
-  its print curved along the table, a stitched leather rail, the dealer's tray, shoe and discard holder, and
-  every screen in the same browns, brass gold and ivory. Court cards carry drawn art (a crown for K, a tiara for Q, a
-  plumed cap for J); the felt holds one size for a whole hand and fades its print back while cards are out; lobby
-  rooms are marked by the chip their minimum bet is made of. Portrait only
-- **Hero acts last** — every opponent seat (Maya, Jordan, Sam and Priya, right to left across the felt)
+- **Cards and chips** use the original blackjack ranks and suits. The deck has a navy back with
+  a gold spade. Larger queens carry Maya’s portrait. Each lobby row shows the city skyline and
+  a chip for the minimum bet.
+- **Hero acts last** — every opponent seat (Mia, Jordan, Sam and Priya, right to left across the felt)
   plays before you, then you decide with their busts and totals on the table, then the dealer. A bust,
   surrender or natural on your side goes straight to the dealer; the seats have already played and their
   forfeited bets reach the sweep pot. A dealer natural still ends the hand before anyone acts. The seats
   keep the casino layout (first base on the right of the felt)
 - **Five tables, three seatings** — the lobby lists Bronze ($25-$500), Silver ($100-$1,000) and VIP ($500-$5,000), the
   classic 5-seat rooms (you plus four opponents, sweep pot), then two smaller rooms: **Trio Table** ($50-$1,000), you plus
-  two opponents (Maya and Jordan, first and third base) with the sweep pot, and **Heads-Up** ($100-$2,000), you against the
+  two opponents (Mia and Jordan, first and third base) with the sweep pot, and **Heads-Up** ($100-$2,000), you against the
   dealer alone with no sweep pot at all (no pill, no pot call-out, no pot line on the result sheet). The hero still acts
   last among the seats in every room that has any, then the dealer. A room is a `TableStake` with `Opponents` and
   `SweepPot`; the lobby only ever *recommends* from the classic three. All rooms are open from the start; the lobby cards
@@ -174,22 +179,16 @@ A Unity (Android) blackjack game with a multi-seat table and a friends race. Fou
   also replays the three-hand tutorial
 - **Stats** — this session and all time (hands, wins, win rate, blackjacks, streaks) plus the
   last ten hands as a colour-and-glyph strip
-- **A calm dark theme** — one flat gold accent on near-neutral charcoal surfaces; no gradients,
-  glows or letter-spaced capitals outside the felt. Four bottom tabs: Home, Stats, Friends,
-  Settings
+- **Navy interface** with gold totals, mint action buttons and four tabs for Home, Stats, Friends and Settings.
 - **Sound effects** — deal, chip, turn, win, lose, push, and blackjack cues, plus spoken
   "Stand"/"Bust" voice lines when an NPC seat finishes its turn
-- **Spoken results** — every settled hand plays its outcome tone and then says the result:
-  "Blackjack! You win, versus the dealer" on a natural — "Blackjack! You win, and take the sweep
-  pot" when that natural sweeps — "You win, versus the dealer, and take the sweep pot" when any
-  other hand sweeps the table, "Push" when the bet comes back, otherwise "You win, versus the
-  dealer" or "Player lost". Taking the pot is followed by a drum flourish. A blackjack used to
-  settle under a generic "Big win" that named neither the hand nor the pot
+- **Spoken results** follow the outcome tone. Maya reacts to a win, loss, push, sweep or natural.
+  The result sheet shows the exact payout. A sweep adds a drum flourish after the voice.
 - **Spoken pot** — once every opponent seat has played and the figure has stopped moving, the
   dealer pill is read aloud: "Sweep pot, three hundred seventy five dollars", a second ahead of
   your own hand total. When no seat has forfeited a bet there is nothing to sweep, and the voice
   says what the pill says — "No sweep pot"
-- **Spoken dealer** — the dealer says what it holds as it plays: "Dealer has fourteen" as the hole
+- **Spoken dealer totals** — the separate table announcer reads each total: "Dealer has fourteen" as the hole
   card turns over, then just the running total after every card it draws — "eighteen… twenty two"
   — since naming it once is enough. A natural is called by name ("Dealer has blackjack") and going
   over is called as what it is ("Dealer busts"), each with the result following it. The dealer
@@ -204,7 +203,7 @@ A Unity (Android) blackjack game with a multi-seat table and a friends race. Fou
 - **Dealer waits for the room** — the hole card turns over and the dealer then holds its two
   cards for two full seconds before drawing, so the spoken call-out of the hand you just
   finished is never talked over by the dealer's turn
-- **One voice at a time** — every spoken line shares one channel and waits its turn: a seat's
+- **One voice at a time** — Maya and the announcer share a queue. Game calls take priority over optional comments. A seat's
   "Stand"/"Bust" never starts until the hand total before it has finished the word it is on. A
   line held more than 3s past its cue is dropped rather than said late
 - **Voice toggle** — every spoken call-out above (hand totals, results, the sweep pot, and the
@@ -283,7 +282,7 @@ Unity/
 │   ├── Scripts/GameFirebase/  # Firebase-backed services, compiled only when FIREBASE_SDK is defined
 │   ├── Scripts/GameAds/       # AdMob service with consent, compiled only when ADMOB_SDK is defined
 │   ├── Scripts/Editor/        # BuildTools (configure + Android build), ProjectSetup, audio import
-│   ├── Resources/             # Locales (10 JSON files), Sfx (+ spoken amounts), Fonts, Felt shader
+│   ├── Resources/             # Locales (10 JSON files), Sfx (+ spoken amounts), Fonts, Maya
 │   ├── Plugins/Android/       # BlackjackExtras.androidlib: permissions, invite-link intent filter, GoogleIdToken.java (Google account picker)
 │   └── Tests/                 # EditMode (NUnit) and PlayMode (offscreen screenshots)
 ├── tools/                     # install_firebase.sh, install_admob.sh, unpack_unitypackage.py
@@ -517,8 +516,14 @@ build and on a Play-distributed one. If Play's signing key ever changes, repeat 
 
 ## Assets
 
+- `Unity/Assets/Resources/Maya/` contains the portrait atlases, fitted body, motion data, city
+  artwork, shaders and 18 English clips with 50 Hz mouth and expression tracks. Adapted from
+  the owner’s `pokervsdeller/Unity` project. See [model and motion credits](Unity/Assets/Licenses/DealerPerformance.md).
+  `Scripts/Game/UI/Maya/MayaStage.cs` connects the portrait, captions, camera and table events.
+  The dress uses the shared `BlackSatin.cginc` shader function for both the actor and the queen.
+
 - `Unity/Assets/Resources/Locales/*.json` — the 10 UI languages (en, he, ar, es, fr, de, pt, ru, ja, zh),
-  202 keys each; `ar` and `he` render right-to-left.
+  with right-to-left layout for `ar` and `he`.
 - `Unity/Assets/Resources/Sfx/` — sound effects and the spoken call-outs (`Sfx/num/` holds the spoken
   amounts, so adding a clip is just adding the file).
 - `Unity/Assets/Resources/Fonts/` — Sora (Regular/SemiBold/Bold static instances), Instrument Serif
@@ -586,6 +591,9 @@ A Core change is not done until the EditMode suite passes. Check on a device or 
 lines show the SDK initialising and the anonymous sign-in.
 
 ## Changelog
+
+### 2026-12-26
+- feat: Added Maya in black satin, voiced reactions with lip sync, city panoramas, a new lobby and redesigned blackjack tables. Renamed the practice player to Mia so she is distinct from the dealer.
 
 ### 2026-12-11
 - docs: the second vertical ad now shows the app icon in a banner ("Free on Google Play") during all gameplay; the banner is shared in `marketing/brand_banner.py` and is a fixed rule for every promo video

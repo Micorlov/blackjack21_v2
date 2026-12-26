@@ -1,0 +1,255 @@
+using Blackjack.Core;
+using Blackjack.Game.Services;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Blackjack.Game.UI
+{
+    /// <summary>One front-facing portrait per cached screen. Only the visible screen renders.</summary>
+    public sealed class MayaStage : MonoBehaviour
+    {
+        private static readonly string[] Cities = { "Miami", "Vegas", "Monaco", "Dubai" };
+        private static readonly string[] Conversation = { "mayaHello", "mayaVegas", "mayaQueen", "mayaHearts", "mayaCompany", "mayaBold" };
+        public static int Venue(string stake) => stake switch
+        {
+            "silver" => 1, "trio" => 2, "vip" => 3, _ => 0
+        };
+
+        private GameController _game;
+        private UnitySoundService _sound;
+        private RawImage _room, _cloth;
+        private readonly RawImage[] _guests = new RawImage[2];
+        private Neon _neon;
+        private Material _light;
+        private DealerActor _actor;
+        private TextMeshProUGUI _subtitle;
+        private RectTransform _caption, _body, _tap;
+        private int _venue = -1, _story;
+        private float _silentUntil, _reactAt = -1;
+        private RoundState _prior;
+        private bool _table, _greeted;
+        private string _silentKey, _displayed;
+        private Vector2 _size;
+
+        public static MayaStage Build(RectTransform parent, GameController game, bool table, float header = 0)
+        {
+            var stage = parent.gameObject.AddComponent<MayaStage>();
+            stage.Init(table ? Ui.Node("Room", parent).Fill(0, header) : parent, game, table);
+            return stage;
+        }
+
+        private void Init(RectTransform root, GameController game, bool table)
+        {
+            _game = game;
+            _sound = game.Services.Sound as UnitySoundService;
+            _table = table;
+            _room = W.Raw(root, null, "Panorama");
+            if (table)
+            {
+                _room.uvRect = new Rect(0, .74f, 1, .26f);
+                _light = new Material(Resources.Load<Shader>("Maya/LivingRoom"));
+                _room.material = _light;
+                _cloth = W.Raw(root, null, "Cloth");
+                _cloth.uvRect = new Rect(0, 0, 1, .74f);
+                var fade = Ui.Node("Fade", root).Fill().gameObject.AddComponent<VenueImage>();
+                fade.rectTransform.anchorMax = new Vector2(1, .49f);
+                fade.color = Theme.ShellBlack;
+                fade.vertical = true;
+                fade.raycastTarget = false;
+                for (int i = 0; i < 2; i++)
+                    _guests[i] = W.Raw(root, Resources.Load<Texture2D>("Maya/Guests"), "Guests");
+                _neon = Ui.Node("Skyline", root).gameObject.AddComponent<Neon>();
+            }
+            else
+            {
+                _room.rectTransform.Fill();
+                _room.uvRect = new Rect(.06f, .78f, .88f, .215f);
+                var shade = Ui.Node("Shade", root).Fill().gameObject.AddComponent<VenueImage>();
+                shade.color = Theme.ShellBlack;
+                shade.raycastTarget = false;
+                var logo = Ui.Node("Blackjack21", root).Fill();
+                logo.anchorMax = new Vector2(.53f, 1);
+                Ui.Text(logo, "BLACKJACK", Type.H2.WithTracking(1), Theme.TextPrimary, TextAlignmentOptions.Center, false)
+                    .Shrink().rectTransform.PinTop(42, Theme.Xl, Theme.Sm, Theme.Sm);
+                Ui.Text(logo, "21", Type.Display, Theme.Gold, TextAlignmentOptions.Center, false)
+                    .rectTransform.PinTop(56, 62);
+                var meet = Ui.Box(logo, Theme.ShellBlack, Theme.RadiusPill, "MeetMaya");
+                meet.rectTransform.PinBottom(38, Theme.Lg, Theme.Xl, Theme.Xl);
+                Ui.Text(meet.transform, Loc.T("meetMaya"), Type.Body.WithFont(FontKind.SoraBold), Theme.Gold, TextAlignmentOptions.Center, false)
+                    .Shrink().rectTransform.Fill(Theme.Sm, 0, Theme.Sm);
+            }
+            _body = Ui.Node("Maya", root);
+            _tap = Ui.Box(root, Color.clear, 0, "TalkToMaya").rectTransform;
+            _tap.GetComponent<Image>().raycastTarget = true;
+            _tap.MakePressable(Talk);
+            if (table)
+            {
+                var dots = Ui.Box(_tap, Theme.Panel.WithAlpha(.92f), Theme.RadiusPill, "Talk");
+                dots.rectTransform.Pin(Vector2.one, Vector2.one, new Vector2(0, -Theme.Sm), new Vector2(40, 28));
+                for (int i = -1; i <= 1; i++)
+                    W.Dot(dots.transform, 5, Theme.Gold).rectTransform.PinCentre(new Vector2(i * 9, 0), Vector2.one * 5);
+            }
+            _caption = Ui.Box(root, Theme.ShellBlack.WithAlpha(.96f), Theme.RadiusMd, "Subtitles").rectTransform;
+            _subtitle = Ui.Text(_caption, "", Type.BodySm.WithFont(FontKind.SoraSemiBold), Theme.TextPrimary,
+                TextAlignmentOptions.Center, true);
+            _subtitle.rectTransform.Fill(Theme.Sm, 0, Theme.Sm);
+            _caption.gameObject.SetActive(false);
+            Dress(0);
+        }
+
+        private void Dress(int venue)
+        {
+            if (_venue == venue) return;
+            _venue = venue;
+            _room.texture = Resources.Load<Texture2D>("Maya/" + Cities[venue]);
+            if (!_table) return;
+            _cloth.texture = _room.texture;
+            _light.SetFloat("_Venue", venue);
+            _neon.city = venue;
+            for (int i = 0; i < 2; i++)
+            {
+                int pair = (venue + i + 1) % 4;
+                _guests[i].uvRect = new Rect(.005f + .5f * (pair % 2), .505f - .5f * (pair / 2), .49f, .49f);
+            }
+            if (_actor) _actor.DressFor(venue);
+        }
+
+        // The panorama and felt share a seam under Maya's wrists. A short screen
+        // can give space back to the controls without stretching her portrait.
+        public void Layout(float width, float height)
+        {
+            if (width < 1 || height < 1 || _size == new Vector2(width, height)) return;
+            _size = new Vector2(width, height);
+            float size = _table ? height - Theme.Xs : Mathf.Min(height * 1.52f, width * .82f);
+            float centre = width * (_table ? .5f : .75f);
+            float visible = _table ? 1 : (height - Theme.Xs) / size;
+            float right = Mathf.Min(1, .5f + (width - centre) / size);
+            _body.At(centre, Theme.Xs + size / 2, Vector2.one * .5f);
+            _body.sizeDelta = Vector2.one * size;
+            if (!_actor)
+            {
+                _actor = _body.gameObject.AddComponent<DealerActor>();
+                _actor.Bind(_sound ? _sound.DealerVoice : null, false, visible, right);
+                _actor.DressFor(_venue);
+            }
+            else _actor.Resize(size, visible, right);
+            if (_table)
+            {
+                _room.rectTransform.PinTop(height);
+                _cloth.rectTransform.Fill(0, height - .5f, 0, 0);
+                _tap.PinTop(height, 0, width * .24f, width * .20f);
+                var sky = _neon.rectTransform;
+                sky.At(width / 2, height / 2, Vector2.one * .5f);
+                sky.sizeDelta = new Vector2(720, height * 720 / width);
+                sky.localScale = Vector3.one * (width / 720);
+                for (int i = 0; i < 2; i++)
+                {
+                    var party = _guests[i].rectTransform;
+                    party.sizeDelta = Vector2.one * height * .25f;
+                    party.At(width * (i == 0 ? .16f : .84f), height * .49f);
+                }
+                _caption.PinTop(40, height - Theme.Sm, Theme.Md, Theme.Md);
+            }
+            else
+            {
+                _tap.Fill();
+                _caption.PinBottom(42, Theme.Xs, Theme.Sm, Theme.Sm);
+            }
+        }
+
+        public void Refresh(RoundState hand)
+        {
+            Dress(Venue(hand.Stake?.Key));
+            // The betting call sits directly on the pool of light beneath the rail.
+            _cloth.color = hand.Phase == RoundPhase.Betting ? Color.Lerp(Color.black, Color.white, .60f) : Color.white;
+            if (_prior == null && hand.Phase == RoundPhase.Betting)
+            {
+                Say(!_greeted ? "quickCall" : hand.Stake?.Key == "headsup" ? "deal" : _story > 0 ? "return" : "welcome");
+                _greeted = true;
+            }
+            if (_prior != null && _prior.Phase == RoundPhase.Betting && hand.DealerHand.Count > 0)
+            {
+                _silentKey = null;
+                if (_actor) _actor.DealCards();
+            }
+            else if (_actor && _prior != null && (_prior.ActingSeat != hand.ActingSeat ||
+                _prior.DealerHand.Count != hand.DealerHand.Count || _prior.ActiveHand.Cards.Count != hand.ActiveHand.Cards.Count))
+            {
+                _actor.WatchCards(hand.ActingSeat.HasValue ? (hand.ActingSeat.Value < 2 ? .8f : -.8f) : 0);
+            }
+            if (hand.Phase == RoundPhase.Settlement && _prior?.Phase != hand.Phase)
+                _reactAt = Time.unscaledTime + (_prior?.HoleRevealed == true ? 0 : .5f);
+            if (hand.Phase != RoundPhase.Settlement) _reactAt = -1;
+            if (_prior?.Phase == RoundPhase.Settlement && hand.Phase != RoundPhase.Settlement) _silentKey = null;
+            _prior = hand;
+        }
+
+        public DealerActor Dealer => _actor;
+        public bool ShowingCaption => _caption.gameObject.activeSelf;
+        private bool Audible => _sound && _game.State.VoiceOn && _game.State.SoundOn;
+
+        private string Result()
+        {
+            if (_prior.MessageType == MessageType.Lose) return "mayaKind";
+            if (_prior.MessageType != MessageType.Win) return "even";
+            if (_prior.Message.StartsWith("Blackjack")) return "rareHand";
+            return _prior.SweepInfo?.HeroTook == true ? "win3" : "you";
+        }
+
+        private void Talk()
+        {
+            if (!_table || _prior?.Phase == RoundPhase.Betting)
+            {
+                Say(Conversation[_story++ % Conversation.Length]);
+                return;
+            }
+            if (_reactAt >= 0 || _prior == null) return;
+            switch (_prior.Phase)
+            {
+                case RoundPhase.Settlement: Say(_prior.MessageType == MessageType.Lose ? "dealer" : Result()); break;
+                case RoundPhase.Playing: Say(_prior.Hands.Count > 1 ? "mayaSplit" : "mayaFocus"); break;
+                default: Say("mayaBold"); break;
+            }
+        }
+
+        private void Say(string key)
+        {
+            if (Audible && _sound.Comment(key)) { _silentKey = null; return; }
+            _silentKey = key;
+            _silentUntil = Time.unscaledTime + 3.5f;
+        }
+
+        private void Update()
+        {
+            if (!_actor) return;
+            if (_reactAt >= 0 && Time.unscaledTime >= _reactAt)
+            {
+                _reactAt = -1;
+                var result = Result();
+                _actor.Respond(_prior.MessageType, result == "rareHand");
+                if (!Audible) Say(result);
+            }
+            var voice = _sound ? _sound.DealerVoice : null;
+            string key = voice && voice.isPlaying && Time.realtimeSinceStartupAsDouble >= _sound.DealerStartsAt
+                ? voice.clip.name : Time.unscaledTime < _silentUntil ? _silentKey : null;
+            if (_displayed == key) return;
+            _displayed = key;
+            _caption.gameObject.SetActive(key != null);
+            if (key != null) _subtitle.text = DealerActor.Caption(key);
+        }
+
+        private void OnDisable()
+        {
+            _reactAt = -1;
+            _prior = null;
+            _silentKey = null;
+            if (_sound && _sound.DealerVoice && _sound.DealerVoice.isPlaying) _sound.SilenceVoice();
+        }
+
+        private void OnDestroy()
+        {
+            if (_light) Destroy(_light);
+        }
+    }
+}

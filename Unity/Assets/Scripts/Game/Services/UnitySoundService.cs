@@ -28,6 +28,11 @@ namespace Blackjack.Game.Services
             { GameVoice.PlayerPot, "player_pot" }, { GameVoice.NpcStand, "npc_stand" }, { GameVoice.NpcBust, "npc_bust" },
         };
 
+        // A dedicated output lets the portrait follow timeSamples without animating
+        // for the separate announcer (chip counts, totals and other seats).
+        public AudioSource DealerVoice { get; private set; }
+        public double DealerStartsAt { get; private set; }
+        private bool _comment;
         private AudioSource _tone;
         private AudioSource[] _voice;
         private int _next;
@@ -37,6 +42,8 @@ namespace Blackjack.Game.Services
 
         private void Awake()
         {
+            DealerVoice = gameObject.AddComponent<AudioSource>();
+            DealerVoice.playOnAwake = false;
             _tone = gameObject.AddComponent<AudioSource>();
             _tone.playOnAwake = false;
             _voice = new AudioSource[VoiceChannels];
@@ -67,6 +74,12 @@ namespace Blackjack.Game.Services
 
         public double? PlayVoice(GameVoice voice)
         {
+            var key = ResultKey(voice);
+            if (key != null)
+            {
+                var line = Resources.Load<AudioClip>("Maya/Voice/" + key);
+                if (line) return Speak(line, true);
+            }
             var clip = Clip(Voices[voice]);
             return clip == null ? null : Speak(clip);
         }
@@ -78,15 +91,43 @@ namespace Blackjack.Game.Services
             return joined == null ? null : Speak(joined);
         }
 
+        public static string ResultKey(GameVoice voice) => voice switch
+        {
+            GameVoice.PlayerWin => "you",
+            GameVoice.PlayerPot => "win3",
+            GameVoice.PlayerBlackjack or GameVoice.PlayerBlackjackPot => "rareHand",
+            GameVoice.PlayerLose => "mayaKind",
+            GameVoice.Push => "even",
+            _ => null
+        };
+
+        // A personal aside never holds up a dealer beat or kicks a total out of the queue.
+        public bool Comment(string key)
+        {
+            if (!_comment && _voiceFreeAt > Time.realtimeSinceStartupAsDouble) return false;
+            var line = Resources.Load<AudioClip>("Maya/Voice/" + key);
+            if (!line || !Speak(line, true).HasValue) return false;
+            _comment = true;
+            return true;
+        }
+
         public void SilenceVoice()
         {
+            DealerVoice.Stop();
+            _comment = false;
             foreach (var channel in _voice) channel.Stop();
             _voiceFreeAt = 0;
         }
 
-        private double? Speak(AudioClip clip)
+        private double? Speak(AudioClip clip, bool dealer = false)
         {
             var now = Time.realtimeSinceStartupAsDouble;
+            if (_comment)
+            {
+                DealerVoice.Stop();
+                _voiceFreeAt = 0;
+                _comment = false;
+            }
             var start = System.Math.Max(_voiceFreeAt, now);
             var wait = start - now;
             // A line that would wait too long is dropped rather than spoken over the wrong moment.
@@ -94,7 +135,8 @@ namespace Blackjack.Game.Services
             var endsAt = start + clip.length;
             _voiceFreeAt = endsAt;
 
-            var channel = _voice[_next++ % VoiceChannels];
+            var channel = dealer ? DealerVoice : _voice[_next++ % VoiceChannels];
+            if (dealer) DealerStartsAt = start;
             channel.Stop();
             channel.clip = clip;
             if (wait <= 0.001) channel.Play();

@@ -5,7 +5,7 @@ using UnityEngine.UI;
 namespace Blackjack.Game.UI
 {
     /// <summary>
-    /// The dealer's side of the Seat felt: the dealer's cards fanned below the chip tray with a "Dealer 6 + ?" box
+    /// Maya’s cards fanned below the portrait with a "Dealer 6 + ?" box
     /// beside them, the "Place your bets" call while the table is betting, and the sweep pot pill.
     /// </summary>
     public sealed class DealerView
@@ -43,8 +43,7 @@ namespace Blackjack.Game.UI
             _pot = new Dyn(_potHost);
         }
 
-        /// <param name="placard">The table-limits placard in canvas units (x right, y down), or empty when there is none.</param>
-        public void Refresh(AppState s, FeltMetrics m, Rect placard)
+        public void Refresh(AppState s, FeltMetrics m)
         {
             var r = s.Round;
             var count = r.DealerHand.Count;
@@ -58,11 +57,10 @@ namespace Blackjack.Game.UI
             var rowRoom = Mathf.Min(m.ContentWidth - 2 * Theme.Xxxl, m.ContentWidth - 2 * Theme.Xs - boxWidth - BoxGap);
             var step = FeltMetrics.DealerCardStep(count, rowRoom);
             var rowWidth = FeltMetrics.CardWidth + Mathf.Max(0, count - 1) * step;
-            // Centred under the tray; a long hand with a wide box slides left so the box never covers a card.
+            // Centred under the portrait; a long hand with a wide box slides left so the box never covers a card.
             var cardsX = Mathf.Min(m.CentreX - rowWidth / 2f, m.Inset + m.ContentWidth - Theme.Xs - boxWidth - BoxGap - rowWidth);
             cardsX = Mathf.Max(cardsX, m.Inset + Theme.Xs);
-            // A squeezed felt closes the gaps, never the one under the tray: the cards stay clear of the chips.
-            var top = Mathf.Max(m.Y(FeltMetrics.DealerTop), FeltView.TrayBottom + Theme.Xs);
+            var top = m.Y(FeltMetrics.DealerTop);
             _cards.At(cardsX, top, new Vector2(0, 1));
             _cards.sizeDelta = new Vector2(rowWidth, FeltMetrics.CardHeight);
             RefreshCards(r, step);
@@ -72,8 +70,6 @@ namespace Blackjack.Game.UI
             _call.Update(callSig, host => { if (callSig.Length > 0) BuildCall(host); });
             LayoutRebuilder.ForceRebuildLayoutImmediate(_callHost);
             var callTop = m.Y(FeltMetrics.CallTop);
-            if (placard.width > 0f && placard.xMax + Theme.Xs > m.CentreX - _callHost.rect.width / 2f)
-                callTop = Mathf.Max(callTop, placard.yMax + Theme.Xs);
             _callHost.At(m.CentreX, callTop);
 
             // The pot pill sits under the dealer's cards, never over them.
@@ -115,9 +111,9 @@ namespace Blackjack.Game.UI
 
         private static void BuildCall(RectTransform host)
         {
-            var title = Ui.Text(host, Loc.T("feltPlaceBets"), Type.FeltPrint, Theme.Gold, TMPro.TextAlignmentOptions.Center, false);
+            var title = Ui.Text(host, Loc.T("feltPlaceBets"), Type.Title, Theme.Gold, TMPro.TextAlignmentOptions.Center, false);
             title.fontSize = 18;
-            Ui.Text(host, Loc.T("feltDealerWaits"), new TextStyle(16, FontKind.SerifItalic), Theme.Ivory, TMPro.TextAlignmentOptions.Center, false);
+            Ui.Text(host, Loc.T("feltDealerWaits"), Type.BodySm, Theme.Ivory, TMPro.TextAlignmentOptions.Center, false);
         }
 
         private void RefreshPot(RoundState r)

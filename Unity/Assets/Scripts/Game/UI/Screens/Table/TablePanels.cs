@@ -23,7 +23,7 @@ namespace Blackjack.Game.UI
         private static readonly Color InfoFill = Color.black.WithAlpha(0.4f);
         private static readonly Color InfoBorder = Theme.Gold.WithAlpha(0.35f);
         private static readonly Color ChipBorder = Theme.Ivory.WithAlpha(0.5f);
-        private static readonly Color SheetFill = Theme.Hex(0xFF1E0D06);
+        private static readonly Color SheetFill = Theme.NavSurface;
 
         private readonly GameController _g;
         private readonly Overlays _overlays;

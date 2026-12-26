@@ -7,7 +7,7 @@ using UnityEngine.UI;
 
 namespace Blackjack.Game.UI
 {
-    /// <summary>Playing-card visuals: the cream face with its rank and suits, the gold-striped back, soft shadows.</summary>
+    /// <summary>Playing-card visuals: the cream face with its rank and suits, the gold spade back, soft shadows.</summary>
     public static class CardViews
     {
         private static void AddShadow(RectTransform host, float w, float h, float scale, float alpha, float blur, float offset)
@@ -34,7 +34,8 @@ namespace Blackjack.Game.UI
         private const float MirroredIndexFrom = 80f;
 
         /// <summary>A court card's face is warmed a little and lit gold behind its emblem, so J/Q/K read apart at a glance.</summary>
-        private static readonly Color CourtFace = Theme.Hex(0xFFFFF6E2);
+        private static readonly Color CourtFace = Color.white;
+        private static Material _queen;
         private static readonly Color CourtGlow = Theme.Gold.WithAlpha(0.45f);
 
         /// <summary>
@@ -50,7 +51,7 @@ namespace Blackjack.Game.UI
             var anim = Ui.Node("Anim", root).Fill();
             var scale = width / 58f;
             // A compact card's shadow falls on the index of the card beneath it; it is kept lighter.
-            if (shadow) AddShadow(anim, width, height, scale, width < CompactBelow ? 0.22f : 0.42f, CardShadowBlur, CardShadowDrop);
+            if (shadow) AddShadow(anim, width, height, scale, width < CompactBelow ? 0.10f : 0.42f, CardShadowBlur, CardShadowDrop);
 
             var face = Ui.Box(anim, Color.white, 0, "Face");
             face.sprite = Gfx.CardFace();
@@ -61,7 +62,14 @@ namespace Blackjack.Game.UI
             var compact = width < CompactBelow;
             var court = card.Rank == "J" || card.Rank == "Q" || card.Rank == "K";
             // The art goes down first so the corner index always reads on top of it.
-            if (court)
+            if (card.Rank == "Q" && !compact)
+            {
+                if (!_queen) _queen = new Material(Resources.Load<Shader>("Maya/Queen"));
+                var portrait = W.Raw(anim, Resources.Load<Texture2D>("Maya/DealerQueen"), "Queen");
+                portrait.material = _queen;
+                portrait.rectTransform.PinCentre(new Vector2(width * .04f, -height * .08f), new Vector2(width * .64f, width * .80f));
+            }
+            else if (court)
             {
                 face.color = CourtFace;
                 Court(anim, card, color, width, height, compact);
@@ -144,21 +152,35 @@ namespace Blackjack.Game.UI
             var anim = Ui.Node("Anim", root).Fill();
             var scale = width / 58f;
             if (shadow) AddShadow(anim, width, height, scale, 0.5f, CardShadowBlur, CardShadowDrop);
-            var back = Ui.Box(anim, Color.white, 0, "Back");
-            back.sprite = Gfx.CardBack();
-            back.type = Image.Type.Simple;
+            var back = Ui.Box(anim, Theme.Brass, Theme.RadiusSm, "Back");
             back.rectTransform.Fill();
+            var inset = Ui.Box(back.transform, Theme.Panel, Theme.RadiusSm);
+            inset.rectTransform.Fill(1, 1, 1, 1);
+            var border = Ui.Box(inset.transform, Theme.Brass, 0);
+            Ui.StyleRing(border, Theme.Brass.WithAlpha(.65f), Theme.RadiusSm, 1);
+            border.rectTransform.Fill(3, 3, 3, 3);
+            var spade = Ui.Box(inset.transform, Theme.GoldLight, 0);
+            spade.sprite = Sprites.Suit("♠");
+            spade.type = Image.Type.Simple;
+            spade.rectTransform.PinCentre(Vector2.zero, Vector2.one * width * .46f);
+            for (int i = -1; i <= 1; i += 2)
+            {
+                var diamond = Ui.Box(inset.transform, Theme.Brass, 0);
+                diamond.rectTransform.PinCentre(Vector2.up * i * height * .34f, Vector2.one * width * .075f);
+                diamond.rectTransform.localRotation = Quaternion.Euler(0, 0, 45);
+            }
             return root;
         }
 
         public static Transform AnimOf(RectTransform card) => card.Find("Anim");
 
         /// <summary>Eases a card in as it is dealt: it drops 12 units, un-tilts 4 degrees, scales .92→1 and fades in.</summary>
-        public static void DealIn(RectTransform card)
+        public static void DealIn(RectTransform card, int index)
         {
             var anim = AnimOf(card);
             if (anim == null) return;
-            anim.gameObject.AddComponent<DealInAnimation>();
+            var deal = anim.gameObject.AddComponent<DealInAnimation>();
+            if (index < 2) deal.FromDealer(card.GetComponentInParent<MayaStage>()?.Dealer, index);
         }
     }
 
@@ -178,15 +200,39 @@ namespace Blackjack.Game.UI
             Apply(0f);
         }
 
-        private void Update()
+        private DealerActor _dealer;
+        private bool _released;
+        private Vector3 _origin;
+
+        public void FromDealer(DealerActor dealer, int pass)
         {
-            var t = Mathf.Clamp01((Time.unscaledTime - _start) / Duration);
+            if (!dealer || dealer.DealTime > DealerActor.ReleaseTime(pass)) return;
+            _dealer = dealer;
+            _start = Time.unscaledTime - dealer.DealTime + DealerActor.ReleaseTime(pass);
+        }
+
+        private void LateUpdate()
+        {
+            if (Time.unscaledTime < _start) return;
+            if (_dealer && !_released)
+            {
+                _origin = _rt.parent.InverseTransformPoint(_dealer.ReleasePoint());
+                _released = true;
+            }
+            var t = Mathf.Clamp01((Time.unscaledTime - _start) / (_released ? .21f : Duration));
             Apply(1f - Mathf.Pow(1f - t, 3f));
             if (t >= 1f) Destroy(this);
         }
 
         private void Apply(float t)
         {
+            if (_released)
+            {
+                _group.alpha = 1;
+                _rt.localPosition = _origin * (1 - t);
+                _rt.localScale = Vector3.one * Mathf.Lerp(.2f, 1, t);
+                return;
+            }
             _group.alpha = t;
             _rt.anchoredPosition = new Vector2(0, 12f * (1f - t));
             _rt.localRotation = Quaternion.Euler(0, 0, -4f * (1f - t));
@@ -297,7 +343,7 @@ namespace Blackjack.Game.UI
                 card.anchorMin = card.anchorMax = new Vector2(0, 1);
                 card.pivot = new Vector2(0.5f, 0.5f);
                 card.sizeDelta = new Vector2(w, h);
-                CardViews.DealIn(card);
+                CardViews.DealIn(card, i);
                 _cards.Insert(i, card);
                 _shown.Insert(i, cards[i]);
                 place(card, i, cards.Count);

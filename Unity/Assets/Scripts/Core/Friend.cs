@@ -23,7 +23,7 @@ namespace Blackjack.Core
         /// <summary>The practice bots that pad the table when a group is small.</summary>
         public static readonly IReadOnlyList<Friend> InitialFriends = new[]
         {
-            new Friend("f1", "Maya T.", 2450, true, 320, 45),
+            new Friend("f1", "Mia T.", 2450, true, 320, 45),
             new Friend("f2", "Jordan K.", 1820, true, 210, 80),
             new Friend("f3", "Sam R.", 990, false, -60, 15),
             new Friend("f4", "Priya N.", 3120, false, 540, 0),

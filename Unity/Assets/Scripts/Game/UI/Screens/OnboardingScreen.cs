@@ -8,6 +8,7 @@ namespace Blackjack.Game.UI
     /// <summary>The first screen: play now as a guest, or continue with Google. The voice switch is offered up front.</summary>
     public sealed class OnboardingScreen : ScreenView
     {
+        private MayaStage _stage;
         private Dyn _body;
         private RectTransform _host;
         private ScrollRect _scroll;
@@ -17,22 +18,9 @@ namespace Blackjack.Game.UI
         public override void Build(RectTransform parent)
         {
             Root = Ui.Node("Onboarding", parent).Fill();
-            var bg = W.Raw(Root, Gfx.Room(), "Background");
-            bg.rectTransform.Fill();
-
-            // Faint decorative suits: background chrome only. Whole and inside the screen, so they read as suits rather
-            // than as stray shapes cut off at the edges.
-            var spade = Ui.Box(Root, Theme.Gold.WithAlpha(0.05f), 0, "Spade");
-            spade.sprite = Sprites.Suit("♠"); spade.type = Image.Type.Simple;
-            spade.rectTransform.Pin(new Vector2(0, 1), new Vector2(0.5f, 0.5f), new Vector2(Theme.Space48 + Theme.Xl, -170f), new Vector2(120, 120));
-            spade.rectTransform.localRotation = Quaternion.Euler(0, 0, 14);
-            var diamond = Ui.Box(Root, Theme.Gold.WithAlpha(0.05f), 0, "Diamond");
-            diamond.sprite = Sprites.Suit("♦"); diamond.type = Image.Type.Simple;
-            diamond.rectTransform.Pin(new Vector2(1, 0), new Vector2(0.5f, 0.5f), new Vector2(-(Theme.Space48 + Theme.Xl), 120f), new Vector2(120, 120));
-            diamond.rectTransform.localRotation = Quaternion.Euler(0, 0, -12);
-
+            _stage = MayaStage.Build(Ui.Node("Welcome", Root).PinTop(224), G, false);
             var scroll = W.Scroll(Root, Ui.Pad(28, 24, 28, 12), 0, true, false, out var sr);
-            scroll.Fill();
+            scroll.Fill(0, 224);
             _scroll = sr;
             _host = Ui.VStack(sr.content, 0, null, TextAnchor.MiddleCenter, true, "Body");
             _body = new Dyn(_host);
@@ -40,6 +28,7 @@ namespace Blackjack.Game.UI
 
         public override void Tick()
         {
+            _stage.Layout(Root.rect.width, 224);
             // Centre the column on tall screens; it scrolls instead when the viewport is short.
             var viewport = _scroll.viewport.rect.height - 36f;
             if (viewport > 0) _host.Ensure<LayoutElement>().minHeight = viewport;
@@ -56,13 +45,6 @@ namespace Blackjack.Game.UI
             host.gameObject.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
             host.gameObject.GetComponent<VerticalLayoutGroup>().childForceExpandWidth = false;
 
-            var badge = Ui.Box(host, Theme.Gold, Theme.RadiusXxl, "Badge");
-            badge.rectTransform.Size(88, 88);
-            var t = Ui.Text(badge.transform, "21", 33, Theme.GoldInk, FontKind.MonoBold, TextAlignmentOptions.Center, false);
-            t.rectTransform.Fill();
-            Ui.Spacer(host, 22);
-            Ui.Text(host, "Blackjack 21", 40, Theme.TextPrimary, FontKind.SerifItalic, TextAlignmentOptions.Center, false);
-            Ui.Spacer(host, 10);
             var benefit = Ui.Text(host, Loc.T("welcomeBenefit"), 17, Theme.TextPrimary.WithAlpha(0.85f), FontKind.Sora,
                 TextAlignmentOptions.Top, true, 0, 18);
             benefit.rectTransform.Size(280);
