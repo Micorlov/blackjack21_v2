@@ -335,7 +335,7 @@
 "backBuyTitle": "Acheter le dos {name} ?",
 "backBuyBody": "Il coûte {chips} jetons et reste à vous.",
 "backBuy": "Acheter",
-"sectionAchievements": "Succès · {done} sur {total}",
+"tabAchievements": "Succès",
 "achDone": "Fait",
 "ach_hands10": "Jouez 10 mains",
 "ach_hands100": "Jouez 100 mains",
@@ -410,5 +410,9 @@
 "advice_Double": "doubler",
 "advice_Split": "séparer",
 "advice_Surrender": "abandonner",
-"vipClubBase": "Club VIP : {tier}"
+"vipClubBase": "Club VIP : {tier}",
+"tabMissions": "Missions",
+"collect": "Récupérer",
+"dayN": "Jour {n}",
+"you": "Vous"
 }

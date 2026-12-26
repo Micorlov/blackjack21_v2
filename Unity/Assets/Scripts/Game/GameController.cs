@@ -338,7 +338,13 @@ namespace Blackjack.Game
         public void GoLobby() => Navigate(AppScreen.Lobby);
         public void GoStats() => Navigate(AppScreen.Stats);
         public void GoSettings() => Navigate(AppScreen.Settings);
-        public void GoRewards() => Navigate(AppScreen.Rewards);
+        public void GoShop() => Navigate(AppScreen.Shop);
+
+        public void GoRewards(RewardsTab tab = RewardsTab.Missions)
+        {
+            SetRewardsTab(tab);
+            Navigate(AppScreen.Rewards);
+        }
 
         public void GoFriends()
         {
@@ -366,6 +372,7 @@ namespace Blackjack.Game
                 case AppScreen.Stats:
                 case AppScreen.Friends:
                 case AppScreen.Rewards:
+                case AppScreen.Shop:
                 case AppScreen.Settings: GoLobby(); return true;
                 default: return false;
             }
@@ -547,6 +554,7 @@ namespace Blackjack.Game
         }
 
         public void SetStatsTab(StatsTab tab) => Set(s => s with { StatsTab = tab });
+        public void SetRewardsTab(RewardsTab tab) => Set(s => s with { RewardsTab = tab });
         public void SetLeaderboardPeriod(LeaderboardPeriod period) => Set(s => s with { LeaderboardPeriod = period });
         public void OnFriendCodeInput(string value) => Set(s => s with { FriendCodeInput = (value ?? "").ToUpperInvariant() });
     }

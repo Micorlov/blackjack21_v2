@@ -133,6 +133,19 @@ namespace Blackjack.Game
             return State.Meta.ForDay(Points.DayKeyOf(now)).ForSeason(Season.IndexOf(now)).ForWeek(WeeklyGoal.KeyOf(now));
         }
 
+        /// <summary>Missions done and waiting to be claimed: the number on the Rewards tab.</summary>
+        public int MissionsToClaim
+        {
+            get
+            {
+                var m = CurrentMeta();
+                var today = Missions.ForDay(m.MissionDay);
+                var n = 0;
+                for (var i = 0; i < today.Count; i++) if (!m.MissionClaimed[i] && m.MissionProgress[i] >= today[i].Target) n++;
+                return n;
+            }
+        }
+
         // ---- card backs -------------------------------------------------------------------------------
 
         public void ChooseCardBack(string id)

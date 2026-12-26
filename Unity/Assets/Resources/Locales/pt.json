@@ -335,7 +335,7 @@
 "backBuyTitle": "Comprar o verso {name}?",
 "backBuyBody": "Custa {chips} fichas e é seu para sempre.",
 "backBuy": "Comprar",
-"sectionAchievements": "Conquistas · {done} de {total}",
+"tabAchievements": "Conquistas",
 "achDone": "Feito",
 "ach_hands10": "Jogue 10 mãos",
 "ach_hands100": "Jogue 100 mãos",
@@ -410,5 +410,9 @@
 "advice_Double": "dobrar",
 "advice_Split": "dividir",
 "advice_Surrender": "desistir",
-"vipClubBase": "Clube VIP: {tier}"
+"vipClubBase": "Clube VIP: {tier}",
+"tabMissions": "Missões",
+"collect": "Resgatar",
+"dayN": "Dia {n}",
+"you": "Você"
 }

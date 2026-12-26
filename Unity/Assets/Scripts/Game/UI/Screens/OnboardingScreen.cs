@@ -58,7 +58,7 @@ namespace Blackjack.Game.UI
             benefit.rectTransform.Size(280);
             Ui.Spacer(host, Theme.Xxl);
 
-            var playNow = W.GoldButton(host, Loc.T("playNow"), () => { AcceptScreen.AcceptNow(); G.PlayNow(); });
+            var playNow = W.PlayButton(host, Loc.T("playNow"), null, () => { AcceptScreen.AcceptNow(); G.PlayNow(); });
             playNow.Size(300);
             Ui.Spacer(host, 12);
             GoogleButton(host).Size(300);

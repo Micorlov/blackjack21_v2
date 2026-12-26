@@ -83,7 +83,7 @@ namespace Blackjack.Game.UI
             _felt.Refresh(s);
             _coach.Update($"{s.TutorialRoundsSeen}|{s.TutorialDismissed}|{r.Phase}|{Loc.Code}|{r.Stake?.Key}", h => CoachCard.Build(h, s, G, Overlays));
             _panels.Refresh(s);
-            _menu.Update("menu" + s.TableMenuOpen, h => { if (s.TableMenuOpen) BuildMenu(h); });
+            _menu.Update($"menu{s.TableMenuOpen}{s.SoundOn}", h => { if (s.TableMenuOpen) BuildMenu(h); });
             _chat.Update($"chat{s.TableChatOpen}|{string.Join(",", s.ChatMessages.Select(m => m.Id))}", h => { if (s.TableChatOpen) BuildChat(h, s); });
         }
 
@@ -250,18 +250,30 @@ namespace Blackjack.Game.UI
             scrim.raycastTarget = true;
             scrim.rectTransform.MakePressable(G.ToggleTableMenu);
 
-            var card = Ui.Card(host, Theme.DarkButton, Theme.RadiusLg, Color.white.WithAlpha(0.1f), 1, Ui.Pad(Theme.Lg, Theme.Sm), 0, false, "MenuItem");
+            var card = Ui.Card(host, Theme.TileFoot, Theme.RadiusXl, Theme.Gold, 2, Ui.Pad(Theme.Sm), 0, true, "TableMenu");
+            card.gameObject.AddComponent<FaceLight>().Top = Theme.PageLit;
             var outer = (RectTransform)card.parent;
             outer.anchorMin = outer.anchorMax = new Vector2(1, 1);
             outer.pivot = new Vector2(1, 1);
             outer.anchoredPosition = new Vector2(-Theme.Md, -HeaderHeight);
-            outer.FitContent(true, true);
-            outer.MinSize(null, Theme.MinTarget);
-            card.MinSize(null, Theme.MinTarget - 2f);
-            card.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
-            Ui.Text(card, Loc.Or("leaveTable", "Leave Table"), 17, Theme.Lose, FontKind.Text, TextAlignmentOptions.Center, false);
-            outer.MakePressable(G.ExitTable);
+            outer.sizeDelta = new Vector2(260, 0);
+            outer.FitContent();
             outer.GetComponent<Image>().raycastTarget = true;
+            MenuRow(card, "style", Loc.T("howToPlayLabel"), () => { G.ToggleTableMenu(); HowToPlaySheet.Show(Overlays); });
+            MenuRow(card, _state.SoundOn ? "volume_up" : "volume_off", Loc.T("soundEffectsLabel"), G.ToggleSound, _state.SoundOn);
+            MenuRow(card, "chat", Loc.Or("tableChat", "Table chat"), G.ToggleTableChat);
+            W.Divider(card, Color.white.WithAlpha(0.12f));
+            MenuRow(card, "close", Loc.Or("leaveTable", "Leave Table"), G.ExitTable, null, Theme.LoseOnFelt);
+        }
+
+        private static void MenuRow(RectTransform menu, string icon, string label, System.Action onTap, bool? on = null, Color? ink = null)
+        {
+            var row = Ui.HStack(menu, Theme.Md, Ui.Pad(Theme.Sm, 0), TextAnchor.MiddleLeft, false, "Menu_" + icon);
+            row.MinSize(null, 52);
+            W.Icon(row, icon, 22, ink ?? Theme.Gold);
+            Ui.Text(row, label, Type.Title, ink ?? Theme.TextPrimary, TextAlignmentOptions.Left, false).Shrink().rectTransform.FlexW();
+            if (on.HasValue) W.Switch(row, on.Value, null);
+            row.MakePressable(onTap);
         }
 
         private void BuildChat(RectTransform host, AppState s)

@@ -69,6 +69,13 @@ namespace Blackjack.PlayTests
                 try
                 {
                     yield return Shots.Settle(4, CelebrationSeconds);
+                    // On a busy machine a slow frame can carry the clock into a banner's fade: read it before or after, never halfway.
+                    for (var frame = 0; frame < FadeFrames; frame++)
+                    {
+                        var before = Alphas(run);
+                        yield return null;
+                        if (before.SequenceEqual(Alphas(run))) break;
+                    }
                     Audit(run, scenario.Name, phone);
                 }
                 finally
@@ -167,8 +174,12 @@ namespace Blackjack.PlayTests
 
         // Confetti and chip flights must have landed before the pixels are read.
         private const float CelebrationSeconds = 1.8f;
+        private const int FadeFrames = 120;
         private const float FullScreenShare = 0.9f;
         private const float CoveredShareOfGlyph = 0.3f;
+
+        private static List<float> Alphas(ScenarioRun run) =>
+            run.Stage.Root.GetComponentsInChildren<CanvasGroup>(false).Select(g => g.alpha).ToList();
 
         private static Rect ScreenRect(RectTransform rt, Camera cam)
         {

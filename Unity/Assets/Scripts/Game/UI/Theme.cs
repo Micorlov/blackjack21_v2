@@ -35,6 +35,29 @@ namespace Blackjack.Game.UI
         public static readonly Color LightTop = Hex(0xFFFFFFFF);
         public static readonly Color LightBottom = Hex(0xFFECE5DF);
 
+        /// <summary>Green is the way to a table and nothing else: the Play buttons and a finished bar.</summary>
+        public static readonly Color PlayTop = Hex(0xFF1B9249);
+        public static readonly Color PlayBottom = Hex(0xFF0A6A30);
+        public static readonly Color PlayLip = Hex(0xFF053D1B);
+
+        // The lips the moulded buttons stand on.
+        public static readonly Color GoldLip = Hex(0xFFA86410);
+        public static readonly Color LightLip = Hex(0xFFA79C95);
+        public static readonly Color DarkLip = Hex(0xFF171318);
+
+        // Menu pages: wine-red light from above, and the crimson of ribbons and prizes.
+        public static readonly Color PageLit = Hex(0xFF4A1530);
+        public static readonly Color PageMid = Hex(0xFF26101F);
+        public static readonly Color RibbonTop = Hex(0xFFC22339);
+        public static readonly Color RibbonFoot = Hex(0xFF7D1020);
+        public static readonly Color TileTop = Hex(0xFF3D2536);
+        public static readonly Color TileFoot = Hex(0xFF231620);
+        public static readonly Color NightTop = Hex(0xFF4B3392);
+        public static readonly Color NightFoot = Hex(0xFF251752);
+        public static readonly Color SeaTop = Hex(0xFF1F5080);
+        public static readonly Color SeaFoot = Hex(0xFF0E2747);
+        public static readonly Color BarTrack = Hex(0xFF0D0B0E);
+
         // Text
         public static readonly Color TextPrimary = Hex(0xFFFFFFFF);
         public static readonly Color TextMuted = Hex(0xFFBDB3B8);

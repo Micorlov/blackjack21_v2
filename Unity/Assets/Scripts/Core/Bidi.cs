@@ -5,7 +5,7 @@ using System.Text;
 namespace Blackjack.Core
 {
     /// <summary>
-    /// A small bidirectional reorderer for right-to-left paragraphs (Hebrew, Arabic): turns text in logical order
+    /// A small bidirectional reorderer for text with Hebrew or Arabic in it: turns text in logical order
     /// into the order glyphs are laid out left to right. Hebrew/Arabic letters read right to left; Latin words and
     /// numbers (with their currency signs, separators and percent signs) keep their own left-to-right order.
     /// This is the subset of the Unicode bidi algorithm the game's strings need.
@@ -34,8 +34,11 @@ namespace Blackjack.Core
             return Kind.Neutral;
         }
 
-        /// <summary>The text reordered for left-to-right layout inside a right-to-left paragraph.</summary>
-        public static string Visual(string logical)
+        /// <summary>
+        /// The text reordered for left-to-right layout. The paragraph itself reads right to left, or left to right
+        /// (<paramref name="rtlParagraph"/> false) when a Hebrew name turns up in, say, an English screen.
+        /// </summary>
+        public static string Visual(string logical, bool rtlParagraph = true)
         {
             if (string.IsNullOrEmpty(logical) || !ContainsRtl(logical)) return logical;
 
@@ -46,8 +49,23 @@ namespace Blackjack.Core
 
             // Embedding levels in an RTL paragraph: RTL text sits at level 1, LTR runs and numbers at level 2.
             var level = new int[n];
-            for (var i = 0; i < n; i++) level[i] = kind[i] == Kind.Rtl ? 1 : kind[i] == Kind.Neutral ? 0 : 2;
-            ResolveNeutrals(kind, level);
+            if (rtlParagraph)
+            {
+                for (var i = 0; i < n; i++) level[i] = kind[i] == Kind.Rtl ? 1 : kind[i] == Kind.Neutral ? 0 : 2;
+                ResolveNeutrals(logical, kind, level, 1);
+            }
+            else
+            {
+                // In an LTR paragraph Latin text is level 0, and a number belongs to the word before it.
+                var afterRtl = false;
+                for (var i = 0; i < n; i++)
+                {
+                    if (kind[i] == Kind.Rtl) afterRtl = true;
+                    else if (kind[i] == Kind.Ltr) afterRtl = false;
+                    level[i] = kind[i] == Kind.Rtl ? 1 : kind[i] == Kind.Number && afterRtl ? 2 : 0;
+                }
+                ResolveNeutrals(logical, kind, level, 0);
+            }
 
             // Marks (diacritics) take the level of the letter they follow, so they stay attached through reordering.
             for (var i = 1; i < n; i++)
@@ -81,8 +99,9 @@ namespace Blackjack.Core
             }
         }
 
-        // A neutral between two LTR/number runs joins them (level 2); otherwise it follows the paragraph (level 1).
-        private static void ResolveNeutrals(Kind[] kind, int[] level)
+        // A neutral between two runs against the paragraph's direction joins them ("$25 – $500"); otherwise it follows the
+        // paragraph. So does one that ends an item: a middle dot, or the gap before a prize ("#1 +2,000 · #2 +750").
+        private static void ResolveNeutrals(string s, Kind[] kind, int[] level, int paragraph)
         {
             var n = kind.Length;
             for (var i = 0; i < n; i++)
@@ -90,9 +109,10 @@ namespace Blackjack.Core
                 if (kind[i] != Kind.Neutral) continue;
                 var start = i;
                 while (i < n && kind[i] == Kind.Neutral) i++;
-                var before = start > 0 ? level[start - 1] : 1;
-                var after = i < n ? level[i] : 1;
-                var resolved = before == 2 && after == 2 ? 2 : 1;
+                var endsItem = i < n && s[i] == '+' || s.IndexOf('·', start, i - start) >= 0;
+                var before = start > 0 ? level[start - 1] : paragraph;
+                var after = i < n ? level[i] : paragraph;
+                var resolved = before > paragraph && after > paragraph && !endsItem ? paragraph + 1 : paragraph;
                 for (var k = start; k < i; k++) level[k] = resolved;
                 i--;
             }

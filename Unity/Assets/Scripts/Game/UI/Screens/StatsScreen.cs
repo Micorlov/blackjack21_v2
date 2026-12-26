@@ -6,7 +6,7 @@ using UnityEngine.UI;
 
 namespace Blackjack.Game.UI
 {
-    /// <summary>Session and all-time numbers, and the last ten hands as dots.</summary>
+    /// <summary>The player's profile: level and club, session and all-time numbers, and the last ten hands as dots.</summary>
     public sealed class StatsScreen : ScreenView
     {
         private Dyn _body;
@@ -16,7 +16,7 @@ namespace Blackjack.Game.UI
         public override void Build(RectTransform parent)
         {
             Root = Ui.Node("Stats", parent).Fill();
-            var scroll = W.Scroll(Root, Ui.Pad(20, 20, 20, 24), 0, true, false, out var sr);
+            var scroll = W.Scroll(Root, Ui.Pad(Theme.Lg, Theme.Md, Theme.Lg, Theme.Xxl), 0, true, false, out var sr);
             scroll.Fill();
             _body = new Dyn(Ui.VStack(sr.content, 0, null, TextAnchor.UpperLeft, true, "Body"));
         }
@@ -24,14 +24,15 @@ namespace Blackjack.Game.UI
         public override void Refresh(AppState s)
         {
             var r = s.Round;
-            var sig = $"{s.StatsTab}|{r.Stats}|{r.Session}|{string.Join("", r.History.Select(h => (int)h))}|{Loc.Code}";
+            var sig = $"{s.StatsTab}|{s.Meta.Xp}|{s.DisplayName}|{s.AvatarColor}|{r.Stats}|{r.Session}|{string.Join("", r.History.Select(h => (int)h))}|{Loc.Code}";
             _body.Update(sig, host => Build(host, s));
         }
 
         private void Build(RectTransform host, AppState s)
         {
             var r = s.Round;
-            W.ScreenTitle(host, Loc.Or("navStats", "Stats"));
+            Profile(host, s);
+            Ui.Spacer(host, Theme.Lg);
             TabPills.Row(host,
                 (Loc.Or("statsRecent", "Recent"), s.StatsTab == StatsTab.Recent, () => G.SetStatsTab(StatsTab.Recent)),
                 (Loc.Or("statsAllTime", "All time"), s.StatsTab == StatsTab.AllTime, () => G.SetStatsTab(StatsTab.AllTime)));
@@ -40,29 +41,29 @@ namespace Blackjack.Game.UI
             if (s.StatsTab == StatsTab.Recent)
             {
                 var row = Ui.HStack(host, 12, null, TextAnchor.UpperLeft, true);
-                Tile(row, r.Session.Hands.ToString(), Loc.Or("statHandsSession", "Hands this session")).EqualW();
-                Tile(row, r.Session.Wins.ToString(), Loc.Or("statWinsSession", "Wins this session")).EqualW();
+                Tile(row, "play", r.Session.Hands.ToString(), Loc.Or("statHandsSession", "Hands this session")).EqualW();
+                Tile(row, "trophy", r.Session.Wins.ToString(), Loc.Or("statWinsSession", "Wins this session")).EqualW();
                 Ui.Spacer(host, 12);
                 var net = (r.Session.Net >= 0 ? "+$" : "−$") + TableCatalog.FormatChips(System.Math.Abs(r.Session.Net));
-                Tile(host, net, Loc.Or("statNetSession", "Net chips this session"), r.Session.Net >= 0 ? Theme.Win : Theme.Lose);
+                Tile(host, "pile5", net, Loc.Or("statNetSession", "Net chips this session"), r.Session.Net >= 0 ? Theme.Win : Theme.Lose);
                 Ui.Spacer(host, 20);
             }
             else
             {
                 var row1 = Ui.HStack(host, 12, null, TextAnchor.UpperLeft, true);
-                Tile(row1, r.Stats.HandsPlayed.ToString(), Loc.Or("statHandsPlayed", "Hands played")).EqualW();
-                Tile(row1, WinRate(r.Stats), Loc.Or("statWinRate", "Win rate")).EqualW();
+                Tile(row1, "play", r.Stats.HandsPlayed.ToString(), Loc.Or("statHandsPlayed", "Hands played")).EqualW();
+                Tile(row1, "stats", WinRate(r.Stats), Loc.Or("statWinRate", "Win rate")).EqualW();
                 Ui.Spacer(host, 12);
                 var row2 = Ui.HStack(host, 12, null, TextAnchor.UpperLeft, true);
-                Tile(row2, r.Stats.Blackjacks.ToString(), Loc.Or("statBlackjacks", "Blackjacks")).EqualW();
-                Tile(row2, r.Stats.CurrentStreak.ToString(), Loc.Or("statCurrentStreak", "Current streak")).EqualW();
+                Tile(row2, "medal", r.Stats.Blackjacks.ToString(), Loc.Or("statBlackjacks", "Blackjacks")).EqualW();
+                Tile(row2, "season", r.Stats.CurrentStreak.ToString(), Loc.Or("statCurrentStreak", "Current streak")).EqualW();
                 Ui.Spacer(host, 12);
-                Tile(host, r.Stats.BestStreak.ToString(), Loc.Or("statBestStreak", "Best streak"));
+                Tile(host, "crown", r.Stats.BestStreak.ToString(), Loc.Or("statBestStreak", "Best streak"));
                 Ui.Spacer(host, 20);
             }
 
             W.SectionLabel(host, Loc.Or("statLast10", "Last 10 hands"));
-            var panel = W.Panel(host, Ui.Pad(16), Theme.Md);
+            var panel = W.Tile(host, Theme.TileTop, Theme.TileFoot, Ui.Pad(Theme.Lg), Theme.Md);
             var recent = r.History.Skip(System.Math.Max(0, r.History.Count - 10)).ToList();
             if (recent.Count == 0)
             {
@@ -78,6 +79,31 @@ namespace Blackjack.Game.UI
                 HistoryDot(item, result, 16, 11);
                 Ui.Text(item, Label(result), 12, Theme.TextMuted, FontKind.Text, TextAlignmentOptions.Left, false);
             }
+        }
+
+        /// <summary>Who is playing: the avatar with its level, the club and its perk, and the way to the next level.</summary>
+        private static void Profile(RectTransform host, AppState s)
+        {
+            var m = s.Meta;
+            var level = m.Level;
+            var tier = Levels.TierOf(level);
+            var card = W.Tile(host, Theme.RibbonTop, Theme.RibbonFoot, Ui.Pad(Theme.Lg), Theme.Sm, Theme.Gold, "Profile");
+            var row = Ui.HStack(card, Theme.Lg, Ui.Pad(0, 0, 0, Theme.Xs), TextAnchor.MiddleLeft, false);
+            TopBar.LevelAvatar(row, s, 76);
+            var col = Ui.VStack(row, Theme.Xxs, null, TextAnchor.MiddleLeft, true);
+            col.FlexW();
+            Ui.Text(col, s.DisplayName, Type.H2, Theme.TextPrimary, TextAlignmentOptions.Left, false).Shrink();
+            var pct = Levels.BonusPercent(tier) - 100;
+            Ui.Text(col, pct > 0 ? Loc.T("vipClub", ("tier", Loc.T("vip_" + tier)), ("pct", pct)) : Loc.T("vipClubBase", ("tier", Loc.T("vip_" + tier))),
+                Type.BodySm, Theme.GoldOnFelt);
+            W.Art(row, "crown", 48);
+            var from = Levels.XpToReach(level);
+            var to = Levels.XpToReach(level + 1);
+            W.Bar(card, TopBar.LevelShare(m), $"{TableCatalog.FormatChips(m.Xp - from)} / {TableCatalog.FormatChips(to - from)} XP");
+            Ui.Text(card, Loc.T("xpToNext", ("xp", TableCatalog.FormatChips(to - m.Xp)), ("level", level + 1), ("chips", TableCatalog.FormatChips(Levels.RewardFor(level + 1)))),
+                Type.BodySm, Theme.TextPrimary);
+            if (Levels.NextUnlock(level) is { } next)
+                Ui.Text(card, Loc.T("nextUnlock", ("what", Loc.T("unlock_" + next.what)), ("level", next.level)), Type.BodySm, Theme.TextPrimary);
         }
 
         private static string WinRate(StatsSummary stats) =>
@@ -102,13 +128,18 @@ namespace Blackjack.Game.UI
             ic.rectTransform.PinCentre(Vector2.zero, new Vector2(icon, icon));
         }
 
-        private static RectTransform Tile(RectTransform parent, string value, string label, Color? valueColor = null)
+        private static RectTransform Tile(RectTransform parent, string art, string value, string label, Color? valueColor = null)
         {
-            var tile = W.Panel(parent, Ui.Pad(16), 0);
-            var outer = (RectTransform)tile.parent;
-            Ui.Text(tile, value, 36, valueColor ?? Theme.TextPrimary, FontKind.Display, TextAlignmentOptions.Left, false);
-            Ui.Text(tile, label, 15, Theme.TextMuted, FontKind.Text, TextAlignmentOptions.TopLeft, true);
-            return outer;
+            var tile = W.Tile(parent, Theme.TileTop, Theme.TileFoot, Ui.Pad(Theme.Md), 0, null, "Stat");
+            tile.MinSize(null, 92); // two lines of label fit, so a pair of tiles is always the same height
+            tile.GetComponent<UnityEngine.UI.VerticalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;
+            var row = Ui.HStack(tile, Theme.Sm, null, TextAnchor.MiddleLeft, false);
+            W.Art(row, art, 52);
+            var col = Ui.VStack(row, 0, null, TextAnchor.MiddleLeft, true);
+            col.FlexW();
+            Ui.Text(col, value, Type.H2, valueColor ?? Theme.TextPrimary, TextAlignmentOptions.Left, false).Shrink();
+            Ui.Text(col, label, Type.BodySm, Theme.TextMuted);
+            return (RectTransform)tile.parent;
         }
     }
 }

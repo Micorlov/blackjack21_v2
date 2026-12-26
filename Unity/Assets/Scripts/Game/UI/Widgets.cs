@@ -51,35 +51,6 @@ namespace Blackjack.Game.UI
 
         // ---- buttons ------------------------------------------------------------------------------------
 
-        private static RectTransform ButtonShell(Transform parent, Color fill, Color? border, float radius, float vPad, float hPad,
-            Action onClick, bool enabled, string name, out RectTransform content)
-        {
-            RectTransform shell;
-            if (border.HasValue)
-            {
-                content = Ui.Card(parent, fill, radius, border, 1.5f, Ui.Pad(hPad, vPad), 0, true, name);
-                shell = content;
-                // The pressable lives on the outer border node so the whole control is the hit area.
-                shell = (RectTransform)content.parent;
-                // The outline is what tells the control apart from its background, so it must reach 3:1.
-                shell.Ensure<ControlBorder>();
-                // The fill reaches the outline all round when the button is taller than its label asks for.
-                content.MinSize(null, Theme.MinTarget - 3f);
-            }
-            else
-            {
-                content = Ui.Card(parent, fill, radius, null, 0, Ui.Pad(hPad, vPad), 0, true, name);
-                shell = content;
-            }
-            var group = content.GetComponent<VerticalLayoutGroup>();
-            group.childAlignment = TextAnchor.MiddleCenter;
-            shell.MinSize(null, Theme.MinTarget);
-            var p = shell.MakePressable(onClick);
-            p.Interactable = enabled;
-            shell.GetComponentInChildren<Image>().raycastTarget = true;
-            return shell;
-        }
-
         /// <summary>The next step: one per screen wherever the screen has one.</summary>
         public static RectTransform GoldButton(Transform parent, string label, Action onClick, float vPad = 16,
             float hPad = 0, float fontSize = 17, bool enabled = true)
@@ -93,9 +64,9 @@ namespace Blackjack.Game.UI
         private static RectTransform FilledButton(Transform parent, string label, Action onClick, Color top, Color foot, Color ink,
             float vPad, float hPad, float fontSize, bool enabled, string name)
         {
-            var shell = ButtonShell(parent, foot, null, Theme.RadiusLg, vPad, hPad, onClick, enabled, name, out var content);
-            content.gameObject.AddComponent<FaceLight>().Top = top;
-            Ui.Text(content, label, fontSize, ink, FontKind.Bold, TextAlignmentOptions.Center, false);
+            var lip = name == "GoldButton" ? Theme.GoldLip : name == "LightButton" ? Theme.LightLip : Theme.DarkLip;
+            var shell = Chunky(parent, top, foot, lip, Theme.RadiusLg, Ui.Pad(hPad, vPad - 2f), onClick, enabled, name, out var face);
+            Ui.Text(face, label, fontSize, ink, FontKind.Bold, TextAlignmentOptions.Center, false);
             return shell;
         }
 
@@ -176,7 +147,7 @@ namespace Blackjack.Game.UI
 
         /// <summary>
         /// A portrait from Resources/Portraits as a rounded tile, or a disc. Only practice bots, the dealer and the coach
-        /// have one (they are AI-made, and the lobby says so); a real friend is always drawn as an <see cref="Avatar"/>.
+        /// have one (they are AI-made, and Settings says so); a real friend is always drawn as an <see cref="Avatar"/>.
         /// </summary>
         public static Image Portrait(Transform parent, string who, float size, bool round = false)
         {
@@ -195,10 +166,10 @@ namespace Blackjack.Game.UI
         /// The coach's photo filling the top of a screen, darkened toward its head and foot so text reads over it. Fills
         /// <paramref name="parent"/>; what stands on it is laid out over it by the caller.
         /// </summary>
-        public static void HeroPhoto(RectTransform parent)
+        public static void HeroPhoto(RectTransform parent, float overhang = PhotoOverhang)
         {
             var frame = Ui.Node("Photo", parent).Fill();
-            frame.offsetMax = new Vector2(0, PhotoOverhang);
+            frame.offsetMax = new Vector2(0, overhang);
             frame.IgnoreLayout();
             frame.gameObject.AddComponent<RectMask2D>();
             var photo = Raw(frame, Resources.Load<Texture2D>("Portraits/" + Gfx.Coach), "Image");
@@ -374,6 +345,9 @@ namespace Blackjack.Game.UI
         private float _start = -1f;
         private float _lastTick;
         private bool _initialised;
+
+        /// <summary>The number on screen this moment, which trails the value while it counts.</summary>
+        public int Shown => _shown;
 
         public static CountUpText Make(TMP_Text text, int value, string prefix = "", bool signed = false, Action onTick = null)
         {

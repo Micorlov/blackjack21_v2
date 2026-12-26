@@ -335,7 +335,7 @@
 "backBuyTitle": "Купить рубашку: {name}?",
 "backBuyBody": "Стоит фишек: {chips}, и останется у вас навсегда.",
 "backBuy": "Купить",
-"sectionAchievements": "Достижения · {done} из {total}",
+"tabAchievements": "Достижения",
 "achDone": "Готово",
 "ach_hands10": "Сыграйте 10 раздач",
 "ach_hands100": "Сыграйте 100 раздач",
@@ -410,5 +410,9 @@
 "advice_Double": "удвоил",
 "advice_Split": "разделил",
 "advice_Surrender": "сдался",
-"vipClubBase": "VIP-клуб: {tier}"
+"vipClubBase": "VIP-клуб: {tier}",
+"tabMissions": "Задания",
+"collect": "Забрать",
+"dayN": "День {n}",
+"you": "Вы"
 }

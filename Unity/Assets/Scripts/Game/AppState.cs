@@ -8,6 +8,8 @@ namespace Blackjack.Game
 
     public enum StatsTab { Recent, AllTime }
 
+    public enum RewardsTab { Missions, Season, Achievements }
+
     public sealed record ChatMessage(string Name, string Text, long Id);
 
     /// <summary>
@@ -35,6 +37,7 @@ namespace Blackjack.Game
         public LeaderboardPeriod LeaderboardPeriod { get; init; } = LeaderboardPeriod.AllTime;
         public string FriendCodeInput { get; init; } = "";
         public StatsTab StatsTab { get; init; } = StatsTab.Recent;
+        public RewardsTab RewardsTab { get; init; } = RewardsTab.Missions;
 
         public bool HapticsOn { get; init; } = true;
 

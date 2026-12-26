@@ -335,7 +335,7 @@
 "backBuyTitle": "购买{name}牌背？",
 "backBuyBody": "需要 {chips} 个筹码，买下后永久属于你。",
 "backBuy": "购买",
-"sectionAchievements": "成就 · {done}/{total}",
+"tabAchievements": "成就",
 "achDone": "已完成",
 "ach_hands10": "玩 10 手牌",
 "ach_hands100": "玩 100 手牌",
@@ -410,5 +410,9 @@
 "advice_Double": "加倍",
 "advice_Split": "分牌",
 "advice_Surrender": "投降",
-"vipClubBase": "VIP 俱乐部：{tier}"
+"vipClubBase": "VIP 俱乐部：{tier}",
+"tabMissions": "任务",
+"collect": "领取",
+"dayN": "第{n}天",
+"you": "你"
 }

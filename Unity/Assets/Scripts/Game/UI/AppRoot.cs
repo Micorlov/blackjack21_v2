@@ -16,7 +16,9 @@ namespace Blackjack.Game.UI
         private GameController _g;
         private Overlays _overlays;
         private ToastLayer _toasts;
-        private RectTransform _screenHost, _navHost;
+        private RectTransform _screenHost, _navHost, _topSpace;
+        private RawImage _glow;
+        private TopBar _top;
         private LayoutElement _bannerSpace;
         private float _bannerPx, _bannerScale;
         private Dyn _nav;
@@ -24,6 +26,7 @@ namespace Blackjack.Game.UI
         private AppScreen? _shown;
         private AppState _state;
         private bool _rebuildForLanguage;
+        private float _nextNavCheck;
         private GameObject _accept;
 
         public GameController Controller => _g;
@@ -41,7 +44,12 @@ namespace Blackjack.Game.UI
 
         private void Build()
         {
+            // One light behind every menu page. It reaches past the safe area, so there is no edge under the status bar.
+            _glow = W.Raw(_ui.Safe, Gfx.PageGlow(), "PageGlow");
+            _glow.rectTransform.Fill(0, -W.PhotoOverhang, 0, -W.PhotoOverhang);
             var column = Blackjack.Game.UI.Ui.VStack(_ui.Safe, 0, null, TextAnchor.UpperCenter, true, "Shell").Fill();
+            _topSpace = Blackjack.Game.UI.Ui.Node("TopSpace", column);
+            _topSpace.Size(null, TopBar.Height);
             _screenHost = Blackjack.Game.UI.Ui.Node("Screens", column);
             _screenHost.Flex();
             _navHost = Blackjack.Game.UI.Ui.VStack(column, 0, null, TextAnchor.UpperLeft, true, "Nav");
@@ -50,6 +58,9 @@ namespace Blackjack.Game.UI
             // The AdMob banner is a native view drawn over the canvas, so the bottom of the column is left empty under it.
             _bannerSpace = Blackjack.Game.UI.Ui.Node("BannerSpace", column).Ensure<LayoutElement>();
             _bannerSpace.flexibleHeight = 0;
+
+            // Drawn after the screens, so the lobby's photo runs under it to the top of the phone.
+            _top = new TopBar(_g, Blackjack.Game.UI.Ui.Node("TopBar", _ui.Safe).PinTop(TopBar.Height));
 
             _overlays = new Overlays(_ui.Overlay);
             _toasts = new ToastLayer(_ui.Overlay);
@@ -79,6 +90,7 @@ namespace Blackjack.Game.UI
             AppScreen.Friends => new FriendsScreen(_g, _overlays),
             AppScreen.Settings => new SettingsScreen(_g, _overlays),
             AppScreen.Rewards => new RewardsScreen(_g, _overlays),
+            AppScreen.Shop => new ShopScreen(_g, _overlays),
             _ => throw new ArgumentOutOfRangeException(nameof(screen)),
         };
 
@@ -106,38 +118,55 @@ namespace Blackjack.Game.UI
 
         private void RefreshNav(AppState s)
         {
-            var show = s.Screen != AppScreen.Table && s.Screen != AppScreen.Onboarding;
+            // Settings is a page of its own with a way back; the table and the first screen have no menus around them.
+            var show = s.Screen != AppScreen.Table && s.Screen != AppScreen.Onboarding && s.Screen != AppScreen.Settings;
+            _glow.gameObject.SetActive((show && s.Screen != AppScreen.Lobby) || s.Screen == AppScreen.Settings); // the home photo fades to black
             _navHost.gameObject.SetActive(show);
+            _topSpace.gameObject.SetActive(show);
+            _top.Show(show);
             if (!show) return;
-            _nav.Update($"nav{s.Screen}|{Loc.Code}", host => BuildNav(host, s.Screen));
+            _top.Refresh(s);
+            var missions = _g.MissionsToClaim;
+            var video = _g.RewardedOfferAvailable;
+            _nav.Update($"nav{s.Screen}|{missions}|{video}|{Loc.Code}", host => BuildNav(host, s.Screen, missions, video));
         }
 
-        private void BuildNav(RectTransform host, AppScreen current)
+        private void BuildNav(RectTransform host, AppScreen current, int missions, bool video)
         {
-            var bar = Blackjack.Game.UI.Ui.Card(host, Theme.NavSurface, 0, null, 0, Blackjack.Game.UI.Ui.Pad(4, 8, 4, 8), 0, true, "NavBar");
-            var line = Blackjack.Game.UI.Ui.Box(bar, Theme.Border, 0, "TopLine");
+            var bar = Blackjack.Game.UI.Ui.Card(host, Theme.NavSurface, 0, null, 0, Blackjack.Game.UI.Ui.Pad(Theme.Xs, 0), 0, true, "NavBar");
+            bar.gameObject.AddComponent<FaceLight>().Top = Theme.TileTop;
+            var line = Blackjack.Game.UI.Ui.Box(bar, Theme.GoldDark, 0, "TopLine");
             line.rectTransform.IgnoreLayout();
-            line.rectTransform.PinTop(1);
-            var row = Blackjack.Game.UI.Ui.HStack(bar, 0, null, TextAnchor.MiddleCenter, true);
-            NavItem(row, AppScreen.Lobby, "home", Loc.Or("navHome", "Home"), current, _g.GoLobby);
-            NavItem(row, AppScreen.Rewards, "gift", Loc.T("navRewards"), current, _g.GoRewards);
-            NavItem(row, AppScreen.Stats, "bar_chart", Loc.Or("navStats", "Stats"), current, _g.GoStats);
-            NavItem(row, AppScreen.Friends, "people", Loc.Or("navFriends", "Friends"), current, _g.GoFriends);
-            NavItem(row, AppScreen.Settings, "settings", Loc.Or("navSettings", "Settings"), current, _g.GoSettings);
+            line.rectTransform.PinTop(1.5f);
+            var row = Blackjack.Game.UI.Ui.HStack(bar, 0, null, TextAnchor.LowerCenter, true);
+            NavItem(row, AppScreen.Shop, "shop", Loc.T("sectionStore"), current, _g.GoShop, video ? "!" : null);
+            NavItem(row, AppScreen.Rewards, "missions", Loc.T("navRewards"), current, () => _g.GoRewards(), missions > 0 ? missions.ToString() : null);
+            NavItem(row, AppScreen.Lobby, "play", Loc.Or("navHome", "Home"), current, _g.GoLobby, null);
+            NavItem(row, AppScreen.Friends, "friends", Loc.Or("navFriends", "Friends"), current, _g.GoFriends, null);
+            NavItem(row, AppScreen.Stats, "stats", Loc.Or("navStats", "Stats"), current, _g.GoStats, null);
         }
 
-        private static void NavItem(RectTransform row, AppScreen screen, string icon, string label, AppScreen current, Action onTap)
+        private const float NavHeight = 68f;
+
+        /// <summary>A tab: its picture over its name. The open one stands taller, on a pool of gold light.</summary>
+        private static void NavItem(RectTransform row, AppScreen screen, string art, string label, AppScreen current, Action onTap, string badge)
         {
             var active = current == screen;
-            var color = active ? Theme.Gold : Theme.TextFaint;
-            var item = Blackjack.Game.UI.Ui.VStack(row, 2, Blackjack.Game.UI.Ui.Pad(0, 4), TextAnchor.MiddleCenter, false, "Item_" + screen);
-            item.FlexW();
-            var lit = Blackjack.Game.UI.Ui.Box(item, active ? Theme.GoldSoft : Color.clear, Theme.RadiusPill, "Lit");
-            lit.rectTransform.Size(52, 30);
-            var ic = W.Icon(lit.transform, icon, 24, color);
-            ic.rectTransform.IgnoreLayout();
-            ic.rectTransform.PinCentre(Vector2.zero, new Vector2(24, 24));
-            Blackjack.Game.UI.Ui.Text(item, label, 12, color, FontKind.Bold, TMPro.TextAlignmentOptions.Center, false);
+            var item = Blackjack.Game.UI.Ui.Node("Item_" + screen, row).EqualW();
+            item.Size(null, NavHeight);
+            item.Ensure<LayoutElement>().preferredWidth = 0;
+            if (active)
+            {
+                var glow = W.Raw(item, Gfx.Glow(), "Lit");
+                glow.color = Theme.Gold.WithAlpha(0.55f);
+                glow.rectTransform.PinCentre(new Vector2(0, 14), new Vector2(92, 92));
+            }
+            var size = active ? 50f : 36f;
+            var img = W.Art(item, art, size);
+            img.rectTransform.Pin(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 24), new Vector2(size, size));
+            if (badge != null) W.Badge(img.rectTransform, badge, 4);
+            var text = Blackjack.Game.UI.Ui.Text(item, label, Type.Caption, active ? Theme.Gold : Theme.TextMuted, TMPro.TextAlignmentOptions.Center, false);
+            text.rectTransform.PinBottom(16, 6);
             item.MakePressable(onTap);
         }
 
@@ -152,6 +181,7 @@ namespace Blackjack.Game.UI
             _screens.Clear();
             _shown = null;
             _nav.Invalidate();
+            _top.Invalidate();
             for (var i = _navHost.childCount - 1; i >= 0; i--) Destroy(_navHost.GetChild(i).gameObject);
             OnState(_g.State);
         }
@@ -161,6 +191,8 @@ namespace Blackjack.Game.UI
             if (_rebuildForLanguage) RebuildForLanguage();
             if (_shown.HasValue && _screens.TryGetValue(_shown.Value, out var view)) view.Tick();
             _toasts?.Tick();
+            // A rewarded video can finish loading while a menu is open: the shop's badge must notice.
+            if (_state != null && Time.unscaledTime >= _nextNavCheck) { _nextNavCheck = Time.unscaledTime + 5f; RefreshNav(_state); }
             var bannerPx = _g.Services.Ads.BannerHeightPixels;
             // The canvas scale is still 1 on the first frame, so the room is refitted when the scale settles too, not only
             // when the banner's height changes; otherwise a cold start leaves the banner ~2.8x its height in room.

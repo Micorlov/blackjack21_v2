@@ -1,6 +1,6 @@
 namespace Blackjack.Core
 {
-    public enum AppScreen { Onboarding, Lobby, Table, Stats, Friends, Settings, Rewards }
+    public enum AppScreen { Onboarding, Lobby, Table, Stats, Friends, Settings, Rewards, Shop }
 
     /// <summary>
     /// The round: every opponent seat acts in <see cref="Npcs"/>, then the hero (last of the player seats) in

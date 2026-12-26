@@ -87,7 +87,9 @@ the generated Gradle templates — `.gitignore` covers them.
 
 The UI follows "Private room", the look shared with the poker trainer and the blackjack trainer (it replaced "The Seat",
 whose reference stays in `docs/design-concepts/the-seat/`). Gold is for the next step only: one gold button per decision, the
-rest `W.WoodButton` or `W.LightButton`. AI portraits are for practice bots, the dealer and the host; a real friend is always
+rest `W.WoodButton` or `W.LightButton`. Green (`W.PlayButton`) is only for going to a table; crimson tiles are the player's own
+or ready to collect. Menus are built from the parts in `Widgets.Menu.cs` (`W.Tile`, `W.Bar`, `W.Art`, `W.Badge`), popups from
+`Overlays.Dialog`; why is in `docs/design-concepts/menus/`. AI portraits are for practice bots, the dealer and the host; a real friend is always
 an initial (`W.Face`). These rules are checked by
 `Unity/Assets/Tests/PlayMode/RulesAudit.cs` on every scenario in `Scenarios.cs` at five phone sizes (one a 360 dp phone at its
 real density); known

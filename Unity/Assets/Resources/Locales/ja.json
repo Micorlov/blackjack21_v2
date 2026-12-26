@@ -335,7 +335,7 @@
 "backBuyTitle": "「{name}」の裏面を購入しますか？",
 "backBuyBody": "{chips}チップで、ずっとあなたのものになります。",
 "backBuy": "購入",
-"sectionAchievements": "実績 · {done}/{total}",
+"tabAchievements": "実績",
 "achDone": "達成",
 "ach_hands10": "10ハンド遊ぶ",
 "ach_hands100": "100ハンド遊ぶ",
@@ -410,5 +410,9 @@
 "advice_Double": "ダブル",
 "advice_Split": "スプリット",
 "advice_Surrender": "サレンダー",
-"vipClubBase": "VIPクラブ：{tier}"
+"vipClubBase": "VIPクラブ：{tier}",
+"tabMissions": "ミッション",
+"collect": "受け取る",
+"dayN": "{n}日目",
+"you": "あなた"
 }

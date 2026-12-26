@@ -335,7 +335,7 @@
 "backBuyTitle": "Kartenrücken {name} kaufen?",
 "backBuyBody": "Er kostet {chips} Chips und gehört dir für immer.",
 "backBuy": "Kaufen",
-"sectionAchievements": "Erfolge · {done} von {total}",
+"tabAchievements": "Erfolge",
 "achDone": "Erledigt",
 "ach_hands10": "Spiele 10 Hände",
 "ach_hands100": "Spiele 100 Hände",
@@ -410,5 +410,9 @@
 "advice_Double": "verdoppeln",
 "advice_Split": "teilen",
 "advice_Surrender": "aufgeben",
-"vipClubBase": "VIP-Club: {tier}"
+"vipClubBase": "VIP-Club: {tier}",
+"tabMissions": "Missionen",
+"collect": "Abholen",
+"dayN": "Tag {n}",
+"you": "Du"
 }

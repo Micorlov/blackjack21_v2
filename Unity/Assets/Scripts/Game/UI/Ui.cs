@@ -290,6 +290,7 @@ namespace Blackjack.Game.UI
             var rt = Node(name, parent);
             var t = rt.gameObject.AddComponent<UiText>();
             t.font = Fonts.Get(font);
+            if (font != FontKind.Text) t.fontStyle = FontStyles.Bold; // thickens only letters borrowed from a fallback font, see Fonts.Get
             t.fontSize = size;
             t.color = color;
             t.SetAlignment(align);

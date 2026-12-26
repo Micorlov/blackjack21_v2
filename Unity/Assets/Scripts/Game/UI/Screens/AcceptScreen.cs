@@ -47,19 +47,16 @@ namespace Blackjack.Game.UI
             var table = Ui.Box(root, Theme.ShellBlack, 0, "Table");
             table.rectTransform.Fill();
             table.raycastTarget = true; // swallows every tap behind the screen
+            W.Raw(root, Gfx.PageGlow(), "PageGlow").rectTransform.Fill();
 
             var col = Ui.VStack(root, 0, Ui.Pad(Theme.Xl, Theme.Xxl), TextAnchor.MiddleCenter, true, "Column").Fill();
             Ui.Text(col, "Blackjack <color=#" + ColorUtility.ToHtmlStringRGB(Theme.Gold) + ">21</color>", Type.Display, Theme.TextPrimary,
                 TextAlignmentOptions.Center, false);
             Ui.Spacer(col, Theme.Space48);
 
-            var card = Ui.Card(col, Theme.Panel, Theme.RadiusXxl, Color.white.WithAlpha(0.08f), 1,
-                Ui.Pad(Theme.Xl, Theme.Xxxl, Theme.Xl, Theme.Xl), 0, true, "Modal");
+            var card = W.Tile(col, Theme.PageLit, Theme.TileFoot, Ui.Pad(Theme.Xl, Theme.Space48, Theme.Xl, Theme.Xl), 0, Theme.Gold, "Modal");
             card.GetComponent<UnityEngine.UI.VerticalLayoutGroup>().childAlignment = TextAnchor.UpperCenter;
-            Ui.Text(card, Loc.Or("acceptTitle", "READY TO PLAY?"), 36, Theme.TextPrimary, FontKind.Display, TextAlignmentOptions.Center, true);
-            Ui.Spacer(card, Theme.Lg);
-            Ui.Box(card, Theme.Border, 0, "Divider").rectTransform.Size(null, 1);
-            Ui.Spacer(card, Theme.Xl);
+            W.Ribbon((RectTransform)card.parent, Loc.Or("acceptTitle", "READY TO PLAY?"));
 
             var body = Ui.Text(card, Links(Loc.Or("acceptBody",
                 "By tapping ACCEPT, you agree to our [Terms of Service] and acknowledge that our [Privacy Policy] applies.")),

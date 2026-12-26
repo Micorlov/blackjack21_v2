@@ -52,7 +52,8 @@ namespace Blackjack.Game.UI
         }
 
         /// <summary>A centred dialog card. <paramref name="build"/> fills its content stack.</summary>
-        public Action Dialog(Action<RectTransform, Action> build, Color? border = null, float alpha = 0.85f, Action onClose = null)
+        /// <param name="ribbon">The popup's name on a crimson ribbon across its head; null leaves the head to the content.</param>
+        public Action Dialog(Action<RectTransform, Action> build, string ribbon = null, float alpha = 0.85f, Action onClose = null)
         {
             Entry entry = null;
             Action close = () => { if (entry != null && _stack.Remove(entry)) { entry.OnClose?.Invoke(); UnityEngine.Object.Destroy(entry.Root); } };
@@ -61,21 +62,26 @@ namespace Blackjack.Game.UI
 
             var holder = Ui.VStack(root, 0, Ui.Pad(24, 0), TextAnchor.MiddleCenter, true, "DialogHolder").Fill();
             holder.GetComponent<VerticalLayoutGroup>().childForceExpandHeight = false;
-            var card = Ui.Card(holder, Theme.Panel, Theme.RadiusXxl, border ?? Color.white.WithAlpha(0.08f), 1, Ui.Pad(Theme.Xxl), 0, true, "Dialog");
+            holder.gameObject.AddComponent<PopIn>();
+            var card = Ui.Card(holder, Theme.TileFoot, Theme.RadiusXxl, Theme.Gold, 2, Ui.Pad(Theme.Xl, ribbon == null ? Theme.Xxl : Theme.Space48, Theme.Xl, Theme.Xl), 0, true, "Dialog");
+            card.gameObject.AddComponent<FaceLight>().Top = Theme.PageLit;
             // Taps on the card must not fall through to the scrim.
             card.parent.GetComponent<Image>().raycastTarget = true;
             card.GetComponent<Image>().raycastTarget = true;
             build(card, close);
+            if (ribbon != null) W.Ribbon((RectTransform)card.parent, ribbon);
+            W.CornerClose((RectTransform)card.parent, close);
             return close;
         }
 
         /// <summary>A full-screen opaque page above everything (the legal documents). Back closes it.</summary>
-        public Action Page(Action<RectTransform, Action> build)
+        public Action Page(Action<RectTransform, Action> build, string name = "Page")
         {
-            var root = Ui.Node("Page", _layer).Fill();
+            var root = Ui.Node(name, _layer).Fill();
             var bg = Ui.Box(root, Theme.Surface, 0, "PageBackground");
             bg.rectTransform.Fill();
             bg.raycastTarget = true;
+            W.Raw(root, Gfx.PageGlow(), "PageGlow").rectTransform.Fill();
             var safe = Ui.Node("Safe", root).Fill();
             safe.gameObject.AddComponent<SafeAreaFitter>();
             var entry = new Entry { Root = root.gameObject };
@@ -93,7 +99,8 @@ namespace Blackjack.Game.UI
             var root = Scrim(0.7f, close, out entry);
             entry.OnClose = onClose;
 
-            var sheet = Ui.Card(root, Theme.Panel, Theme.RadiusXxl, border ?? Color.white.WithAlpha(0.08f), 1, Ui.Pad(Theme.Lg, Theme.Sm, Theme.Lg, Theme.Xxl), 0, true, "Sheet");
+            var sheet = Ui.Card(root, Theme.TileFoot, Theme.RadiusXxl, border ?? Theme.Gold, 2, Ui.Pad(Theme.Lg, Theme.Sm, Theme.Lg, Theme.Xxl), 0, true, "Sheet");
+            sheet.gameObject.AddComponent<FaceLight>().Top = Theme.PageLit;
             var outer = (RectTransform)sheet.parent;
             outer.anchorMin = new Vector2(0, 0);
             outer.anchorMax = new Vector2(1, 0);

@@ -59,6 +59,12 @@ namespace Blackjack.Game.UI
             var asset = TMP_FontAsset.CreateFontAsset(font, 90, 9, GlyphRenderMode.SDFAA, 1024, 1024,
                 AtlasPopulationMode.Dynamic, true);
             asset.name = kind.ToString();
+            // The bundled faces carry their own weight, so TMP's artificial bold does nothing to them. A Hebrew, Russian or
+            // Japanese headline is drawn with a regular-weight system font, and there it makes the bold these faces have.
+            asset.boldStyle = 0f;
+            asset.boldSpacing = 0f;
+            if (TMP_Settings.defaultFontAsset != null) TMP_Settings.defaultFontAsset.boldSpacing = 0f; // draws Russian
+            asset.material.SetFloat(ShaderUtilities.ID_WeightBold, 0f);
             asset.fallbackFontAssetTable = new List<TMP_FontAsset>(_fallbacks);
             // What the condensed face lacks comes from the bold text face before any system font.
             if (kind == FontKind.Display) asset.fallbackFontAssetTable.Insert(0, Get(FontKind.Bold));
@@ -103,6 +109,7 @@ namespace Blackjack.Game.UI
                             AtlasPopulationMode.Dynamic, true);
                         if (asset == null) continue;
                         asset.name = "System:" + System.IO.Path.GetFileName(path);
+                        asset.boldSpacing = 0f; // artificial bold also spreads letters, which would pull joined Arabic apart
                         _fallbacks.Add(asset);
                         foreach (var built in Cache.Values) built.fallbackFontAssetTable.Add(asset);
                         return;

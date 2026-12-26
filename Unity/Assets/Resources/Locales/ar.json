@@ -335,7 +335,7 @@
 "backBuyTitle": "شراء الظهر {name}؟",
 "backBuyBody": "يكلّف {chips} رقاقة ويبقى لك.",
 "backBuy": "شراء",
-"sectionAchievements": "الإنجازات · {done} من {total}",
+"tabAchievements": "الإنجازات",
 "achDone": "تم",
 "ach_hands10": "العب 10 أيدٍ",
 "ach_hands100": "العب 100 يد",
@@ -410,5 +410,9 @@
 "advice_Double": "المضاعفة",
 "advice_Split": "التقسيم",
 "advice_Surrender": "الاستسلام",
-"vipClubBase": "نادي VIP: {tier}"
+"vipClubBase": "نادي VIP: {tier}",
+"tabMissions": "المهام",
+"collect": "استلم",
+"dayN": "اليوم {n}",
+"you": "أنت"
 }

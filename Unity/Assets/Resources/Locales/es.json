@@ -335,7 +335,7 @@
 "backBuyTitle": "¿Comprar el dorso {name}?",
 "backBuyBody": "Cuesta {chips} fichas y es tuyo para siempre.",
 "backBuy": "Comprar",
-"sectionAchievements": "Logros · {done} de {total}",
+"tabAchievements": "Logros",
 "achDone": "Hecho",
 "ach_hands10": "Juega 10 manos",
 "ach_hands100": "Juega 100 manos",
@@ -410,5 +410,9 @@
 "advice_Double": "doblaría",
 "advice_Split": "dividiría",
 "advice_Surrender": "se rendiría",
-"vipClubBase": "Club VIP: {tier}"
+"vipClubBase": "Club VIP: {tier}",
+"tabMissions": "Misiones",
+"collect": "Reclamar",
+"dayN": "Día {n}",
+"you": "Tú"
 }

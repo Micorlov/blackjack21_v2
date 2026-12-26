@@ -335,7 +335,7 @@
 "backBuyTitle": "Buy the {name} back?",
 "backBuyBody": "It costs {chips} chips and is yours to keep.",
 "backBuy": "Buy",
-"sectionAchievements": "Achievements · {done} of {total}",
+"tabAchievements": "Achievements",
 "achDone": "Done",
 "ach_hands10": "Play 10 hands",
 "ach_hands100": "Play 100 hands",
@@ -410,5 +410,9 @@
 "advice_Double": "double down",
 "advice_Split": "split",
 "advice_Surrender": "surrender",
-"vipClubBase": "VIP club: {tier}"
+"vipClubBase": "VIP club: {tier}",
+"tabMissions": "Missions",
+"collect": "Collect",
+"dayN": "Day {n}",
+"you": "You"
 }

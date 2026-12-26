@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Blackjack.Core;
 using TMPro;
@@ -7,221 +8,197 @@ using UnityEngine.UI;
 
 namespace Blackjack.Game.UI
 {
-    /// <summary>The lobby: the coach's photo with the next thing to do over it, the daily bonus and the level as posters, and a card on its own cloth for every room.</summary>
+    /// <summary>
+    /// The home of the game, on one screen: the coach over her table, everything that pays down both sides of her, the rooms
+    /// as pictures to swipe through, and one green button into the room in the middle.
+    /// </summary>
     public sealed class LobbyScreen : ScreenView
     {
-        private const float HeroHeight = 430f;
-        private const float PosterHeight = 132f;
-        private const float FaceSize = 44f;
-        private static readonly Color PosterTop = Theme.Hex(0xFFA81D30), PosterFoot = Theme.Hex(0xFF5E0F1B);
+        private const float RailIcon = 56f, RailWidth = 92f;
+        private const float RoomWidth = 164f, RoomHeight = 214f;
 
-        private TextMeshProUGUI _name;
-        private CountUpText _balance;
-        private RectTransform _avatarHost;
-        private Dyn _avatar, _next, _bonus, _reward, _tables, _progress;
+        private Dyn _left, _right, _rooms, _play;
+        private RoomCarousel _carousel;
         private AppState _state;
-        private float _nextMinuteCheck;
-        private string _bonusLabel = "";
+        private float _nextCheck;
+        private string _recommended;
+        private int _selected;
+
+        // The three stake rooms in rising order with a special one at each end, so the room a player is sent to always has a neighbour on both sides.
+        private static readonly TableStake[] Rooms = new[] { "headsup", "bronze", "silver", "vip", "trio" }
+            .Select(key => TableCatalog.Tables.First(t => t.Key == key)).ToArray();
 
         public LobbyScreen(GameController g, Overlays o) : base(g, o) { }
 
         public override void Build(RectTransform parent)
         {
-            Root = Ui.Node("Lobby", parent).Fill();
-            var scroll = W.Scroll(Root, Ui.Pad(0, 0, 0, 24), 0, true, false, out _);
-            scroll.Fill();
-            var page = scroll.GetComponentInChildren<ScrollRect>().content;
-            // The list may show under the status bar, so the photo has no hard edge there.
-            scroll.GetComponentInChildren<RectMask2D>().padding = new Vector4(0, 0, 0, -W.PhotoOverhang);
+            Root = Ui.VStack(parent, 0, null, TextAnchor.UpperCenter, true, "Lobby").Fill();
+            var hero = Ui.Node("Hero", Root).FlexH();
+            W.HeroPhoto(hero, W.PhotoOverhang + TopBar.Height);
+            _left = Rail(hero, Loc.IsRtl);
+            _right = Rail(hero, !Loc.IsRtl);
 
-            var hero = Ui.VStack(page, 0, Ui.Pad(20, 12, 20, 16), TextAnchor.UpperLeft, true, "Hero");
-            hero.MinSize(null, HeroHeight);
-            W.HeroPhoto(hero);
-            var header = Ui.HStack(hero, 12, null, TextAnchor.MiddleLeft, false, "Header");
-            _avatarHost = Ui.Node("Avatar", header);
-            _avatarHost.Size(40, 40);
-            _avatar = new Dyn(_avatarHost);
-            _name = Ui.Text(header, "", 17, Theme.TextPrimary, FontKind.Bold, TextAlignmentOptions.Left, false);
-            _name.Shrink();
-            _name.rectTransform.FlexW();
-            // The balance is counted in chips, so it wears one, drawn like the ones on the felt.
-            W.ChipDisc(header, Theme.ChipYellow, 22);
-            var bal = Ui.Text(header, "0", 24, Theme.TextPrimary, FontKind.Display, TextAlignmentOptions.Right, false);
-            _balance = CountUpText.Make(bal, 0);
+            var rooms = Ui.Node("Rooms", Root);
+            rooms.Size(null, RoomHeight);
+            _rooms = new Dyn(rooms);
+            var play = Ui.VStack(Root, 0, Ui.Pad(Theme.Xl, Theme.Md, Theme.Xl, Theme.Xl), TextAnchor.UpperCenter, true, "Play");
+            _play = new Dyn(play);
+        }
 
-            Ui.Spacer(hero, 0, 1);
-            _next = new Dyn(Ui.VStack(hero, 0, null, TextAnchor.LowerLeft, true, "Next"));
-
-            var content = Ui.VStack(page, 0, Ui.Pad(20, 0), TextAnchor.UpperLeft, true, "Content");
-            var posters = Ui.HStack(content, Theme.Md, null, TextAnchor.UpperLeft, true, "Posters");
-            _bonus = new Dyn(Ui.VStack(posters, 0, null, TextAnchor.UpperLeft, true, "Bonus").EqualW());
-            _progress = new Dyn(Ui.VStack(posters, 0, null, TextAnchor.UpperLeft, true, "Progress").EqualW());
-            _reward = new Dyn(Ui.VStack(content, 0, null, TextAnchor.UpperLeft, true, "Reward"));
-            Ui.Spacer(content, 24);
-            W.SectionLabel(content, Loc.Or("sectionTables", "Tables"));
-            _tables = new Dyn(Ui.VStack(content, Theme.Md, null, TextAnchor.UpperLeft, true, "Tables"));
-            Ui.Spacer(content, Theme.Lg);
-            Ui.Text(content, Loc.T("aiPortraits"), Type.Caption.WithFont(FontKind.Text), Theme.TextFaint, TextAlignmentOptions.TopLeft);
+        private static Dyn Rail(RectTransform hero, bool right)
+        {
+            var rail = Ui.VStack(hero, Theme.Sm, null, TextAnchor.LowerCenter, false, right ? "RailRight" : "RailLeft");
+            var side = right ? 1f : 0f;
+            rail.anchorMin = new Vector2(side, 0);
+            rail.anchorMax = new Vector2(side, 1);
+            rail.pivot = new Vector2(side, 0.5f);
+            rail.sizeDelta = new Vector2(RailWidth, -Theme.Md);
+            rail.anchoredPosition = new Vector2(right ? -Theme.Sm : Theme.Sm, Theme.Xs);
+            return new Dyn(rail);
         }
 
         public override void Refresh(AppState s)
         {
             _state = s;
-            _name.text = s.DisplayName;
-            _balance.SetValue(s.Round.Chips);
-            var initial = s.DisplayName.Trim().Length == 0 ? "?" : s.DisplayName.Trim().Substring(0, 1).ToUpperInvariant();
-            _avatar.Update($"{initial}|{s.AvatarColor}", host => W.Avatar(host, initial, Theme.AvatarColorOf(s.AvatarColor), 40));
-
             var now = DateTime.Now;
-            var ready = DailyBonus.IsReady(s.LastDailyBonusClaimAt, now);
-            _bonusLabel = ready ? "" : DailyBonus.CountdownLabel(s.LastDailyBonusClaimAt.Value, now);
-            _bonus.Update($"{ready}|{s.DailyBonusStreakDay}|{_bonusLabel}|{Loc.Code}", host => BuildBonus(host, s, ready));
-
-            // Rewarded video: player-initiated, off the table and away from every gameplay button.
-            var rewardLeft = AdReward.LeftToday(s.AdRewardsToday, s.AdRewardsDayKey, now);
-            var rewardReady = G.RewardedOfferAvailable;
-            var rewardWait = s.LastAdRewardAt.HasValue && !AdReward.IsReady(s.LastAdRewardAt, now) ? AdReward.CountdownLabel(s.LastAdRewardAt.Value, now) : "";
-            var showReward = rewardReady || (s.LastAdRewardAt.HasValue && (rewardLeft == 0 || rewardWait.Length > 0) && AdReward.PaidToday(s.AdRewardsToday, s.AdRewardsDayKey, now) > 0);
-            _reward.Update($"{showReward}|{rewardReady}|{rewardLeft}|{rewardWait}|{Loc.Code}", host =>
+            var bonusReady = DailyBonus.IsReady(s.LastDailyBonusClaimAt, now);
+            var bonusLabel = bonusReady ? Loc.Or("dailyBonus", "Daily bonus") : DailyBonus.CountdownLabel(s.LastDailyBonusClaimAt.Value, now);
+            var missions = G.MissionsToClaim;
+            _left.Update($"{bonusReady}|{bonusLabel}|{missions}|{Loc.Code}", host =>
             {
-                if (showReward) BuildReward(host, rewardReady, rewardLeft, rewardWait);
+                RailItem(host, "missions", Loc.T("tabMissions"), missions > 0 ? missions.ToString() : null, () => G.GoRewards());
+                RailItem(host, "gift", bonusLabel, bonusReady ? "!" : null, () => DailyBonusDialog.Show(G, Overlays), bonusReady);
             });
 
             var meta = G.CurrentMeta();
-            var today = Missions.ForDay(meta.MissionDay);
-            var missionsReady = Enumerable.Range(0, today.Count).Count(i => !meta.MissionClaimed[i] && meta.MissionProgress[i] >= today[i].Target);
-            _progress.Update($"{meta.Xp}|{missionsReady}|{Loc.Code}", host => BuildProgress(host, meta, missionsReady));
+            var tournaments = meta.TournamentsLeft(Points.DayKeyOf(now));
+            var video = G.RewardedOfferAvailable;
+            _right.Update($"{tournaments}|{video}|{Loc.Code}", host =>
+            {
+                RailItem(host, "season", Loc.T("sectionSeason"), null, () => G.GoRewards(RewardsTab.Season));
+                RailItem(host, "trophy", Loc.T("sectionTournament"), tournaments > 0 ? tournaments.ToString() : null, () => TournamentDialog.Show(G, Overlays));
+                // Rewarded video: player-initiated, off the table and away from every gameplay button.
+                if (video) RailItem(host, "video", "+" + TableCatalog.FormatChips(AdReward.Chips), null, G.WatchAdForChips);
+            });
 
-            var here = s.FriendsAreLive ? s.Friends : new Friend[0];
             var level = meta.Level;
             var recommended = TableRecommendation.For(s.Round.Chips, level).Key;
-            _next.Update($"{recommended}|{Loc.Code}", host => BuildNext(host, TableCatalog.Tables.First(t => t.Key == recommended)));
-            var sig = $"{level}|{Loc.Code}|{string.Join(",", s.Friends.Select(f => f.Id + f.TableKey))}|" + string.Join(",", TableCatalog.Tables.Select(t => Roster.AtTable(here, t.Key).Count));
-            _tables.Update(sig, host =>
+            if (recommended != _recommended)
             {
-                foreach (var table in TableCatalog.Tables)
-                    BuildTable(host, table, Roster.AtTable(here, table.Key), Roster.TableSeats(s.Friends, table.Key));
+                _recommended = recommended;
+                _selected = Array.FindIndex(Rooms, t => t.Key == recommended);
+                if (_carousel != null) _carousel.Select(_selected);
+            }
+            var here = s.FriendsAreLive ? s.Friends : Array.Empty<Friend>();
+            var sig = $"{level}|{Loc.Code}|{string.Join(",", s.Friends.Select(f => f.Id + f.TableKey))}|"
+                      + string.Join(",", Rooms.Select(t => Roster.AtTable(here, t.Key).Count));
+            _rooms.Update(sig, host =>
+            {
+                _carousel = RoomCarousel.Make(host, RoomWidth, Theme.Xs);
+                for (var i = 0; i < Rooms.Length; i++)
+                {
+                    var table = Rooms[i];
+                    var index = i;
+                    BuildRoom(_carousel.Add("Table_" + table.Key), table, Roster.AtTable(here, table.Key), Roster.TableSeats(s.Friends, table.Key), level, () => OnRoom(index));
+                }
+                _carousel.Select(_selected);
+                _carousel.Changed = i => { _selected = i; BuildPlay(level); };
             });
+            BuildPlay(level);
         }
 
         public override void Tick()
         {
-            if (_state == null || Time.unscaledTime < _nextMinuteCheck) return;
-            _nextMinuteCheck = Time.unscaledTime + 5f; // short: a rewarded video can finish loading a few seconds after the lobby opens
+            if (_state == null || Time.unscaledTime < _nextCheck) return;
+            _nextCheck = Time.unscaledTime + 5f; // short: a rewarded video can finish loading a few seconds after the lobby opens
             Refresh(_state);
         }
 
-        private void BuildReward(RectTransform host, bool ready, int left, string wait)
+        // A tap on the room in the middle sits down; a tap on a neighbour brings it to the middle.
+        private void OnRoom(int index)
         {
-            Ui.Spacer(host, 12);
-            var card = W.Panel(host, Ui.Pad(16, 14), 0);
-            var row = Ui.HStack(card, 12, null, TextAnchor.MiddleLeft, false);
-            var col = Ui.VStack(row, 2, null, TextAnchor.MiddleLeft, true);
-            col.FlexW();
-            Ui.Text(col, Loc.T("rewardCardTitle"), 17, Theme.TextPrimary, FontKind.Bold, TextAlignmentOptions.Left, false);
-            var sub = ready ? Loc.T("rewardCardReady", ("chips", TableCatalog.FormatChips(AdReward.Chips)), ("left", left))
-                : left == 0 ? Loc.T("rewardCardTomorrow") : Loc.T("routeReadyIn", ("time", wait));
-            Ui.Text(col, sub, 13, Theme.TextMuted, FontKind.Text, TextAlignmentOptions.TopLeft, true);
-            if (ready) W.LightButton(row, "+" + TableCatalog.FormatChips(AdReward.Chips), G.WatchAdForChips);
+            if (index == _selected) { G.EnterTable(Rooms[index]); return; }
+            _selected = index;
+            _carousel.Select(index);
+            BuildPlay(G.Level);
         }
 
-        /// <summary>Level, XP to the next one, and how many missions wait to be claimed; the whole poster opens Rewards.</summary>
-        private void BuildProgress(RectTransform host, MetaProgress m, int missionsReady)
+        /// <summary>An illustrated button at the side of the photo: its picture, its name on a dark pill, and what waits there.</summary>
+        private static void RailItem(RectTransform host, string art, string label, string badge, Action onTap, bool lively = false)
         {
-            var level = m.Level;
-            var card = Poster(host, "Level", Theme.DarkButtonTop, Theme.DarkButton, G.GoRewards);
-            Ui.Text(card, Loc.T("levelN", ("level", level)), Type.H2, Theme.TextPrimary, TextAlignmentOptions.Left, false).Shrink();
-            Ui.Text(card, missionsReady > 0 ? Loc.T("missionsReady", ("n", missionsReady)) : Loc.T("vip_" + Levels.TierOf(level)),
-                Type.BodySm, missionsReady > 0 ? Theme.Gold : Theme.TextMuted, TextAlignmentOptions.TopLeft);
-            Ui.Spacer(card, 0, 1);
-            var from = Levels.XpToReach(level);
-            RewardsScreen.Bar(card, (m.Xp - from) / (float)(Levels.XpToReach(level + 1) - from));
+            var item = Ui.VStack(host, 0, null, TextAnchor.UpperCenter, false, "Rail_" + art);
+            item.Size(RailWidth, null);
+            var img = W.Art(item, art, RailIcon);
+            if (lively) img.gameObject.AddComponent<Idle>().Breathe = 0.1f;
+            if (badge != null) W.Badge(img.rectTransform, badge, 4);
+            var pill = Ui.Card(item, Theme.BarTrack.WithAlpha(0.86f), Theme.RadiusMd, null, 0, Ui.Pad(Theme.Xs, Theme.Xxs), 0, true, "Label");
+            Ui.Text(pill, label, Type.Caption, Theme.TextPrimary, TextAlignmentOptions.Center);
+            item.MakePressable(onTap);
         }
 
-        /// <summary>A tall tile that opens something, lit from above.</summary>
-        private static RectTransform Poster(RectTransform host, string name, Color top, Color foot, Action onTap)
+        private void BuildPlay(int level)
         {
-            var card = Ui.Card(host, foot, Theme.RadiusXxl, null, 0, Ui.Pad(Theme.Lg), Theme.Xxs, true, name);
-            card.gameObject.AddComponent<FaceLight>().Top = top;
-            card.MinSize(null, PosterHeight);
-            card.MakePressable(onTap);
-            card.GetComponent<Image>().raycastTarget = true;
-            return card;
+            var table = Rooms[_selected];
+            var open = Levels.IsUnlocked(table.Key, level);
+            _play.Update($"{table.Key}|{open}|{Loc.Code}", host =>
+            {
+                if (open) W.PlayButton(host, Loc.T("playNow"), $"{TitleOf(table)} · {Limits(table)}", () => G.EnterTable(table));
+                // A locked room keeps the button's place, and says what opens it.
+                else W.LockedButton(host, Loc.T("tableOpensAt", ("level", Levels.UnlockLevel(table.Key))), $"{TitleOf(table)} · {Limits(table)}", () => G.EnterTable(table));
+            });
         }
 
-        /// <summary>The room that suits the stack, over the photo, with the lobby's one gold button.</summary>
-        private void BuildNext(RectTransform host, TableStake table)
-        {
-            Ui.Text(host, TitleOf(table), 60, Theme.TextPrimary, FontKind.Display, TextAlignmentOptions.Left, false).Shrink();
-            Ui.Text(host, Facts(table), Type.Body, Theme.TextPrimary, TextAlignmentOptions.TopLeft);
-            Ui.Spacer(host, Theme.Md);
-            W.GoldButton(host, Loc.T("playNow"), () => G.EnterTable(table));
-        }
-
-        private static string TitleOf(TableStake table) => table.Key switch
+        public static string TitleOf(TableStake table) => table.Key switch
         {
             "bronze" => Loc.T("gameBronzeTable"), "silver" => Loc.T("gameSilverTable"), "vip" => Loc.T("gameVipTable"),
             "trio" => Loc.T("gameTrioTable"), "headsup" => Loc.T("gameHeadsUpTable"), _ => table.Name,
         };
 
-        /// <summary>The room's limits, and what is different about the smaller rooms; the classic ladder needs no note.</summary>
-        private static string Facts(TableStake table)
-        {
-            var range = $"${TableCatalog.FormatChips(table.Min)} – ${TableCatalog.FormatChips(table.Max)}";
-            var note = table.Key switch { "trio" => Loc.T("lobbyTrioNote"), "headsup" => Loc.T("lobbyHeadsUpNote"), _ => "" };
-            return note.Length > 0 ? range + " · " + note : range;
-        }
+        private static string Limits(TableStake table) => $"${TableCatalog.FormatChips(table.Min)} – ${TableCatalog.FormatChips(table.Max)}";
 
-        private void BuildBonus(RectTransform host, AppState s, bool ready)
+        /// <summary>One room as a picture of its own table: the name at the head, who sits there and the limits at the foot, a lock over it until it opens.</summary>
+        private void BuildRoom(RectTransform card, TableStake table, IReadOnlyList<Friend> here, IReadOnlyList<Friend> seats, int level, Action onTap)
         {
-            var now = DateTime.Now;
-            var claimDay = DailyBonus.NextStreakDay(s.DailyBonusStreakDay, s.LastDailyBonusClaimAt, now);
-            var reward = G.WithVip(DailyBonus.RewardForDay(claimDay));
-            string sub;
-            if (ready)
-                sub = s.DailyBonusStreakDay > 0
-                    ? Loc.Or("bonusDayOf", "Day {day} of your streak", ("day", claimDay))
-                    : Loc.Or("bonusEveryDay", "+{chips} chips, every day", ("chips", TableCatalog.FormatChips(reward)));
-            else sub = Loc.Or("bonusNextIn", "Next in {time}", ("time", _bonusLabel));
-
-            // The poster is lit crimson only while there is something to take.
-            var card = Poster(host, "DailyBonus", ready ? PosterTop : Theme.DarkButtonTop, ready ? PosterFoot : Theme.DarkButton, () => DailyBonusDialog.Show(G, Overlays));
-            Ui.Text(card, Loc.Or("dailyBonus", "Daily bonus"), Type.H2, Theme.TextPrimary, TextAlignmentOptions.Left, false).Shrink();
-            Ui.Text(card, sub, Type.BodySm, ready ? Theme.LoseOnFelt : Theme.TextMuted, TextAlignmentOptions.TopLeft);
-            Ui.Spacer(card, 0, 1);
-            if (ready)
-            {
-                Ui.Text(card, "+" + TableCatalog.FormatChips(reward), Type.H1, Theme.TextPrimary, TextAlignmentOptions.Left, false);
-                return;
-            }
-            var done = Ui.HStack(card, 4, null, TextAnchor.MiddleLeft, false);
-            W.Icon(done, "check", 18, Theme.Win);
-            Ui.Text(done, Loc.Or("claimed", "Claimed"), 15, Theme.Win, FontKind.Bold, TextAlignmentOptions.Left, false);
-        }
-
-        /// <summary>One room on its own cloth: its name and limits, who is at the table, and the way in.</summary>
-        private void BuildTable(RectTransform host, TableStake table, System.Collections.Generic.IReadOnlyList<Friend> here,
-            System.Collections.Generic.IReadOnlyList<Friend> seats)
-        {
-            var locked = !Levels.IsUnlocked(table.Key, G.Level);
+            var locked = !Levels.IsUnlocked(table.Key, level);
             var cloth = Theme.ClothOf(table.Key);
-            var card = Ui.Card(host, cloth.Dark, Theme.RadiusXxl, null, 0, Ui.Pad(Theme.Lg), Theme.Xs, true, "Table_" + table.Key);
-            card.gameObject.AddComponent<FaceLight>().Top = cloth.Mid;
-            Ui.Text(card, TitleOf(table), Type.H2, Theme.TextPrimary, TextAlignmentOptions.Left, false).Shrink();
-            var label = locked ? Loc.T("tableOpensAt", ("level", Levels.UnlockLevel(table.Key))) : Roster.PresenceLabel(here);
-            Ui.Text(card, label.Length == 0 ? Facts(table) : Facts(table) + " · " + label, Type.BodySm,
-                label.Length == 0 ? Theme.TextMutedOnFelt : Theme.GoldOnFelt, TextAlignmentOptions.TopLeft);
+            var frame = Ui.Box(card, Color.white, Theme.RadiusXl, "Frame");
+            frame.rectTransform.Fill();
+            frame.gameObject.AddComponent<Mask>();
+            var art = Ui.Box(frame.transform, locked ? new Color(0.42f, 0.4f, 0.44f) : Color.white, 0, "Picture");
+            art.sprite = Gfx.Art("room_" + table.Key);
+            art.type = Image.Type.Simple;
+            var fit = art.gameObject.AddComponent<AspectRatioFitter>();
+            fit.aspectRatio = 0.8f;
+            fit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
 
-            var row = Ui.HStack(card, Theme.Sm, Ui.Pad(0, Theme.Xs, 0, 0), TextAnchor.MiddleLeft, false);
-            var faces = Ui.HStack(row, Theme.Xs, null, TextAnchor.MiddleLeft, false, "Faces");
-            faces.FlexW();
-            if (seats.Count == 0) W.Portrait(faces, Gfx.Dealer, FaceSize, true);
-            foreach (var f in seats) W.Face(faces, f, FaceSize, true);
-            Action enter = () => G.EnterTable(table);
-            // A locked room has no Play button; tapping it says which level opens it.
-            if (!locked) W.LightButton(row, Loc.Or("play", "Play"), enter);
-            card.MakePressable(enter);
-            card.GetComponent<Image>().raycastTarget = true;
+            var head = Ui.Box(frame.transform, cloth.Dark, 0, "Head");
+            head.rectTransform.PinTop(42);
+            head.gameObject.AddComponent<FaceLight>().Top = cloth.Lit;
+            var title = Ui.Text(head.transform, TitleOf(table), new TextStyle(24, FontKind.Display), Theme.TextPrimary, TextAlignmentOptions.Center, false).Shrink();
+            title.rectTransform.Fill(Theme.Sm, 0, Theme.Sm, 0);
+
+            if (locked)
+            {
+                var closed = W.Art(frame.transform, "lock", 64);
+                closed.rectTransform.PinCentre(new Vector2(0, 2), new Vector2(64, 64));
+            }
+            else
+            {
+                var faces = Ui.HStack(frame.transform, -Theme.Sm, null, TextAnchor.MiddleCenter, false, "Faces");
+                faces.PinBottom(36, 38);
+                if (seats.Count == 0) W.Portrait(faces, Gfx.Dealer, 36, true);
+                foreach (var f in seats) W.Face(faces, f, 36, true);
+            }
+
+            var foot = Ui.Box(frame.transform, Theme.BarTrack.WithAlpha(0.9f), 0, "Foot");
+            foot.rectTransform.PinBottom(34);
+            var line = here.Count > 0 && !locked ? Roster.PresenceLabel(here) : Limits(table);
+            Ui.Text(foot.transform, line, Type.Numeral(15), Theme.GoldOnFelt, TextAlignmentOptions.Center, false).Shrink().rectTransform.Fill(Theme.Xs, 0, Theme.Xs, 0);
+
+            var edge = Ui.Box(card, Theme.Gold, 0, "Edge");
+            Ui.StyleRing(edge, locked ? Theme.BorderStrong : Theme.Gold, Theme.RadiusXl, 2.5f);
+            edge.rectTransform.Fill();
+            card.MakePressable(onTap);
         }
     }
 }

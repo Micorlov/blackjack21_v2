@@ -335,7 +335,7 @@
 "backBuyTitle": "לקנות את הגב {name}?",
 "backBuyBody": "עולה {chips} צ׳יפים ונשאר שלכם.",
 "backBuy": "קנייה",
-"sectionAchievements": "הישגים · {done} מתוך {total}",
+"tabAchievements": "הישגים",
 "achDone": "הושלם",
 "ach_hands10": "שחקו 10 ידיים",
 "ach_hands100": "שחקו 100 ידיים",
@@ -412,5 +412,9 @@
 "advice_Surrender": "להיכנע",
 "moreGamesLabel": "עוד משחקים",
 "moreGamesSublabel": "כל המשחקים החינמיים שלנו ב-Google Play",
-"vipClubBase": "מועדון VIP: {tier}"
+"vipClubBase": "מועדון VIP: {tier}",
+"tabMissions": "משימות",
+"collect": "קבלו",
+"dayN": "יום {n}",
+"you": "אתם"
 }
