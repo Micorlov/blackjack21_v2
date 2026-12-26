@@ -78,6 +78,9 @@ namespace Blackjack.Game
             return new[] { prefix }.Concat(SpokenAmount.Words(BlackjackRules.HandValue(cards))).ToList();
         }
 
+        private readonly ShuffledLines _sweepWins = new ShuffledLines("sweepWin", 20);
+        internal string SweepLine { get; private set; }
+
         // Use the same settled outcome for speech, muted captions and taps on Maya.
         internal static GameVoice ResultVoice(RoundState hand)
         {
@@ -105,12 +108,14 @@ namespace Blackjack.Game
         /// </summary>
         private void PlayResult(RoundState hand)
         {
+            // Draw once per settlement, including muted play. Replays use the same line.
+            SweepLine = hand.SweepInfo?.HeroTook == true ? _sweepWins.Next() : null;
             if (!VoiceAllowed) return;
             Cancel(ref _voiceTimer);
             _voiceTimer = After(VoiceLead, () =>
             {
                 if (!VoiceAllowed) return;
-                var endsAt = _svc.Sound.PlayVoice(ResultVoice(hand), hand.SweepInfo?.Winner);
+                var endsAt = _svc.Sound.PlayVoice(ResultVoice(hand), hand.SweepInfo?.Winner, SweepLine);
                 if (hand.SweepInfo?.HeroTook != true || endsAt == null || !State.SoundOn) return;
                 Cancel(ref _celebrationTimer);
                 var wait = Math.Max(0, endsAt.Value - Clock());

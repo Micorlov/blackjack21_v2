@@ -312,6 +312,34 @@ namespace Blackjack.Core.Tests
             CollectionAssert.Contains(_rig.Sound.Voices, GameVoice.PlayerPot);
         }
 
+        [Test]
+        public void SweepsShuffleTwentyCheersAcrossNaturalsAndOrdinaryWins()
+        {
+            _rig = new Rig(seed: 3);
+            var c = _rig.C;
+            c.EnterTable(TableCatalog.ByKey("trio"));
+            for (int i = 0; i < 21; i++)
+            {
+                bool natural = i % 2 == 0;
+                c.UseShoe(T.Stacked("10", "6", "10", "8", "10", natural ? "A" : "K", "10", "7", "K"));
+                c.PlaceBet(100);
+                c.DealRound();
+                if (!natural)
+                {
+                    Assert.IsTrue(_rig.AdvanceUntil(() => c.Round.Phase == RoundPhase.Playing));
+                    c.PlayerStand();
+                }
+                Assert.IsTrue(_rig.AdvanceUntil(() => c.Round.Phase == RoundPhase.Settlement));
+                _rig.Advance(2);
+                Assert.AreEqual(natural ? GameVoice.PlayerBlackjackPot : GameVoice.PlayerPot, _rig.Sound.Voices.Last());
+                c.NextHand();
+            }
+            var lines = _rig.Sound.SweepLines;
+            Assert.AreEqual(21, lines.Count);
+            CollectionAssert.AreEquivalent(Enumerable.Range(1, 20).Select(i => $"sweepWin{i:00}"), lines.Take(20));
+            Assert.AreNotEqual(lines[19], lines[20]);
+        }
+
         [TestCase("9", "8", GameVoice.PlayerWinRivalPot)]
         [TestCase("9", "9", GameVoice.PlayerPot)]
         [TestCase("9", "7", GameVoice.Push)]

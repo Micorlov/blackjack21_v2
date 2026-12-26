@@ -8,10 +8,16 @@ namespace Blackjack.Game.Services
     {
         public readonly List<GameSfx> Tones = new List<GameSfx>();
         public readonly List<GameVoice> Voices = new List<GameVoice>();
+        public readonly List<string> SweepLines = new List<string>();
         public readonly List<string> Spoken = new List<string>();
 
         public void Play(GameSfx sfx) => Tones.Add(sfx);
-        public double? PlayVoice(GameVoice voice, string potWinner = null) { Voices.Add(voice); return null; }
+        public double? PlayVoice(GameVoice voice, string potWinner = null, string sweepLine = null)
+        {
+            Voices.Add(voice);
+            if (sweepLine != null) SweepLines.Add(sweepLine);
+            return null;
+        }
         public double? PlayWords(IReadOnlyList<string> words) { Spoken.Add(string.Join(" ", words)); return null; }
         public void PrepareName(string name) { }
         public void SilenceVoice() { }

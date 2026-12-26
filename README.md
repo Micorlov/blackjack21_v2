@@ -219,6 +219,9 @@ A Unity (Android) blackjack game with a multi-seat table and a friends race. Fiv
   where the chips come from and how you win, including ties for the best total. Tap her to
   replay the explanation while the tip is visible. Dealing or skipping ends it immediately.
 - **Spoken results** follow the outcome tone. Maya reacts to a win, loss, push, sweep or natural.
+  When you win the hand and the sweep pot, Maya shouts one of 20 cheers, including
+  on a natural blackjack. She uses all 20 before repeating one. Tap her at the end
+  of the hand to replay the same cheer.
   When you beat Maya but another player wins the sweep pot, she explains that the other
   hand was higher. She names Mia, Jordan, Sam or Priya and says “another player” for
   other names. Muting her voice keeps the caption. Tying for the highest winning hand
@@ -546,7 +549,7 @@ build and on a Play-distributed one. If Play's signing key ever changes, repeat 
   previews for a separate blackjack app. The current game's launcher and store icon are unchanged.
 
 - `Unity/Assets/Resources/Maya/` contains the portrait atlases, fitted body, motion data, city
-  artwork, shaders and 145 English clips with 50 Hz mouth and expression tracks. Adapted from
+  artwork, shaders and 165 English clips with 50 Hz mouth and expression tracks. Adapted from
   the owner’s `pokervsdeller/Unity` project. See [model and motion credits](Unity/Assets/Licenses/DealerPerformance.md).
   `Scripts/Game/UI/Maya/MayaStage.cs` connects the portrait, captions, camera and table events.
   `Guests.png` holds four pairs of background card players. The stage samples each pair down
@@ -559,6 +562,7 @@ build and on a Play-distributed one. If Play's signing key ever changes, repeat 
 - `Unity/Assets/Resources/Locales/*.json` — the 9 UI languages (en, es, fr, de, pt, ru, zh, ja, ar),
   with right-to-left layout for `ar`.
 - `Unity/Assets/Resources/Sfx/` holds only nonverbal effects. All dialogue lives in `Maya/Voice/`.
+  The 20 `sweepWin*` clips share one rotation for ordinary and blackjack sweeps.
   The five `sweepHigher*` clips cover the four practice names and a generic winner.
   Each of the 20 `joke*` clips has a pause between the first sentence and the punchline.
   Keep that pause the longest in the clip so the caption and expression change together.
@@ -636,6 +640,7 @@ lines show the SDK initialising and the anonymous sign-in.
 ## Changelog
 
 ### 2026-12-26
+- feat: Maya celebrates your sweep pot wins with 20 different cheers, captions and lip sync.
 - feat: Play a first-to-three duel against Maya at Heads-Up and track your match record.
 - feat: Replay the last 20 rounds from Stats, filter gains and losses, and see net chips by round.
 - feat: Switch to a four-color deck in Settings.

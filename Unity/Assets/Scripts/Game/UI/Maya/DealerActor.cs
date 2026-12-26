@@ -108,7 +108,7 @@ namespace Blackjack.Game.UI
             if(still) { lens.enabled=true; lastPoseFrame=-1; }
         }
 
-        public void Respond(Core.MessageType result, bool blackjack)
+        public void Respond(Core.MessageType result, bool blackjack, bool sweep = false)
         {
             reactedAt=Time.unscaledTime;
             castAt=-20;
@@ -116,11 +116,12 @@ namespace Blackjack.Game.UI
             bool heroWins=result==Core.MessageType.Win;
             bool houseWins=result==Core.MessageType.Lose;
             split=heroWins || houseWins ? 0 : 1;
-            delight=houseWins ? 1 : heroWins ? .34f : .48f;
-            surprise=blackjack ? 1.25f : heroWins ? .85f : 0;
+            bool bigWin=blackjack || sweep;
+            delight=houseWins || sweep ? 1 : heroWins ? .34f : .48f;
+            surprise=bigWin ? 1.25f : heroWins ? .85f : 0;
             confidence=houseWins ? 1:0;
-            tension=heroWins && !blackjack ? 1:0;
-            impressed=blackjack ? 1:0;
+            tension=heroWins && !bigWin ? 1:0;
+            impressed=bigWin ? 1:0;
             blinkAt=reactedAt+(confidence>0?.68f:split>0?.94f:1.14f);
         }
 

@@ -249,7 +249,7 @@ namespace Blackjack.Game.UI
         private bool Audible => _sound && _game.State.VoiceOn && _game.State.SoundOn;
 
         private string Result() =>
-            UnitySoundService.ResultKey(GameController.ResultVoice(_prior), _prior.SweepInfo?.Winner);
+            UnitySoundService.ResultKey(GameController.ResultVoice(_prior), _prior.SweepInfo?.Winner, _game.SweepLine);
 
         private void Talk()
         {
@@ -303,7 +303,7 @@ namespace Blackjack.Game.UI
             {
                 _reactAt = -1;
                 var result = Result();
-                _actor.Respond(_prior.MessageType, result == "rareHand");
+                _actor.Respond(_prior.MessageType, result == "rareHand", _prior.SweepInfo?.HeroTook == true);
                 if (!Audible) Say(result);
             }
             var voice = _sound ? _sound.DealerVoice : null;

@@ -246,6 +246,55 @@ namespace Blackjack.PlayTests
         }
 
         [UnityTest]
+        public IEnumerator SweepCheerMatchesTheCaptionAndReplaysOnTap()
+        {
+            var stage = Shots.Create(1080, 2400, 3);
+            var host = new GameObject("Sweep win");
+            if (!Object.FindFirstObjectByType<AudioListener>()) host.AddComponent<AudioListener>();
+            var sound = host.AddComponent<UnitySoundService>();
+            var game = host.AddComponent<GameController>();
+            game.Init(new GameServices { Sound = sound }, boot: false);
+            game.Force(new AppState { Screen = AppScreen.Lobby, TutorialDismissed = true });
+            AppRoot.Attach(stage.Root, game);
+            try
+            {
+                game.EnterTable(TableCatalog.ByKey("trio"));
+                yield return Shots.Settle(4, .15f);
+                var ranks = new[] { "10", "6", "10", "8", "10", "A", "10", "7", "K" };
+                var cards = ranks.Concat(Enumerable.Repeat("2", 20)).Reverse().Select(r => new PlayingCard(r, "♠"));
+                game.UseShoe(new Shoe(new System.Random(1), cards));
+                game.PlaceBet(100);
+                game.DealRound();
+                float timeout = Time.realtimeSinceStartup + 15;
+                while (sound.DealerVoice.clip?.name.StartsWith("sweepWin") != true && Time.realtimeSinceStartup < timeout)
+                    yield return null;
+                Assert.IsTrue(game.Round.SweepInfo.HeroTook);
+                var key = sound.DealerVoice.clip?.name;
+                StringAssert.StartsWith("sweepWin", key);
+                yield return Shots.Capture(stage, "maya_sweep_win", 3, .35f);
+                var subtitle = stage.Root.GetComponentsInChildren<TMPro.TextMeshProUGUI>()
+                    .Single(t => t.transform.parent.name == "Subtitles");
+                Assert.AreEqual(DealerActor.Caption(key), subtitle.text);
+                Assert.IsFalse(subtitle.isTextOverflowing);
+                var tap = stage.Root.GetComponentsInChildren<Pressable>().Single(p => p.name == "TalkToMaya");
+                sound.SilenceVoice();
+                tap.OnClick();
+                Assert.AreEqual(key, sound.DealerVoice.clip.name);
+                game.ToggleVoice();
+                tap.OnClick();
+                yield return Shots.Settle(3, .1f);
+                Assert.IsFalse(sound.DealerVoice.isPlaying);
+                Assert.IsTrue(subtitle.gameObject.activeInHierarchy);
+                Assert.AreEqual(DealerActor.Caption(key), subtitle.text);
+            }
+            finally
+            {
+                Object.Destroy(host);
+                Shots.Destroy(stage);
+            }
+        }
+
+        [UnityTest]
         public IEnumerator MayaExplainsTheHigherSweepWithAndWithoutVoice()
         {
             var stage = Shots.Create(1080, 2400, 3);

@@ -69,7 +69,7 @@ namespace Blackjack.Game.UI
                 reflectiveLine=key=="mayaVegas";
                 playfulLine=key=="mayaQueen" || key=="mayaHearts" || key.Contains("|tease") || key.StartsWith("joke");
                 questioning=key=="deal" || key=="return" || key=="mayaCompany" ? 1:0;
-                warmth=key=="welcome" || key=="rareHand" || key=="mayaHello" ||
+                warmth=key=="welcome" || key=="rareHand" || key.StartsWith("sweepWin") || key=="mayaHello" ||
                     key=="mayaKind" || key=="mayaBold" || key=="mayaSplit" || key=="mayaCompany" ? 1:0;
             }
             wasPlaying=playing;

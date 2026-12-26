@@ -111,9 +111,9 @@ namespace Blackjack.Game.Services
             _tone.Play();
         }
 
-        public double? PlayVoice(GameVoice voice, string potWinner = null)
+        public double? PlayVoice(GameVoice voice, string potWinner = null, string sweepLine = null)
         {
-            var key = ResultKey(voice, potWinner);
+            var key = ResultKey(voice, potWinner, sweepLine);
             return key == null ? null : PlayWords(new[] { key });
         }
 
@@ -149,7 +149,7 @@ namespace Blackjack.Game.Services
         private static bool IsPlayerTotal(string key) =>
             key.StartsWith("you_have|") || ((key.StartsWith("name") || key.StartsWith("@")) && !key.Contains("|tease"));
 
-        public static string ResultKey(GameVoice voice, string potWinner = null) => voice switch
+        public static string ResultKey(GameVoice voice, string potWinner = null, string sweepLine = null) => voice switch
         {
             GameVoice.PlayerWin => "you",
             GameVoice.PlayerWinRivalPot => BustCalls.FirstNameKey(potWinner) switch
@@ -160,8 +160,8 @@ namespace Blackjack.Game.Services
                 "namePriya" => "sweepHigherPriya",
                 _ => "sweepHigher"
             },
-            GameVoice.PlayerPot => "win3",
-            GameVoice.PlayerBlackjack or GameVoice.PlayerBlackjackPot => "rareHand",
+            GameVoice.PlayerPot or GameVoice.PlayerBlackjackPot => sweepLine ?? "sweepWin01",
+            GameVoice.PlayerBlackjack => "rareHand",
             GameVoice.PlayerLose => "mayaKind",
             GameVoice.Push => "even",
             GameVoice.NpcStand => "npc_stand",
