@@ -682,6 +682,12 @@ key is **not in the repo**: it lives at `~/.config/play/key.json`, so every run 
 which no longer exists (the earlier `play-publisher@blackjack21-v2` key was deleted along with the Flutter
 `android/` folder on 2026-10-14).
 
+`~/.config/play/key.json` is gone too (checked 2026-12-28). 1.8.17 and 1.8.18 were uploaded with
+`play-console-mcp@video-poker-6d665.iam.gserviceaccount.com`, a key that belongs to the video poker project; Michael
+approved it for 1.8.18 only, so ask before using it again. The API has no field for the **AI asset declaration**: after
+uploading images, open Store listings → Default listing → Next in Play Console, label them, save, and send that change
+for review from Publishing overview.
+
 Its **account permissions** grant "Release apps to testing tracks" but **not** "Release to production,
 exclude devices, and use Play App Signing". With only that, an internal/alpha/beta release works while a
 `--track production` run uploads the bundle, stages the release, and then fails the final commit with
@@ -865,9 +871,10 @@ lines show the SDK initialising and the anonymous sign-in.
 ## Changelog
 
 ### 2026-12-28
+- chore: 1.8.18 (30) sent to Google Play production as a full rollout, together with the store name "Blackjack 21 Big Cards Offline" and the new texts and images in 17 languages. The privacy policy dated December 28 is live.
 - fix: After a split, the cards no longer cover the total of each hand.
 - fix: In the result panel, a long headline such as "You sweep the table" gets smaller instead of running into the amount.
-- docs: Store listing for 1.8.18 in `play-assets/1.8.18/`: the new name, texts in 17 store languages, 8 screenshots for phone and tablet, the feature graphic and a 35-second trailer. Not uploaded yet.
+- docs: Store listing for 1.8.18 in `play-assets/1.8.18/`: the new name, texts in 17 store languages, 8 screenshots for phone and tablet, the feature graphic and a 35-second trailer. All of it is on Google Play except the trailer.
 - fix: Leaving a table in the middle of a hand plays the hand out (you stand) instead of taking the bet. Closing the app in the middle of a hand gives the bet back.
 - fix: Leaving or closing the app after an event has ended still pays its prize, once.
 - fix: The table menu and chat no longer reopen at the next table.

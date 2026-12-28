@@ -5,20 +5,14 @@ AdMob and Play Console for Oct 23 – Nov 19, 2026, unless an item says otherwis
 
 ## Active
 
-### 0. Next Play release: bring back what worked (written 2026-12-28)
-Michael's decision: the store title goes back to **Blackjack 21 Big Cards Offline** in the same step as the next release, not
-before. The in-app name is already "Blackjack 21", as it was at the peak, so no code change is needed for the name.
-- **Merge first.** 1.8.17 (29) was built from `feat/more-games-link`, which left `main` at `bce66c7` (Dec 3). It lacks
-  Rewards, missions, levels, tournaments, Hint, Skip to my turn, one tap from install to the table, one tap between
-  hands, the two consent fixes (`2bcb2ae`, `c49daba`) and the removal of full-screen ads (`ff6d1ee`). `SavedGameJson` there
-  does not know `meta`, so an updated player's levels and missions are dropped at the next save.
-- **Peak:** Oct 22 - Nov 9, about 1,062 impressions and 51 listing visitors a day, on 1.8.2: title above, big-cards and offline
-  text, new screenshots, trailer, no ads. Dec 7-26: about 344 and 14.
-- **First session:** players who reached hand 10 after finishing hand 1 (GA4, Oct 28 - Dec 26): 76 of 118 on 1.8.2, 33 of 84
-  on 1.8.6, 1.8.12, 1.8.13 and 1.8.15. Since the peak, a full-screen ad and the notification question both start at hand 5.
-- **Store, with the release:** en-US, en-GB, en-AU and en-IN titles in `play-assets/1.8.17/listings.json` still say
-  "Offline with Maya"; change them before uploading. Do not claim "no ads".
-- **Done when:** the merged build passes the tests, keeps `meta` through an update from 1.8.15, and is live with the title.
+### 0. Measure 1.8.18 and the return to "Big Cards Offline"
+- **Sent:** 1.8.18 (30) and the store name **Blackjack 21 Big Cards Offline** went to Google review on 2026-12-28.
+- **Baseline:** about 344 impressions and 14 listing visitors a day on Dec 7-26; about 1,062 and 51 at the peak
+  (Oct 22 - Nov 9, on 1.8.2). Players who reached hand 10 after finishing hand 1: 76 of 118 on 1.8.2, 33 of 84 on 1.8.6,
+  1.8.12, 1.8.13 and 1.8.15.
+- **Steps:** two weeks after it goes live, compare both with the baseline. Usage reports are opt-in since Dec 26, so GA4
+  counts fewer players than before; compare shares there, not totals.
+- **Done when:** the numbers are recorded here.
 
 ### 3. Check that 1.8.7 fixed sign-in for real players
 - **When:** about 3 days after 1.8.7 goes live.
@@ -53,6 +47,10 @@ before. The in-app name is already "Blackjack 21", as it was at the peak, so no 
 
 ## Waiting On
 
+- **Google review of 1.8.18 (30)** and its store listing: sent on 2026-12-28. Managed publishing is off, so both go live on
+  approval.
+  The AI labels for all 222 store images are saved, but the listing still says "Changes ready to send for review" and
+  Publishing overview shows no send button while the review runs. After approval, open it again and send them if it asks.
 - **Google review of 1.8.8 (20):** sent to production on Nov 21 as a full rollout, replacing 1.8.7 (19), which never went
   live. Managed publishing is off, so it goes live on approval. Items 3–5 now count from 1.8.8, not 1.8.7.
 - **AdMob → Firebase data:** linked on Nov 20; AdMob says metrics can take up to 48 hours. Then check that Firebase shows
