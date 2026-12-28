@@ -58,7 +58,7 @@ namespace Blackjack.EditorTools
         {
             var android = NamedBuildTarget.Android;
             PlayerSettings.companyName = "micorlov";
-            PlayerSettings.productName = "Blackjack 21";
+            PlayerSettings.productName = "21 Big Cards"; // home-screen label: a longer one is cut off
             PlayerSettings.SetApplicationIdentifier(android, PackageId);
             PlayerSettings.bundleVersion = VersionName;
             PlayerSettings.Android.bundleVersionCode = VersionCode;
@@ -183,7 +183,7 @@ namespace Blackjack.EditorTools
         /// <summary>
         /// A QA APK for a PHYSICAL test phone: everything <see cref="BuildAndroidEmulatorQA"/> does, but Firebase is reached at the
         /// phone's own localhost (<c>BJ_QA_PHYSICAL</c>, via <c>adb reverse</c> to the emulators on this Mac, never 10.0.2.2), the
-        /// app is labelled "Blackjack 21 QA" and versioned "-qa" for this build only, and the product name and version are put back
+        /// app is labelled "21 Big Cards QA" and versioned "-qa" for this build only, and the product name and version are put back
         /// afterwards. Same package id, debug-signed, Google's sample ads. Never uploaded.
         /// Run with <c>-executeMethod Blackjack.EditorTools.BuildTools.BuildAndroidPhoneQA</c> and <c>BJ_QA_CLEARTEXT=1</c> set.
         /// </summary>
@@ -192,7 +192,7 @@ namespace Blackjack.EditorTools
             Configure();
             var productName = PlayerSettings.productName;
             var bundleVersion = PlayerSettings.bundleVersion;
-            PlayerSettings.productName = "Blackjack 21 QA";
+            PlayerSettings.productName = "21 Big Cards QA";
             PlayerSettings.bundleVersion = bundleVersion + "-qa";
             Directory.CreateDirectory(OutputDir);
             var path = Path.Combine(OutputDir, "blackjack21-unity-phone-qa.apk");

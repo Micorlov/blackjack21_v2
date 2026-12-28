@@ -45,11 +45,11 @@ namespace Blackjack.Game.UI
             W.PageHead(host, "shop", Loc.T("sectionStore"));
             // Chips are never sold for money: a short video the player chooses to watch, the daily bonus, or a friend.
             var bonusReady = DailyBonus.IsReady(s.LastDailyBonusClaimAt, now);
-            Offer(host, "video", Loc.T("storeChipsTitle", ("chips", TableCatalog.FormatChips(AdReward.Chips))), VideoLine(s, now),
+            if (G.OnlineFeatures) Offer(host, "video", Loc.T("storeChipsTitle", ("chips", TableCatalog.FormatChips(AdReward.Chips))), VideoLine(s, now),
                 Theme.NightTop, Theme.NightFoot, Loc.T("storeWatch"), G.RewardedOfferAvailable, G.WatchAdForChips);
             Offer(host, "gift", Loc.Or("dailyBonus", "Daily bonus"), BonusLine(s, now),
                 Theme.RibbonTop, Theme.RibbonFoot, Loc.T("collect"), bonusReady, () => DailyBonusDialog.Show(G, Overlays));
-            Offer(host, "envelope", Loc.Or("routeInvite", "Invite a friend"), Loc.Or("routeInviteDetail", "They join your race, you both get chips"),
+            if (G.OnlineFeatures) Offer(host, "envelope", Loc.Or("routeInvite", "Invite a friend"), Loc.Or("routeInviteDetail", "They join your race, you both get chips"),
                 Theme.SeaTop, Theme.SeaFoot, Loc.T("inviteButtonShare"), true, G.ShareInviteSheet);
 
             Ui.Spacer(host, Theme.Md);

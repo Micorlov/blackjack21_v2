@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 using Blackjack.Core;
 using TMPro;
@@ -50,18 +51,25 @@ namespace Blackjack.Game.UI
                 (Loc.T("comebackLabel"), s.Round.ComebackOn, G.ToggleComeback, Loc.T("comebackSublabel"), true));
             Ui.Spacer(host, Theme.Md);
 
-            Links(host, null,
+            var rows = new List<(string, string, string, Action)>
+            {
                 (Loc.T("settingsSectionLanguage"), SettingsPages.LanguageName(s.LanguageOverride), null, (Action)(() => SettingsPages.Language(G, Overlays))),
                 (Loc.T("settingsSectionNotifications"), null, null, (Action)(() => SettingsPages.Notifications(G, Overlays))),
                 (Loc.T("settingsSectionPrivacy"), null, null, (Action)(() => SettingsPages.Privacy(G, Overlays))),
                 (Loc.T("howToPlayLabel"), null, null, (Action)(() => HowToPlaySheet.Show(Overlays))),
                 (Loc.T("replayTutorialLabel"), Loc.T("replayTutorialSublabel", ("count", Tutorial.Rounds)), null, (Action)G.RestartTutorial),
-                (Loc.T("settingsSectionAbout"), null, null, (Action)(() => SettingsPages.About(Overlays))));
+                (Loc.T("settingsSectionAbout"), null, null, (Action)(() => SettingsPages.About(Overlays))),
+            };
+            // Nothing to notify about or report without the online services.
+            if (!G.OnlineFeatures) rows.RemoveAll(r => r.Item1 == Loc.T("settingsSectionNotifications") || r.Item1 == Loc.T("settingsSectionPrivacy"));
+            Links(host, null, rows.ToArray());
             Ui.Spacer(host, Theme.Md);
 
+#if !UNITY_IOS // Google Play links: these games have no App Store page.
             Links(host, null,
                 (Loc.T("moreGamesVideoPokerLabel"), Loc.T("moreGamesVideoPokerSublabel"), "style", (Action)OpenVideoPoker),
                 (Loc.T("moreGamesLabel"), Loc.T("moreGamesSublabel"), "style", (Action)OpenMoreGames));
+#endif
         }
 
         private void OpenMoreGames()
@@ -83,7 +91,7 @@ namespace Blackjack.Game.UI
             // Signing out drops a signed-in player back to guest and leaves the live group: confirm first.
             if (s.SignedIn)
                 W.LightButton(row, Loc.T("signOut"), () => ConfirmDialog.Show(Overlays, Loc.T("signOutConfirmTitle"), Loc.T("signOutConfirmMessage"), Loc.T("signOut"), G.SignOutUser, null, true));
-            else W.GoldButton(panel, Loc.T("signIn"), G.SignInGoogle);
+            else if (G.OnlineFeatures) W.GoldButton(panel, Loc.T("signIn"), G.SignInGoogle);
             Ui.Text(panel, Loc.T("settingsSectionAvatarColor"), Type.BodySm, Theme.TextPrimary);
             AvatarColors(panel, s);
         }

@@ -124,7 +124,7 @@ namespace Blackjack.Game.UI
                         }
                         var date = new DateTime(2024, 1, 1).AddDays(cup ? period * 7 : period).ToString("yyyy-MM-dd");
                         Note(h, date + " UTC · " + L(cup ? "CupNote" : "DailyNote"));
-                        string message = $"Blackjack 21 · {name} · {date} UTC · {score}/{limit}\n{Scores(scores)}\n{InviteLink.PlayStoreUrl}";
+                        string message = $"Blackjack 21 Big Cards · {name} · {date} UTC · {score}/{limit}\n{Scores(scores)}\n{InviteLink.PlayStoreUrl}";
                         Button(h, L("Challenge"), () => Share(g, message), true);
                         Button(h, L("Share"), () => ShareCard(g, name + " · " + date + " UTC", $"{score} / {limit}", Scores(scores)));
                         Button(h, L("Copy"), () => { g.Services.Platform.SetClipboard(InviteLink.PlayStoreUrl); g.ShowToast(L("Copied")); });
@@ -147,7 +147,7 @@ namespace Blackjack.Game.UI
 
         internal static void ShareCard(GameController g, string title, string score, string detail)
         {
-            var message = $"Blackjack 21 · {title} · {score}\n{detail}\n{InviteLink.PlayStoreUrl}";
+            var message = $"Blackjack 21 Big Cards · {title} · {score}\n{detail}\n{InviteLink.PlayStoreUrl}";
 #if UNITY_ANDROID && !UNITY_EDITOR
             try
             {

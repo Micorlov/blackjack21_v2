@@ -151,7 +151,7 @@ namespace Blackjack.Game.UI
             NavItem(row, AppScreen.Shop, "shop", Loc.T("sectionStore"), current, _g.GoShop, video ? "!" : null);
             NavItem(row, AppScreen.Rewards, "missions", Loc.T("navRewards"), current, () => _g.GoRewards(), missions > 0 ? missions.ToString() : null);
             NavItem(row, AppScreen.Lobby, "play", Loc.Or("navHome", "Home"), current, _g.GoLobby, null);
-            NavItem(row, AppScreen.Friends, "friends", Loc.Or("navFriends", "Friends"), current, _g.GoFriends, null);
+            if (_g.OnlineFeatures) NavItem(row, AppScreen.Friends, "friends", Loc.Or("navFriends", "Friends"), current, _g.GoFriends, null);
             NavItem(row, AppScreen.Stats, "stats", Loc.Or("navStats", "Stats"), current, _g.GoStats, null);
         }
 

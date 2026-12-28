@@ -147,6 +147,8 @@ namespace Blackjack.Game.UI
                     Loc.Or("routeInviteDetail", "They join your race, you both get chips"), true,
                     Loc.Or("routeInviteAction", "Invite on WhatsApp"), g.ShareInviteWhatsApp),
             };
+            // No ads or invites without the online services (the iOS build).
+            if (!g.OnlineFeatures) routes.RemoveAll(r => r.Icon == "video" || r.Icon == "envelope");
             // Exactly one gold button, and only when something is available right now.
             var first = routes.FirstOrDefault(r => r.Ready);
 

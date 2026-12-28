@@ -64,6 +64,8 @@ namespace Blackjack.Game
         public Func<bool> OverlayBack;
 
         public GameServices Services => _svc;
+        // False in a build without the Firebase SDK (the iOS build): sign-in, friends, cloud deletion and analytics are hidden.
+        public bool OnlineFeatures => !(_svc.Social is Services.NullSocial);
 
         /// <summary>Wires services and starts loading the saved game. Call once, right after creating the controller.</summary>
         public void Init(GameServices services, Func<DateTime> now = null, System.Random rng = null, bool boot = true)

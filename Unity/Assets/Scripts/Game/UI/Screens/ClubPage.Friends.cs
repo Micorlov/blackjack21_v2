@@ -17,7 +17,7 @@ namespace Blackjack.Game.UI
             o.Page((safe,close) =>
             {
                 var h = Body(safe,close,"Play with friends");
-                Button(h,"Private table",() => Live(g,o),false,"PrivateTable");
+                if (g.OnlineFeatures) Button(h,"Private table",() => Live(g,o),false,"PrivateTable");
                 Button(h,"Five-hand duel",() => Challenge(g,o,new ClubChallenge(5,g.PracticeSeed())),true,"StartDuel");
                 Note(h,"Play five hands, then send a code. A friend can play the same openings at any time.");
                 Button(h,"Paste challenge",() =>
@@ -37,8 +37,9 @@ namespace Blackjack.Game.UI
                         var s = g.State;
                         var c = g.Club;
                         Title(panel,"Friends championship");
-                        Note(panel,"Play the weekly cup in Club, then post your ten-hand score here before Monday UTC. Tied leaders share the trophy.");
+                        if (g.OnlineFeatures) Note(panel,"Play the weekly cup in Club, then post your ten-hand score here before Monday UTC. Tied leaders share the trophy.");
                         Button(panel,"Weekly cup",() => Play(g,o,ClubMode.Cup,Draw),false,"GroupCup",c.Cup.Length + " / 10");
+                        if (!g.OnlineFeatures) return;
                         if (!s.SocialReady || s.GroupCode == null)
                         {
                             Note(panel,"Join a group in Friends or invite someone to start one.");
@@ -115,7 +116,7 @@ namespace Blackjack.Game.UI
         static void SendChallenge(GameController g, Transform h, ClubChallenge game, int score)
         {
             string code = game.Code(score);
-            var text = $"Blackjack 21 · {game.Display(score)} · {code}"+ "\nCopy this message and open Club → Play with friends → Paste challenge.\n"+InviteLink.PlayStoreUrl;
+            var text = $"Blackjack 21 Big Cards · {game.Display(score)} · {code}"+ "\nCopy this message and open Club → Play with friends → Paste challenge.\n"+InviteLink.PlayStoreUrl;
             Note(h,code);
             Button(h,"WhatsApp",() =>
             {

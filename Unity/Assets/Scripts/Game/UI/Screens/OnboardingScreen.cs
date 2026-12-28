@@ -46,7 +46,10 @@ namespace Blackjack.Game.UI
             host.gameObject.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.LowerCenter;
             host.gameObject.GetComponent<VerticalLayoutGroup>().childForceExpandWidth = false;
 
-            BuildReportsChoice(host, allow => { AcceptScreen.AcceptNow(); G.PlayNow(allow); }, 300);
+            void Enter(bool allow) { AcceptScreen.AcceptNow(); G.PlayNow(allow); }
+            // The offline build has no reports to ask about.
+            if (G.OnlineFeatures) BuildReportsChoice(host, Enter, 300);
+            else W.GoldButton(host, Loc.T("playNow"), () => Enter(false)).Size(300);
             Ui.Spacer(host, Theme.Lg);
             VoiceToggle(host, s.VoiceOn).Size(300);
             Ui.Spacer(host, Theme.Sm);

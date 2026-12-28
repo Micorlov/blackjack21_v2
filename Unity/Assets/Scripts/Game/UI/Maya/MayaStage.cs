@@ -84,6 +84,8 @@ namespace Blackjack.Game.UI
                     .Shrink().rectTransform.PinTop(42, Theme.Xl, Theme.Sm, Theme.Sm);
                 Ui.Text(logo, "21", Type.Display, Theme.Gold, TextAlignmentOptions.Center, false)
                     .rectTransform.PinTop(56, 62);
+                Ui.Text(logo, "BIG CARDS", Type.Title.WithTracking(1), Theme.TextPrimary, TextAlignmentOptions.Center, false)
+                    .Shrink().rectTransform.PinTop(24, 114, Theme.Sm, Theme.Sm);
                 var meet = Ui.Box(logo, Theme.ShellBlack, Theme.RadiusPill, "MeetMaya");
                 meet.rectTransform.PinBottom(38, Theme.Lg, Theme.Xl, Theme.Xl);
                 Ui.Text(meet.transform, Loc.T("meetMaya"), Type.Body.WithFont(FontKind.Bold), Theme.Gold, TextAlignmentOptions.Center, false)

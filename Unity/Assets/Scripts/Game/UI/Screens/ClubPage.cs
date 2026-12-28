@@ -108,7 +108,7 @@ namespace Blackjack.Game.UI
                     Note(goals, L("GoalNote"));
                     Button(h, L("Pass"), () => Rewards(g, o), false, "Season",
                         $"{c.SeasonPoints} / 84  ·  {L("Day")} {c.Day % 28 + 1}/28");
-                    Button(h, "Cloud save", () => Cloud(g,o,Draw), false, "Cloud");
+                    if (g.OnlineFeatures) Button(h, "Cloud save", () => Cloud(g,o,Draw), false, "Cloud");
                     Button(h, L("Awards"), () => Awards(g, o), false, "Awards");
                     Button(h, Loc.T("reviewTitle"), () => ReviewPage.Show(o, g.Round.Reviews, g.State.FourColorDeck));
                 });

@@ -17,7 +17,7 @@ namespace Blackjack.Game.UI
         private const float StackDiameter = 24f;
         private const int ChipsPerStack = 8;
         private const int MostStacks = 3;
-        private static readonly int[] Denominations = { 1000, 500, 100, 50, 25 };
+        private static readonly int[] Denominations = { 25000, 10000, 5000, 1000, 500, 100, 50, 25 };
 
         /// <summary>Places a node by its top-centre (or <paramref name="pivot"/>) at canvas units (x right, y down).</summary>
         public static RectTransform At(this RectTransform rt, float x, float y, Vector2? pivot = null)

@@ -1,4 +1,3 @@
-using Blackjack.Game.Services;
 using System;
 using Blackjack.Game.Services;
 using System.Text.RegularExpressions;
@@ -56,6 +55,7 @@ namespace Blackjack.Game.UI
             var col = Ui.VStack(root, 0, Ui.Pad(Theme.Xl, Theme.Xxl), TextAnchor.MiddleCenter, true, "Column").Fill();
             Ui.Text(col, "Blackjack <color=#" + ColorUtility.ToHtmlStringRGB(Theme.Gold) + ">21</color>", Type.Display, Theme.TextPrimary,
                 TextAlignmentOptions.Center, false);
+            Ui.Text(col, "BIG CARDS", Type.Title.WithTracking(1), Theme.TextPrimary, TextAlignmentOptions.Center, false);
             Ui.Spacer(col, Theme.Space48);
 
             var card = W.Tile(col, Theme.PageLit, Theme.TileFoot, Ui.Pad(Theme.Xl, Theme.Space48, Theme.Xl, Theme.Xl), 0, Theme.Gold, "Modal");

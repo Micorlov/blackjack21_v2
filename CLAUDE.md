@@ -42,8 +42,10 @@ Hebrew input is normal — it is never a request to switch reply language.
    by running the same commands with `ANDROID_ADB_SERVER_PORT=<port>` set, rather than killing a server another tool
    may be using.
 
-   **iOS delivery is unavailable** and should not be attempted: Xcode has no Apple ID signed in.
-   Ask Michael to sign in under Xcode → Settings → Accounts before ever building for iPhone.
+   **iOS** is delivered only when Michael asks for it. Xcode is signed in (team `YK6GLGKDVR`) and the iPhone 15 Pro Max
+   (`00008130-001C79DC0061401C`) is paired over Wi-Fi. The steps are in the README under "iPhone build". The iOS build
+   has no Firebase or AdMob, and exporting it from a worktree without those SDKs drops Android's
+   `FIREBASE_SDK` and `ADMOB_SDK` defines from `ProjectSettings.asset`; never commit that file from an iOS export.
 
 2. **Commit locally** — `git add` + `git commit` in this repo only. **Never `git push`** unless the
    user asks for it in that same message.

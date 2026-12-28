@@ -449,6 +449,21 @@ Keep `-r`: it upgrades in place so the player's save survives. The build is sign
 `~/.android/debug.keystore`, the key the old Flutter build used, so it upgrades that install too (saved
 Flutter data does not carry over).
 
+### iPhone build
+
+The iOS build is offline: no Firebase or AdMob, so sign-in, friends, notifications and ads are hidden. Build it in a
+worktree without those SDKs. `IosStoreBuild` exports an Xcode project with automatic signing:
+
+```bash
+IOS_BUNDLE_ID=com.micorlov.blackjack21-v2 IOS_BUILD_NUMBER=<n> IOS_ORIENTATION=portrait \
+IOS_ICON=Assets/IosIcon/icon-1024.png IOS_PRE=Blackjack.EditorTools.BuildTools.Configure IOS_OUT=<absolute dir> \
+/Applications/Unity/Hub/Editor/6000.3.25f1/Unity.app/Contents/MacOS/Unity -batchmode -nographics -quit \
+  -projectPath Unity -buildTarget iOS -executeMethod IosStoreBuild.Build -logFile /tmp/build-ios.log
+```
+
+Build the `Unity-iPhone` scheme in Xcode for the phone, then install it over USB or Wi-Fi with
+`xcrun devicectl device install app --device <udid> <path to Blackjack21.app>`. Installing over the old version keeps the save.
+
 ## Project Structure
 
 ```
@@ -463,8 +478,9 @@ Unity/
 │   ├── Scripts/GameFirebase/  # Firebase-backed services, compiled only when FIREBASE_SDK is defined
 │   ├── Scripts/GameAds/       # AdMob service with consent, compiled only when ADMOB_SDK is defined
 │   ├── Scripts/Editor/        # BuildTools (configure + Android build), ProjectSetup, audio import
-│   ├── Resources/             # Locales (9 JSON files), Sfx, Fonts, Maya (including voice)
-│   ├── Resources/             # Locales (10 JSON files), Sfx (+ spoken amounts), Fonts, Portraits, Felt shader
+│   ├── Editor/                # IosStoreBuild: exports the offline iPhone Xcode project
+│   ├── IosIcon/               # 1024 px iOS app icon
+│   ├── Resources/             # Locales (9 JSON files), Sfx, Fonts, Maya (voice, deck, venues), Portraits, Felt shader
 │   ├── Plugins/Android/       # BlackjackExtras.androidlib: permissions, invite-link intent filter, GoogleIdToken.java (Google account picker)
 │   └── Tests/                 # EditMode (NUnit) and PlayMode (offscreen screenshots)
 ├── tools/                     # install_firebase.sh, install_admob.sh, unpack_unitypackage.py
@@ -817,6 +833,13 @@ lines show the SDK initialising and the anonymous sign-in.
 
 ## Changelog
 
+### 2026-12-28
+- feat: The app is called Blackjack 21 Big Cards inside: welcome screen, legal pages and share texts. The home-screen label is "21 Big Cards".
+- feat: Maya's table joined with the new rooms, events, missions, levels, season and shop. The table is Maya's, the menus are the "Private room" look.
+- feat: The iPhone build works offline and leaves out friends, ads, notifications, usage reports and Google Play links.
+- fix: Ads never open on their own; only the banner and videos the player chooses remain.
+- fix: Club progress saved before the new rooms keeps its table wins.
+
 ### 2026-12-26
 - feat: Added live group duels, tournaments, spectator standings and result replays.
   Tested concurrent clients and deployed only the liveRooms rules to blackjack21-v2.
@@ -935,6 +958,7 @@ lines show the SDK initialising and the anonymous sign-in.
   Next Hand or Deal again never opens an ad. The interstitial unit, its pacing rules (`AdPacing`) and the `break_ad_shown`
   event are gone. The in-app privacy policy and `hosting/privacy-policy.html` no longer mention that ad (the hosted page is
   not deployed yet).
+- feat: the offline iPhone build (from the `ios-store` branch) works with the current code; Settings hides both Google Play "more games" links on iOS; Rewards leaves out the video row there, since that build has no ads
 
 ### 2026-12-05
 - fix: **a declined EEA/UK/CH consent stays declined** before Google's consent check answers, or when it fails, whatever the phone's region setting says. 1.8.16 (28).
