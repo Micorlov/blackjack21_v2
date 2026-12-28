@@ -40,7 +40,7 @@ namespace Blackjack.Game.UI
                 Ui.Spacer(col, Theme.Xl);
                 if (ready) W.GoldButton(col, Loc.Or("bonusClaim", "Claim {chips} chips", ("chips", reward)), () => { g.ClaimDailyBonus(); close(); }, 18, 0, 20);
                 else W.WoodButton(col, Loc.Or("bonusNextIn", "Next in {time}", ("time", DailyBonus.CountdownLabel(s.LastDailyBonusClaimAt.Value, now))), close, 18, 17);
-            }, Loc.Or("dailyBonus", "Daily bonus"));
+            }, Loc.Or("dailyBonus", "Daily bonus"), report: "DailyBonus");
         }
 
         private static void DayCell(RectTransform row, GameController g, int day, int claimDay)
@@ -92,7 +92,7 @@ namespace Blackjack.Game.UI
                 Ui.Spacer(col, Theme.Xl);
                 if (left > 0) W.PlayButton(col, Loc.T("tournamentPlay", ("left", left)), null, () => { close(); g.StartEvent(e); }, 24);
                 else W.WoodButton(col, Loc.T("tournamentTomorrow"), close, 15, 15);
-            }, LobbyScreen.TitleOf(e.Table));
+            }, LobbyScreen.TitleOf(e.Table), report: "EventIntro");
         }
 
         private static void Step(RectTransform row, GameEvent e, int place, float height, bool top)
@@ -176,7 +176,7 @@ namespace Blackjack.Game.UI
                 Ui.Spacer(col, Theme.Xs);
                 if (first != null) W.GoldButton(col, first.Action, () => { close(); first.OnTap(); }, 16, 0, 17);
                 else W.WoodButton(col, Loc.Or("backToLobby", "Back to the lobby"), () => { close(); g.ExitTable(); });
-            });
+            }, report: "OutOfChips");
         }
     }
 
@@ -211,7 +211,7 @@ namespace Blackjack.Game.UI
                 }
                 Ui.Spacer(col, Theme.Sm);
                 W.WoodButton(col, Loc.T("rewardNoThanks"), close);
-            });
+            }, report: "RewardedOffer");
         }
     }
 
@@ -245,7 +245,7 @@ namespace Blackjack.Game.UI
                 }
                 Ui.Spacer(col, Theme.Lg);
                 W.GoldButton(col, Loc.T("tournamentOk"), close, 16, 0, 17);
-            }, LobbyScreen.TitleOf(result.Event.Table));
+            }, LobbyScreen.TitleOf(result.Event.Table), report: "EventResult");
         }
     }
 
@@ -270,7 +270,7 @@ namespace Blackjack.Game.UI
                     foreach (var key in section.BodyKeys)
                         Ui.Text(block, Loc.T(key), 15, Theme.TextMuted, FontKind.Text, TextAlignmentOptions.TopLeft, true, 0, 14);
                 }
-            }, 0.9f);
+            }, 0.9f, report: "HowToPlay");
         }
     }
 
@@ -287,7 +287,7 @@ namespace Blackjack.Game.UI
                 var row = Ui.HStack(col, Theme.Sm, Ui.Pad(0, Theme.Sm, 0, 0), TextAnchor.MiddleCenter, true);
                 W.SeatButton(row, cancelLabel ?? Loc.Or("cancel", "Cancel"), null, W.Finish.Wood, close, true, W.SeatButtonShort).EqualW();
                 W.SeatButton(row, confirmLabel, null, destructive ? W.Finish.Loss : W.Finish.Gold, () => { close(); onConfirm(); }, true, W.SeatButtonShort).EqualW();
-            });
+            }, report: "Confirm");
         }
     }
 
@@ -303,7 +303,7 @@ namespace Blackjack.Game.UI
         {
             var r = s.Round;
             var tip = Tutorial.Active(s.TutorialDismissed, s.Screen == AppScreen.Table, s.TutorialRoundsSeen, r.Phase,
-                r.MessageType == MessageType.Push);
+                r.MessageType == MessageType.Push, r.Stake);
             if (tip == null) return;
             // At the result the sheet carries the lesson; the panel above it stays empty.
             if (!onSheet && r.Phase == RoundPhase.Settlement) return;

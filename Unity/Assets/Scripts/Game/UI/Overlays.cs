@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
+using System.Text.RegularExpressions;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -23,6 +25,20 @@ namespace Blackjack.Game.UI
 
         public Overlays(RectTransform layer) { _layer = layer; }
 
+        /// <summary>The name of what just opened, for usage reports; null once nothing is open any more.</summary>
+        public event Action<string> Shown;
+
+        // "CustomTable" reads "page_custom_table" in the reports.
+        private void Opened(string kind, string name) =>
+            Shown?.Invoke(kind + Regex.Replace(name ?? "", "[A-Z]", m => "_" + char.ToLowerInvariant(m.Value[0])));
+
+        private void Closed(Entry entry)
+        {
+            entry.OnClose?.Invoke();
+            if (entry.Root != null) UnityEngine.Object.Destroy(entry.Root);
+            if (_stack.Count == 0) Shown?.Invoke(null);
+        }
+
         public bool Any => _stack.Count > 0;
 
         public bool CloseTop()
@@ -30,8 +46,7 @@ namespace Blackjack.Game.UI
             if (_stack.Count == 0) return false;
             var top = _stack[_stack.Count - 1];
             _stack.RemoveAt(_stack.Count - 1);
-            top.OnClose?.Invoke();
-            if (top.Root != null) UnityEngine.Object.Destroy(top.Root);
+            Closed(top);
             return true;
         }
 
@@ -53,12 +68,13 @@ namespace Blackjack.Game.UI
 
         /// <summary>A centred dialog card. <paramref name="build"/> fills its content stack.</summary>
         /// <param name="ribbon">The popup's name on a crimson ribbon across its head; null leaves the head to the content.</param>
-        public Action Dialog(Action<RectTransform, Action> build, string ribbon = null, float alpha = 0.85f, Action onClose = null)
+        public Action Dialog(Action<RectTransform, Action> build, string ribbon = null, float alpha = 0.85f, Action onClose = null, [CallerMemberName] string report = null)
         {
             Entry entry = null;
-            Action close = () => { if (entry != null && _stack.Remove(entry)) { entry.OnClose?.Invoke(); UnityEngine.Object.Destroy(entry.Root); } };
+            Action close = () => { if (entry != null && _stack.Remove(entry)) Closed(entry); };
             var root = Scrim(alpha, close, out entry);
             entry.OnClose = onClose;
+            Opened("dialog", report);
 
             var holder = Ui.VStack(root, 0, Ui.Pad(24, 0), TextAnchor.MiddleCenter, true, "DialogHolder").Fill();
             holder.GetComponent<VerticalLayoutGroup>().childForceExpandHeight = false;
@@ -75,7 +91,7 @@ namespace Blackjack.Game.UI
         }
 
         /// <summary>A full-screen opaque page above everything (the legal documents). Back closes it.</summary>
-        public Action Page(Action<RectTransform, Action> build, Action onClose = null, string name = "Page")
+        public Action Page(Action<RectTransform, Action> build, Action onClose = null, string name = "Page", [CallerMemberName] string report = null)
         {
             var root = Ui.Node(name, _layer).Fill();
             var bg = Ui.Box(root, Theme.Surface, 0, "PageBackground");
@@ -86,18 +102,20 @@ namespace Blackjack.Game.UI
             safe.gameObject.AddComponent<SafeAreaFitter>();
             var entry = new Entry { Root = root.gameObject, OnClose = onClose };
             _stack.Add(entry);
-            Action close = () => { if (_stack.Remove(entry)) { entry.OnClose?.Invoke(); UnityEngine.Object.Destroy(entry.Root); } };
+            Opened("page", report);
+            Action close = () => { if (_stack.Remove(entry)) Closed(entry); };
             build(safe, close);
             return close;
         }
 
         /// <summary>A bottom sheet with rounded top corners.</summary>
-        public Action Sheet(Action<RectTransform, Action> build, float maxHeightFraction = 0.62f, Color? border = null, Action onClose = null)
+        public Action Sheet(Action<RectTransform, Action> build, float maxHeightFraction = 0.62f, Color? border = null, Action onClose = null, [CallerMemberName] string report = null)
         {
             Entry entry = null;
-            Action close = () => { if (entry != null && _stack.Remove(entry)) { entry.OnClose?.Invoke(); UnityEngine.Object.Destroy(entry.Root); } };
+            Action close = () => { if (entry != null && _stack.Remove(entry)) Closed(entry); };
             var root = Scrim(0.7f, close, out entry);
             entry.OnClose = onClose;
+            Opened("sheet", report);
 
             var sheet = Ui.Card(root, Theme.TileFoot, Theme.RadiusXxl, border ?? Theme.Gold, 2, Ui.Pad(Theme.Lg, Theme.Sm, Theme.Lg, Theme.Xxl), 0, true, "Sheet");
             sheet.gameObject.AddComponent<FaceLight>().Top = Theme.PageLit;

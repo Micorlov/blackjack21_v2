@@ -74,7 +74,7 @@ namespace Blackjack.Game
             void AfterTerms()
             {
                 // Returning players skip onboarding. Ask once without changing their account or opening a table.
-                if (controller.State.Screen == AppScreen.Lobby && !controller.State.AnalyticsChoiceMade)
+                if (controller.OnlineFeatures && controller.State.Screen == AppScreen.Lobby && !controller.State.AnalyticsChoiceMade)
                     app.ShowReportsChoice();
                 services.Ads.Init();
             }

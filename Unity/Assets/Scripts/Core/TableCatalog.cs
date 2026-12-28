@@ -30,6 +30,9 @@ namespace Blackjack.Core
             new TableStake("gold", "Gold Table", 1000, 10000),
             new TableStake("diamond", "Diamond Room", 2500, 25000, Opponents: 2),
             new TableStake("penthouse", "Penthouse", 5000, 50000, Opponents: 0, SweepPot: false),
+            // The highest hand still standing takes every bet on the table, even when the dealer busts.
+            new TableStake("highhand", "High Hand", 50, 1000, HighHand: true),
+            new TableStake("showdown", "Showdown", 500, 5000, Opponents: 2, HighHand: true),
         };
 
         /// <summary>The rooms that make up the classic 5-seat ladder: the ones the lobby recommends from.</summary>

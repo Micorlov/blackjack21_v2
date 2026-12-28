@@ -14,7 +14,7 @@ namespace Blackjack.Game.UI
         {
             var page = Ui.VStack(safe, Theme.Sm, Ui.Pad(Theme.Lg, Theme.Md)).Fill();
             var header = Ui.HStack(page, Theme.Md);
-            W.IconButton(header, "chevron_left", close);
+            W.IconButton(header, W.BackIcon, close);
             Ui.Text(header, title, Type.H2, Theme.Ivory).rectTransform.FlexW();
             W.Scroll(page, Ui.Pad(0, Theme.Sm), Theme.Md, true, false, out var sr).FlexH();
             return sr.content;
@@ -51,19 +51,6 @@ namespace Blackjack.Game.UI
         private static string Level(ClubProgress c) => L("Level") + " " + c.Level + " · " + L("Rank" + c.Title);
         private static string Scores(string scores) => string.Join("   ", scores.Select(s => s.ToString()));
 
-        public static void Lobby(RectTransform host, GameController g, Overlays o)
-        {
-            var c = g.Club;
-            var section = Ui.VStack(host, Theme.Xs, Ui.Pad(0, Theme.Xs));
-            var row = Ui.HStack(section, Theme.Sm);
-            Button(row, L("Club") + "  " + c.Level, () => Show(g, o), false, "OpenClub",
-                c.Bank > 0 ? L("Collect") + " " + Prize(c.Bank) : $"{c.Xp % 100} / 100 XP").FlexW();
-            Button(row, L("Daily"), () => Play(g, o, ClubMode.Daily), true, "OpenDaily",
-                c.Daily.Length < 5 ? $"{c.Daily.Length} / 5" : Scores(c.Daily)).FlexW();
-            if (c.BonusValue > 0)
-                Button(section, L("Bonus") + "  " + Prize(c.BonusValue), () => Bonus(g, o), false, "LobbyBonus");
-        }
-
         public static void Show(GameController g, Overlays o)
         {
             o.Page((safe, close) =>
@@ -82,6 +69,8 @@ namespace Blackjack.Game.UI
                     if (c.Bank > 0) Button(career, L("Collect") + "  " + Prize(c.Bank),
                         () => { g.CollectClub(); Draw(); }, true, "CollectClub");
                     Title(h, "Play");
+                    Button(h, L("Daily"), () => Play(g, o, ClubMode.Daily, Draw), true, "OpenDaily",
+                        c.Daily.Length < 5 ? $"{c.Daily.Length} / 5" : Scores(c.Daily));
                     FriendsLink(h, g, o, Draw);
                     var more = Ui.HStack(h, Theme.Sm);
                     Button(more, "Multi-hand", () => CustomTable(g,o), false, "Multi", "Custom rules").FlexW();
@@ -113,7 +102,7 @@ namespace Blackjack.Game.UI
                     Button(h, Loc.T("reviewTitle"), () => ReviewPage.Show(o, g.Round.Reviews, g.State.FourColorDeck));
                 });
                 Draw();
-            });
+            }, report: "Club");
         }
 
         private static void Goal(Transform parent, string label, int have, int need)

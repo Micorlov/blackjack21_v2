@@ -28,7 +28,7 @@ namespace Blackjack.Core.Tests
         [Test]
         public void TheNewRoomsAreListedWithTheirStakes()
         {
-            CollectionAssert.AreEqual(new[] { "bronze", "silver", "vip", "trio", "headsup", "duo", "club", "gold", "diamond", "penthouse" }, TableCatalog.Tables.Select(t => t.Key));
+            CollectionAssert.AreEqual(new[] { "bronze", "silver", "vip", "trio", "headsup", "duo", "club", "gold", "diamond", "penthouse", "highhand", "showdown" }, TableCatalog.Tables.Select(t => t.Key));
             var trio = Room("trio");
             Assert.AreEqual((50, 1000, 2, true), (trio.Min, trio.Max, trio.Opponents, trio.SweepPot));
             var duel = Room("headsup");

@@ -77,9 +77,17 @@ namespace Blackjack.Core.Tests
             foreach (var headline in new[]
             {
                 "Dealer has blackjack", "Blackjack! You win", "You win!", "Dealer wins", "Push",
-                "Blackjack — you sweep", "You sweep the table",
+                "Blackjack — you sweep", "You sweep the table", "Higher hand takes it all",
             })
                 Assert.IsNotNull(Guide.ResultKey(headline), headline);
+        }
+
+        [Test]
+        public void TheThirdBettingLesson_skipsThePot_whereTheRuleDiffers()
+        {
+            Assert.AreEqual("coachPotBody", Tutorial.TipFor(2, RoundPhase.Betting, stake: TableCatalog.ByKey("bronze")).BodyKey);
+            Assert.AreEqual("coachBetBody", Tutorial.TipFor(2, RoundPhase.Betting, stake: TableCatalog.ByKey("headsup")).BodyKey);
+            Assert.AreEqual("coachBetBody", Tutorial.TipFor(2, RoundPhase.Betting, stake: TableCatalog.ByKey("highhand")).BodyKey);
         }
     }
 

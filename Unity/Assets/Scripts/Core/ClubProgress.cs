@@ -36,6 +36,8 @@ namespace Blackjack.Core
         public bool ReducedMotion { get; init; }
         public bool Coach { get; init; }
         public int Talk { get; init; }
+        /// <summary>What Maya has already said in the lobby: bit 0 the welcome, then one bit per table in catalogue order.</summary>
+        public int Toured { get; init; }
         public int Story { get; init; }
         public int Window { get; init; }
         public int Highlight { get; init; }

@@ -63,6 +63,7 @@ namespace Blackjack.Game.UI
             _top = new TopBar(_g, Blackjack.Game.UI.Ui.Node("TopBar", _ui.Safe).PinTop(TopBar.Height));
 
             _overlays = new Overlays(_ui.Overlay);
+            _overlays.Shown += _g.OnOverlay;
             _toasts = new ToastLayer(_ui.Overlay);
             _g.OverlayBack = () => _accept != null || _overlays.CloseTop(); // Back cannot skip the ACCEPT screen
             _g.Changed += OnState;

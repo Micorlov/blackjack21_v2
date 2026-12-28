@@ -90,13 +90,24 @@ namespace Blackjack.Game
 
             var today = Missions.ForDay(dayKey);
             foreach (var i in payout.MissionsCompleted)
+            {
                 QueueToast(Loc.T("toastMissionDone", ("mission", MissionText(today[i]))));
-            foreach (var id in payout.AchievementIds)
-                QueueToast(Loc.T("toastAchievement", ("name", Loc.T("ach_" + id))));
+                Report(AnalyticsEvent.MissionCompleted, ("mission", today[i].Id));
+            }
+            Achieved(payout.AchievementIds);
             if (payout.LevelReached > levelBefore)
             {
                 QueueToast(Loc.T("toastLevelUp", ("level", payout.LevelReached), ("chips", TableCatalog.FormatChips(Levels.RewardFor(payout.LevelReached)))));
                 _svc.Analytics.LogEvent(AnalyticsEvent.LevelUp, new Dictionary<string, object> { ["level"] = payout.LevelReached });
+            }
+        }
+
+        private void Achieved(IEnumerable<string> ids)
+        {
+            foreach (var id in ids)
+            {
+                QueueToast(Loc.T("toastAchievement", ("name", Loc.T("ach_" + id))));
+                Report(AnalyticsEvent.AchievementUnlocked, ("achievement_id", id));
             }
         }
 
@@ -114,8 +125,12 @@ namespace Blackjack.Game
             Set(s => s with { Meta = paidMeta });
             AddChips(claimed.Value.chips + achChips);
             ShowToast(Loc.T("toastChips", ("chips", TableCatalog.FormatChips(claimed.Value.chips))));
-            foreach (var id in ids) QueueToast(Loc.T("toastAchievement", ("name", Loc.T("ach_" + id))));
-            if (Level > levelBefore) QueueToast(Loc.T("toastLevelUp", ("level", Level), ("chips", TableCatalog.FormatChips(Levels.RewardFor(Level)))));
+            Achieved(ids);
+            if (Level > levelBefore)
+            {
+                QueueToast(Loc.T("toastLevelUp", ("level", Level), ("chips", TableCatalog.FormatChips(Levels.RewardFor(Level)))));
+                Report(AnalyticsEvent.LevelUp, ("level", Level));
+            }
             PlaySfx(GameSfx.Win);
             HapticMedium();
             ScheduleSave();
@@ -197,9 +212,10 @@ namespace Blackjack.Game
         // ---- strategy hint ----------------------------------------------------------------------------
 
         /// <summary>What basic strategy says for the active hand right now, or null outside the hero's turn.</summary>
-        public Advice? CurrentAdvice()
+        public Advice? CurrentAdvice() => AdviceFor(Round);
+
+        private static Advice? AdviceFor(RoundState r)
         {
-            var r = Round;
             if (r.Phase != RoundPhase.Playing || r.DealerHand.Count == 0) return null;
             return BasicStrategy.Advise(r.ActiveHand.Cards, r.DealerHand[0], RoundEngine.CanDouble(r), RoundEngine.CanSplit(r), RoundEngine.CanSurrender(r));
         }
@@ -263,7 +279,7 @@ namespace Blackjack.Game
             var (paidMeta, achChips, ids) = MetaEngine.PayAchievements(State.Meta, State.Round.Stats);
             Set(s => s with { Meta = paidMeta });
             AddChips(achChips);
-            foreach (var id in ids) QueueToast(Loc.T("toastAchievement", ("name", Loc.T("ach_" + id))));
+            Achieved(ids);
             ScheduleSave();
             ReportScore();
             if (place == 1) PlaySfx(GameSfx.Blackjack);

@@ -644,6 +644,25 @@ def room_penthouse():
     room(ROYAL, (.012, .015, .06), (.9, .9, 1), (.4, .5, 1), pieces)
 
 
+def room_highhand():
+    def pieces():
+        # One hand up on top of everybody's chips: it takes the lot.
+        lean("K", "H", -.5, .1, 10)
+        lean("Q", "S", .55, .35, -8)
+        for i, c in enumerate((RED, GOLD, GREEN, BLUE, PURPLE)):
+            stack([c] * (4 + (i * 2) % 5), -1.4 + .7 * i, -.85 - .35 * (i % 2), r=.42, seed=60 + i)
+    room((.23, .012, .035), (.07, .01, .015), (1, .78, .45), (1, .45, .2), pieces)
+
+
+def room_showdown():
+    def pieces():
+        lean("A", "C", -.55, .1, 10)
+        lean("Q", "D", .6, .35, -8)
+        for i, c in enumerate((GOLD, BLACK, RED)):
+            stack([c] * (9 - 2 * i), -1.2 + 1.2 * i, -.95, r=.48, seed=66 + i)
+    room(TEAL, (.01, .04, .055), (1, .85, .6), (.95, .6, .3), pieces)
+
+
 def room_sprint():
     def pieces():
         # Five chips on edge, rolling: five quick hands.

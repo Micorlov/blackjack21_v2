@@ -12,9 +12,10 @@ namespace Blackjack.Core.Tests
         [Test]
         public void ClubProgressSavedBeforeNewRoomsKeepsItsWins()
         {
-            var json = Newtonsoft.Json.Linq.JObject.Parse(SavedGameJson.ToJson(new SavedGame { Club = new ClubProgress { Xp = 340, Bank = 75 } }));
-            json["club"]["RoomWins"] = new Newtonsoft.Json.Linq.JArray(5, 4, 3, 2, 1);
-            var club = SavedGameJson.FromJson(json.ToString()).Club;
+            var json = SavedGameJson.ToJson(new SavedGame { Club = new ClubProgress { Xp = 340, Bank = 75 } });
+            var old = System.Text.RegularExpressions.Regex.Replace(json, "\"RoomWins\"\\s*:\\s*\\[[^\\]]*\\]", "\"RoomWins\":[5,4,3,2,1]");
+            Assert.AreNotEqual(json, old);
+            var club = SavedGameJson.FromJson(old).Club;
             Assert.AreEqual(340, club.Xp);
             Assert.AreEqual(75, club.Bank);
             Assert.AreEqual(TableCatalog.Tables.Length, club.RoomWins.Length);

@@ -165,6 +165,7 @@ namespace Blackjack.Game.Services
             GameVoice.PlayerPot or GameVoice.PlayerBlackjackPot => sweepLine ?? "sweepWin01",
             GameVoice.PlayerBlackjack => "rareHand",
             GameVoice.PlayerLose => "mayaKind",
+            GameVoice.HigherHand => "higherHand",
             GameVoice.Push => "even",
             GameVoice.NpcStand => "npc_stand",
             GameVoice.NpcBust => "npc_bust",

@@ -47,9 +47,10 @@ namespace Blackjack.Game.UI
             }
 
             var rivalBest = 0;
+            var bar = TablePot.Bar(r);
             foreach (var n in r.NpcSeats.Where(n => n.Cards.Count > 0))
             {
-                if (TablePot.SeatLost(n, dealerShown)) continue;
+                if (TablePot.SeatLost(n, bar)) continue;
                 rivalBest = System.Math.Max(rivalBest, BlackjackRules.HandValue(n.Cards));
             }
 

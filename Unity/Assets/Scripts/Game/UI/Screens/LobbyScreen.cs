@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Blackjack.Core;
+using Blackjack.Game.Services;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -15,9 +16,13 @@ namespace Blackjack.Game.UI
     public sealed class LobbyScreen : ScreenView
     {
         private const float RailIcon = 56f, RailWidth = 92f;
+        private const float TourRest = 0.8f; // seconds a table stays in the middle before Maya speaks of it
         private const float RoomWidth = 164f, RoomHeight = 214f;
 
         private Dyn _left, _right, _tabs, _rooms, _play;
+        private RectTransform _room;
+        private MayaStage _maya;
+        private float _restedAt;
         private RoomCarousel _carousel;
         private AppState _state;
         private float _nextCheck;
@@ -41,7 +46,11 @@ namespace Blackjack.Game.UI
         {
             Root = Ui.VStack(parent, 0, null, TextAnchor.UpperCenter, true, "Lobby").Fill();
             var hero = Ui.Node("Hero", Root).FlexH();
-            W.HeroPhoto(hero, W.PhotoOverhang + TopBar.Height);
+            // Her room runs on behind the top bar.
+            _room = Ui.Node("Maya room", hero).Fill();
+            _room.offsetMax = new Vector2(0, W.PhotoOverhang + TopBar.Height);
+            _room.IgnoreLayout();
+            _maya = MayaStage.BuildHost(_room, G);
             _left = Rail(hero, Loc.IsRtl);
             _right = Rail(hero, !Loc.IsRtl);
 
@@ -127,23 +136,43 @@ namespace Blackjack.Game.UI
                     BuildCard(card, table, seats, atTable.Count > 0 && !locked ? Roster.PresenceLabel(atTable) : Limits(table), locked, "lock", () => OnCard(index));
                 }
                 _carousel.Select(Selected);
-                _carousel.Changed = i => { Selected = i; BuildPlay(); };
+                _carousel.Changed = i => { Selected = i; _restedAt = Time.unscaledTime; BuildPlay(); };
             });
             BuildPlay();
         }
 
         public override void Tick()
         {
+            _maya.Layout(_room.rect.width, _room.rect.height);
+            Tour();
             if (_state == null || Time.unscaledTime < _nextCheck) return;
             _nextCheck = Time.unscaledTime + 5f; // short: a rewarded video can finish loading a few seconds after the lobby opens
             Refresh(_state);
         }
+
+        /// <summary>Maya welcomes the player once, then says once what each table is when it comes to rest in the middle.</summary>
+        private void Tour()
+        {
+            if (_state == null || Overlays.Any || G.FullscreenAd || G.Club.Talk == 2 || _maya.Speaking) { _restedAt = Mathf.Max(_restedAt, Time.unscaledTime - TourRest / 2); return; }
+            if (Time.unscaledTime - _restedAt < TourRest) return;
+            if ((G.Club.Toured & 1) == 0) { Mark(0); _maya.Tell("hostTour"); return; }
+            if (_tab != LobbyTab.Tables) return;
+            var key = Rooms[_selectedRoom].Key;
+            var bit = 1 + Array.FindIndex(TableCatalog.Tables, t => t.Key == key);
+            if ((G.Club.Toured >> bit & 1) != 0) return;
+            Mark(bit);
+            G.Services.Analytics.LogEvent(AnalyticsEvent.MayaIntroduced, new Dictionary<string, object> { ["stake"] = key });
+            _maya.Tell("table" + char.ToUpperInvariant(key[0]) + key.Substring(1));
+        }
+
+        private void Mark(int bit) => G.ChangeClub(c => c with { Toured = c.Toured | 1 << bit });
 
         // A tap on the card in the middle opens it; a tap on a neighbour brings it to the middle.
         private void OnCard(int index)
         {
             if (index == Selected) { Open(); return; }
             Selected = index;
+            _restedAt = Time.unscaledTime;
             _carousel.Select(index);
             BuildPlay();
         }
@@ -197,6 +226,7 @@ namespace Blackjack.Game.UI
             "trio" => Loc.T("gameTrioTable"), "headsup" => Loc.T("gameHeadsUpTable"), "duo" => Loc.T("gameDuoTable"),
             "club" => Loc.T("gameClubTable"), "gold" => Loc.T("gameGoldTable"), "diamond" => Loc.T("gameDiamondTable"),
             "penthouse" => Loc.T("gamePenthouseTable"), "tournament" => Loc.T("tournamentTitle"),
+            "highhand" => Loc.T("gameHighHandTable"), "showdown" => Loc.T("gameShowdownTable"),
             _ => GameEvents.ByKey(table.Key) != null ? Loc.T("event_" + table.Key) : table.Name,
         };
 

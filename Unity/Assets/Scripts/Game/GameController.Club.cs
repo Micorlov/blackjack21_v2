@@ -30,6 +30,7 @@ namespace Blackjack.Game
             FlushSave();
             HapticCelebrate();
             PlaySfx(GameSfx.Chip);
+            Report(AnalyticsEvent.ClubCollected, ("chips", c.Bank));
         }
 
         // Consume the invitation before exposing any random information.
@@ -48,6 +49,7 @@ namespace Blackjack.Game
             if (game.Done)
             {
                 _bonusGame = null;
+                Report(AnalyticsEvent.BonusGameFinished, ("game", game.Kind.ToString()), ("won", game.Extra));
                 if (game.Extra > 0)
                 {
                     ChangeClub(c => c with { Bank = c.Bank + game.Extra, BonusWins = c.BonusWins + 1 });

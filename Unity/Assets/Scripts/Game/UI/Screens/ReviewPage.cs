@@ -21,7 +21,7 @@ namespace Blackjack.Game.UI
         {
             var page = Ui.VStack(safe, Theme.Md, Ui.Pad(Theme.Lg, Theme.Md)).Fill();
             var header = Ui.HStack(page, Theme.Md);
-            W.IconButton(header, "chevron_left", close);
+            W.IconButton(header, W.BackIcon, close);
             Ui.Text(header, title, Type.H2, Theme.Ivory).rectTransform.FlexW();
             return page;
         }
@@ -64,7 +64,7 @@ namespace Blackjack.Game.UI
                     scroll.content.anchoredPosition = Vector2.zero;
                 }
                 Filter(0);
-            });
+            }, report: "HandHistory");
         }
 
         // Zero stays centered. Direction conveys gain/loss even without color.

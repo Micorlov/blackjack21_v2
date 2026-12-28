@@ -142,7 +142,7 @@ namespace Blackjack.Game.UI
                     },true,"MayaChallenge");
                 }
                 else Start();
-            }, () => { if (daily && sound) sound.SilenceVoice(); done?.Invoke(); });
+            }, () => { if (daily && sound) sound.SilenceVoice(); done?.Invoke(); }, report: mode.ToString());
         }
 
         internal static void ShareCard(GameController g, string title, string score, string detail)

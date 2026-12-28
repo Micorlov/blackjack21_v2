@@ -68,6 +68,8 @@ namespace Blackjack.Game.UI
 
         // ---- betting --------------------------------------------------------------------------------
 
+        private static bool Coached(AppState s) => !s.TutorialDismissed && s.TutorialRoundsSeen < Tutorial.Rounds;
+
         private static string BettingSignature(AppState s, GameController g)
         {
             var r = s.Round;
@@ -75,7 +77,7 @@ namespace Blackjack.Game.UI
             // Only when short does the video decide the button; a video finishing its load must redraw it then.
             var video = r.Chips < (r.Stake?.Min ?? TableCatalog.StartingChips) && g.RewardedOfferAvailable;
             var t = s.Meta.Tournament;
-            return $"bet{r.Side}|{r.Bet}|{r.Chips}|{r.Stake?.Key}|{r.LastBet}|{s.FriendsAreLive}|{rebuyReady}|{video}|{s.Meta.SideBetsOn}"
+            return $"bet{Coached(s)}|{r.Side}|{r.Bet}|{r.Chips}|{r.Stake?.Key}|{r.LastBet}|{s.FriendsAreLive}|{rebuyReady}|{video}|{s.Meta.SideBetsOn}"
                    + $"|{t?.HandsLeft}|{(t == null ? "" : string.Join(",", t.BotStacks))}|{Loc.Code}";
         }
 
@@ -114,7 +116,9 @@ namespace Blackjack.Game.UI
             }
             Ui.Spacer(chips, 0, 1);
 
-            SideBetSwitch(col, s);
+            // The first coached hands keep to the bet and the deal, which leaves the felt its room.
+            var coached = Coached(s);
+            if (!coached || s.Meta.SideBetsOn) SideBetSwitch(col, s);
 
             var buttons = Pair(col);
             W.SeatButton(buttons, Loc.T("gameClear"), null, W.Finish.Wood, _g.ClearBet).FlexW();
@@ -123,14 +127,10 @@ namespace Blackjack.Game.UI
                 : W.SeatButton(buttons, Loc.T("gameDeal"), null, W.Finish.Gold, _g.DealRound, !dealDisabled);
             deal.FlexW();
 
-            if (s.Meta.Tournament == null)
-                W.SeatButton(col, r.Side == SideGame.None ? "Side bet" : SideWager.Label(r.Side) + "  ·  25 chips",
-                    null, W.Finish.Wood, () => ClubPage.SideOptions(_g, _overlays), height: W.SeatButtonShort, name: "SideBet");
-
             // In an event its standing takes the practice line's place, so the felt keeps its room.
             if (s.Meta.Tournament is { } run) EventStanding(col, run, r.Chips);
             // Practice bots fill the empty seats; say so once, quietly.
-            else if (!s.FriendsAreLive && TableCatalog.OpponentsFor(stake?.Key) > 0)
+            else if (!coached && !s.FriendsAreLive && TableCatalog.OpponentsFor(stake?.Key) > 0)
             {
                 var wrap = Ui.HStack(col, Theme.Sm, null, TextAnchor.MiddleCenter, false, "Practice");
                 Ui.Text(wrap, Loc.T("gamePracticeBots"), Type.BodySm, Theme.TextMuted, TextAlignmentOptions.Center, false);
@@ -367,7 +367,7 @@ namespace Blackjack.Game.UI
 
             var sheet = Ui.Card(host, Theme.Panel, Theme.RadiusXxl, InfoBorder, 1, Ui.Pad(Theme.Xl, Theme.Lg, Theme.Xl, Theme.Xl), Theme.Xs, true, "Sheet");
             var head = Ui.HStack(sheet, Theme.Md, null, TextAnchor.MiddleLeft, false, "Head");
-            var title = Ui.Text(head, resultKey != null ? Loc.T(resultKey) : r.Message, Type.H2, netColour, TextAlignmentOptions.Left, true);
+            var title = Ui.Text(head, resultKey != null ? Loc.T(resultKey) : r.Message, Type.H2, netColour, TextAlignmentOptions.Left, false).Shrink();
             title.rectTransform.FlexW();
             var net = Ui.Text(head, "", Type.Numeral(36), netColour, TextAlignmentOptions.Right, false);
             CountUpText.Make(net, r.RoundNet, "$", true, () => { if (s.HapticsOn) _g.Services.Haptics.Selection(); });

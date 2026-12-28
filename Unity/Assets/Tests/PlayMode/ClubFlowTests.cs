@@ -39,12 +39,12 @@ namespace Blackjack.PlayTests
             try
             {
                 yield return Shot("club-lobby");
+                Tap("Rail_crown");
+                yield return Shot("club-home");
                 Tap("OpenDaily");
                 yield return Shot("club-daily");
                 run.Controller.HandleBack();
                 yield return null;
-                Tap("OpenClub");
-                yield return Shot("club-home");
                 foreach (var id in new[] { "Practice", "Cup", "Style", "Season", "Awards", "Stories", "Arcade" })
                 {
                     Tap(id);

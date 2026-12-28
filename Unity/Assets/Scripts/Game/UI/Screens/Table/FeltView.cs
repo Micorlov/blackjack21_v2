@@ -11,6 +11,9 @@ namespace Blackjack.Game.UI
         private const float PrintLineGap = 24f;
         private const float PrintRadius = 357f;
         private const float PrintHeight = 22f;
+        // Below this scale the 12-unit text floor makes the texts wider and taller than the gaps between them.
+        private const float ReadableScale = .65f;
+        public const float ReadableHeight = (FeltMetrics.SqueezedHeight - (FeltMetrics.DesignHeight - FeltMetrics.RailChipsTop)) * ReadableScale;
         /// <summary>Once cards are out the print recedes, so the hands and pills in front of it read cleanly.</summary>
         private const float PrintInPlayAlpha = 0f;
 
@@ -83,9 +86,11 @@ namespace Blackjack.Game.UI
             // A ribbon is pinned over the first line of print; the print steps aside rather than show through. While a
             // hand is out the print is felt decoration, not something to read, and fades back behind the play.
             var inPlay = _state != null && _state.Round.DealerHand.Count > 0;
-            var print = _effects.RibbonShowing ? 0f : inPlay ? PrintInPlayAlpha : 1f;
+            // On a small felt the call to bet takes the print's place; the rules are in How to play.
+            var crowded = !inPlay && _metrics != null && _metrics.Scale < ReadableScale + .1f;
+            var print = _effects.RibbonShowing || crowded ? 0f : inPlay ? PrintInPlayAlpha : 1f;
             _printGroup.alpha = print;
-            _noteGroup.alpha = inPlay ? PrintInPlayAlpha : 1f;
+            _noteGroup.alpha = crowded ? 0f : inPlay ? PrintInPlayAlpha : 1f;
             _printGroup.interactable = _noteGroup.interactable = !inPlay;
         }
 
@@ -115,6 +120,7 @@ namespace Blackjack.Game.UI
             _print.sizeDelta = new Vector2(printWidth, PrintHeight);
             _note.At(m.CentreX, printTop + PrintLineGap + compact * Theme.Sm);
             _note.sizeDelta = new Vector2(printWidth, PrintHeight);
+            _note.GetComponent<TMP_Text>().text = Loc.T(r.Stake?.HighHand == true ? "feltHighHand" : "feltDealerStands");
 
             _dealer.Refresh(_state, m);
             var friends = Roster.TableSeats(_state.Friends, r.Stake?.Key);

@@ -41,7 +41,16 @@ namespace Blackjack.Game.Firebase
 
         private static bool IsTestDevice()
         {
-#if ADMOB_TEST_ADS
+#if ADMOB_TEST_ADS && UNITY_ANDROID && !UNITY_EDITOR
+            // `adb shell setprop debug.firebase.analytics.app <package>` turns reports on for a check: Firebase sends them to
+            // DebugView only and leaves them out of the real reports.
+            try
+            {
+                using var props = new AndroidJavaClass("android.os.SystemProperties");
+                return props.CallStatic<string>("get", "debug.firebase.analytics.app") != Application.identifier;
+            }
+            catch (Exception e) { Debug.LogWarning("Analytics debug check failed: " + e.Message); return true; }
+#elif ADMOB_TEST_ADS
             return true;
 #elif UNITY_ANDROID && !UNITY_EDITOR
             try
@@ -94,8 +103,20 @@ namespace Blackjack.Game.Firebase
             {
                 FirebaseAnalytics.LogEvent(FirebaseAnalytics.EventScreenView,
                     new Parameter(FirebaseAnalytics.ParameterScreenName, screen));
+                Crashlytics.SetCustomKey("screen", screen); // a crash report then says where the player was
             }
             catch (Exception e) { Debug.LogWarning($"Analytics.LogScreen({screen}) failed: {e.Message}"); }
+        }
+
+        public void SetUserProperty(string name, string value)
+        {
+            if (!_enabled) return;
+            try
+            {
+                FirebaseAnalytics.SetUserProperty(name, value);
+                Crashlytics.SetCustomKey(name, value);
+            }
+            catch (Exception e) { Debug.LogWarning($"Analytics.SetUserProperty({name}) failed: {e.Message}"); }
         }
 
         private static Parameter ToParameter(string key, object value) => value switch

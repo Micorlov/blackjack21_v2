@@ -124,6 +124,7 @@ namespace Blackjack.Game
             _svc.Analytics.LogEvent(AnalyticsEvent.NotifPermissionAsked);
             _svc.Notifier.RequestPermission(ok =>
             {
+                Report(AnalyticsEvent.NotifPermissionResult, ("granted", ok));
                 if (ok) SyncEveningGift();
             });
         }

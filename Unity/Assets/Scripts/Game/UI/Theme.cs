@@ -142,10 +142,10 @@ namespace Blackjack.Game.UI
         public static Cloth ClothOf(string tableKey) => tableKey switch
         {
             "silver" or "headsup" => Midnight,
-            "vip" or "streak" => Burgundy,
+            "vip" or "streak" or "highhand" => Burgundy,
             "club" or "duel" => Plum,
             "gold" or "double" => Onyx,
-            "diamond" or "sprint" => Teal,
+            "diamond" or "sprint" or "showdown" => Teal,
             "penthouse" or "grand" => Royal,
             _ => Green,
         };

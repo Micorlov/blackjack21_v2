@@ -12,7 +12,7 @@ namespace Blackjack.Game.UI
     {
         private const float HeaderHeight = 56f;
         private const float PanelShare = 0.62f;
-        private const float SheetShare = 0.6f;
+        private const float SheetShare = 0.72f;
         private MayaStage _stage;
         private LayoutElement _portrait;
         private CountUpText _balance;
@@ -86,6 +86,8 @@ namespace Blackjack.Game.UI
             _chat = new Dyn(_chatHost);
         }
 
+        private const float MinPortrait = 96f;
+        private bool _betShort;
         private float _nextAdCheck;
 
         public override void Refresh(AppState s)
@@ -139,6 +141,14 @@ namespace Blackjack.Game.UI
                 _shownHeight = _lastPreferred = -1f;
                 _steadyFrames = 0;
             }
+            // The rebuy buttons of a short stack leave with it, and so does the room they took.
+            var shortStack = _state.Round.Chips < (_state.Round.Stake?.Min ?? 0);
+            if (betting && shortStack != _betShort)
+            {
+                _betShort = shortStack;
+                _betPeak = 0f;
+                _steadyFrames = 0;
+            }
             // Right after a phase change the layout still reports the old controls, and replaced controls are destroyed only
             // at the end of the frame, so a height only counts once the phase and the height have held for a few frames.
             _steadyFrames = phase == _lastPhase && Mathf.Approximately(preferred, _lastPreferred) ? _steadyFrames + 1 : 0;
@@ -166,6 +176,8 @@ namespace Blackjack.Game.UI
             var basePortrait = Mathf.Min(_content.rect.width * .54f, (total - HeaderHeight) * .30f,
                 playHeight * .39f);
             var portrait = Mathf.Lerp(Mathf.Max(Theme.Space48, basePortrait), playHeight, .15f);
+            // On a small phone the felt comes first: below this its names and totals run into each other.
+            portrait = Mathf.Min(portrait, Mathf.Max(MinPortrait, playHeight - FeltView.ReadableHeight));
             _stage.Layout(_content.rect.width, portrait);
             _portrait.preferredHeight = portrait;
             _bannerHost.PinTop(24, HeaderHeight + portrait + Theme.Xs);
@@ -219,7 +231,7 @@ namespace Blackjack.Game.UI
             var stake = r.Stake;
             var row = Ui.HStack(host, Theme.Xs, Ui.Pad(Theme.Xs, Theme.Xs), TextAnchor.MiddleCenter, false, "HeaderRow");
             row.Fill();
-            W.IconButton(row, "chevron_left", G.ExitTable);
+            W.IconButton(row, W.BackIcon, G.ExitTable);
 
             var col = Ui.VStack(row, 0, null, TextAnchor.MiddleCenter, true);
             col.FlexW();
@@ -317,10 +329,14 @@ namespace Blackjack.Game.UI
             foreach (var m in s.ChatMessages) ChatBubble(list, m);
             Ui.Spacer(sheet, 6);
 
-            var pills = Ui.HStack(sheet, Theme.Sm, null, TextAnchor.MiddleCenter, false);
-            foreach (var label in GameController.Reactions)
+            // Two rows: five in one squeezed the longer texts against the edges of their pills on a narrow phone.
+            var first = Ui.HStack(sheet, Theme.Sm, null, TextAnchor.MiddleCenter, false);
+            Ui.Spacer(sheet, Theme.Sm);
+            var second = Ui.HStack(sheet, Theme.Sm, null, TextAnchor.MiddleCenter, false);
+            for (var i = 0; i < GameController.Reactions.Length; i++)
             {
-                var reaction = label;
+                var reaction = GameController.Reactions[i];
+                var pills = i < 3 ? first : second;
                 var pill = Ui.Card(pills, Theme.Gold.WithAlpha(0.1f), Theme.RadiusPill, Theme.Gold.WithAlpha(0.35f), 1, Ui.Pad(14, 10), 0, true, "Reaction");
                 var shell = (RectTransform)pill.parent;
                 shell.MinSize(Theme.MinTarget, Theme.MinTarget);

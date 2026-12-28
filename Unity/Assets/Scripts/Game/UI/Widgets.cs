@@ -86,6 +86,9 @@ namespace Blackjack.Game.UI
             return box;
         }
 
+        /// <summary>The "back" arrow, which points the way the language reads from.</summary>
+        public static string BackIcon => Loc.IsRtl ? "chevron_right" : "chevron_left";
+
         /// <summary>A round-cornered dark square with an icon; <paramref name="bare"/> leaves only the icon.</summary>
         public static RectTransform IconButton(Transform parent, string icon, Action onClick, float iconSize = 24, bool bare = false)
         {
@@ -161,26 +164,6 @@ namespace Blackjack.Game.UI
         /// <summary>How far the photo reaches above its parent, to run under the status bar to the edge of the screen.</summary>
         // shortcut: a fixed reach, taller than today's status bars and notches; read the safe area if one is ever taller.
         public const float PhotoOverhang = 72f;
-
-        /// <summary>
-        /// The coach's photo filling the top of a screen, darkened toward its head and foot so text reads over it. Fills
-        /// <paramref name="parent"/>; what stands on it is laid out over it by the caller.
-        /// </summary>
-        public static void HeroPhoto(RectTransform parent, float overhang = PhotoOverhang)
-        {
-            var frame = Ui.Node("Photo", parent).Fill();
-            frame.offsetMax = new Vector2(0, overhang);
-            frame.IgnoreLayout();
-            frame.gameObject.AddComponent<RectMask2D>();
-            var photo = Raw(frame, Resources.Load<Texture2D>("Portraits/" + Gfx.Coach), "Image");
-            var fit = photo.gameObject.AddComponent<AspectRatioFitter>();
-            fit.aspectRatio = 1f;
-            fit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
-            var shade = Ui.Box(frame, Color.white, 0, "Shade");
-            shade.sprite = Gfx.PhotoShade();
-            shade.type = Image.Type.Simple;
-            shade.rectTransform.Fill();
-        }
 
         /// <summary>A player's face: the portrait of a practice bot, the initial of a real friend.</summary>
         public static RectTransform Face(Transform parent, Core.Friend friend, float size, bool round = false)

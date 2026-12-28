@@ -16,7 +16,7 @@ namespace Blackjack.Core
         /// <paramref name="pushed"/> is whether the hand just settled as a push, which the second
         /// lesson's result card turns on: the hand is dealt, not scripted, so the lesson has to read it.
         /// </summary>
-        public static CoachTip TipFor(int lesson, RoundPhase phase, bool pushed = false)
+        public static CoachTip TipFor(int lesson, RoundPhase phase, bool pushed = false, TableStake stake = null)
         {
             if (phase == RoundPhase.Insurance)
                 return new CoachTip(new[] { "gameInsure" }, "coachInsuranceBody");
@@ -34,6 +34,9 @@ namespace Blackjack.Core
                 case (1, RoundPhase.Settlement): return pushed
                     ? new CoachTip(new[] { "gamePush" }, "coachPushBody")
                     : new CoachTip(new[] { "gameAgainstDealer" }, "coachDealerBody");
+                // The usual pot lesson would be wrong where there is no pot, and where the highest hand takes it whatever the dealer has.
+                case (2, RoundPhase.Betting) when stake != null && (!stake.SweepPot || stake.HighHand):
+                    return new CoachTip(new[] { "gameBet" }, "coachBetBody", true);
                 case (2, RoundPhase.Betting): return new CoachTip(new[] { "gameSweepPot" }, "coachPotBody");
                 case (2, RoundPhase.Playing): return new CoachTip(new[] { "gameDouble", "gameSplit" }, "coachMovesBody");
                 case (2, RoundPhase.Settlement): return new CoachTip(new[] { "howToPlayLabel" }, "coachDoneBody");
@@ -42,11 +45,12 @@ namespace Blackjack.Core
         }
 
         /// <summary>The card to show now, honouring the Skip switch and the current screen.</summary>
-        public static CoachTip Active(bool dismissed, bool onTable, int roundsSeen, RoundPhase phase, bool pushed = false)
+        public static CoachTip Active(bool dismissed, bool onTable, int roundsSeen, RoundPhase phase, bool pushed = false,
+            TableStake stake = null)
         {
             if (dismissed || !onTable) return null;
             if (roundsSeen < 0 || roundsSeen >= Rounds) return null;
-            return TipFor(roundsSeen, phase, pushed);
+            return TipFor(roundsSeen, phase, pushed, stake);
         }
     }
 
@@ -63,6 +67,7 @@ namespace Blackjack.Core
             new Section(new[] { "gameInsure" }, new[] { "coachInsuranceBody" }),
             new Section(new[] { "gameBalance" }, new[] { "guidePayoutsBody" }),
             new Section(new[] { "gameSweepPot" }, new[] { "coachPotBody" }),
+            new Section(new[] { "gameHighHandTable", "gameShowdownTable" }, new[] { "guideHighHandBody" }),
             new Section(new[] { "guideRoomsTitle" }, new[] { "guideRoomsBody" }),
             new Section(new[] { "gameHeadsUpTable" }, new[] { "duelRules" }),
             new Section(new[] { "lobbyEvents" }, new[] { "guideEventsBody" }),
@@ -80,6 +85,7 @@ namespace Blackjack.Core
             "Blackjack! You win" => "gameBlackjackWin",
             "You win!" => "gameWin",
             "Dealer wins" => "gameLose",
+            "Higher hand takes it all" => "gameHighHandLose",
             "Push" => "gamePush",
             "Blackjack — you sweep" => "gameBlackjackSweep",
             "You sweep the table" => "gameSweepWin",

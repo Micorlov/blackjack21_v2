@@ -14,11 +14,12 @@ namespace Blackjack.Game.UI
         public static void Head(RectTransform parent, string title, Action back)
         {
             var head = Ui.HStack(parent, Theme.Md, Ui.Pad(Theme.Lg, Theme.Sm), TextAnchor.MiddleLeft, false, "Head");
-            W.IconButton(head, Loc.IsRtl ? "chevron_right" : "chevron_left", back);
+            W.IconButton(head, W.BackIcon, back);
             Ui.Text(head, title, Type.H1, Theme.TextPrimary, TextAlignmentOptions.Left, false).Shrink().rectTransform.FlexW();
         }
 
-        private static void Show(Overlays overlays, GameController g, string title, Action<RectTransform, AppState> build)
+        private static void Show(Overlays overlays, GameController g, string title, Action<RectTransform, AppState> build,
+            [System.Runtime.CompilerServices.CallerMemberName] string report = null)
         {
             overlays.Page((safe, close) =>
             {
@@ -29,7 +30,7 @@ namespace Blackjack.Game.UI
                 var body = Ui.VStack(sr.content, 0, null, TextAnchor.UpperLeft, true, "Body");
                 if (g == null) build(body, null);
                 else body.gameObject.AddComponent<LiveBody>().Watch(g, new Dyn(body), build);
-            }, name: "SettingsPage");
+            }, name: "SettingsPage", report: report);
         }
 
         /// <summary>Redraws a page when what it shows changes, for as long as it is open.</summary>

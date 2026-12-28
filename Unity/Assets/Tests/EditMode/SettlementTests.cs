@@ -17,6 +17,46 @@ namespace Blackjack.Core.Tests
                 NpcSeats = seats,
             }, T.Names);
 
+        private static RoundState HighHand(string[] hero, string[] dealer, params NpcSeat[] seats) =>
+            Settlement.Settle(new RoundState
+            {
+                Chips = 900, Stake = TableCatalog.ByKey("highhand"), Phase = RoundPhase.Dealer, HoleRevealed = true,
+                DealerHand = T.Cards(dealer), Hands = new[] { new Hand(T.Cards(hero), 100, HandStatus.Stood) }, NpcSeats = seats,
+            }, T.Names);
+
+        private static NpcSeat Seat(int bet, params string[] cards) => new NpcSeat(bet, T.Cards(cards), "STAND", true);
+
+        [Test]
+        public void HighHand_theBestHandTakesEveryBet_evenWhenTheDealerBusts()
+        {
+            var s = HighHand(new[] { "10", "10" }, new[] { "10", "6", "K" }, Seat(50, "10", "8"), Seat(75, "10", "6", "9"));
+            Assert.AreEqual(125, s.SweepAmount, "the lower 18 pays in, not only the bust seat");
+            Assert.AreEqual(900 + 200 + 125, s.Chips);
+            Assert.AreEqual("You sweep the table", s.Message);
+        }
+
+        [Test]
+        public void HighHand_aLowerHandLosesItsBet_thoughTheDealerBusts()
+        {
+            var s = HighHand(new[] { "10", "8" }, new[] { "10", "6", "K" }, Seat(50, "10", "10"), Seat(75, "10", "9"));
+            Assert.AreEqual(900, s.Chips);
+            Assert.AreEqual(-100, s.RoundNet);
+            Assert.AreEqual("Higher hand takes it all", s.Message);
+            Assert.AreEqual(MessageType.Lose, s.MessageType);
+            Assert.AreEqual((175, 225, 20), (s.SweepInfo.Pot, s.SweepInfo.TotalWin, s.SweepInfo.WinnerTotal));
+        }
+
+        [Test]
+        public void HighHand_theDealerStillWinsOnTop_andATopTieGoesToThePlayer()
+        {
+            var beaten = HighHand(new[] { "10", "8" }, new[] { "10", "9" }, Seat(50, "10", "7"));
+            Assert.AreEqual((900, "Dealer wins", "Nobody"), (beaten.Chips, beaten.Message, beaten.SweepInfo.Winner));
+            var push = HighHand(new[] { "10", "9" }, new[] { "10", "9" }, Seat(50, "10", "7"));
+            Assert.AreEqual((1000, "Push"), (push.Chips, push.Message));
+            var tie = HighHand(new[] { "10", "10" }, new[] { "10", "9" }, Seat(50, "10", "10"), Seat(75, "10", "9"));
+            Assert.AreEqual((75, 900 + 200 + 75), (tie.SweepAmount, tie.Chips));
+        }
+
         [Test]
         public void SplitHands_takeTheSweep_includingSeatsThatActedAfterTheHero()
         {
@@ -210,8 +250,8 @@ namespace Blackjack.Core.Tests
                 },
             };
             Assert.AreEqual(40, TablePot.Live(s).Amount);
-            Assert.IsTrue(TablePot.SeatPushed(s.NpcSeats[0], 17));
-            Assert.IsFalse(TablePot.SeatLost(s.NpcSeats[0], 17));
+            Assert.IsTrue(TablePot.SeatPushed(s.NpcSeats[0], s));
+            Assert.IsFalse(TablePot.SeatLost(s.NpcSeats[0], TablePot.Bar(s)));
         }
     }
 }

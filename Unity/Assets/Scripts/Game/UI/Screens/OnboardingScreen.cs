@@ -12,6 +12,9 @@ namespace Blackjack.Game.UI
         private Dyn _body;
         private RectTransform _host;
         private ScrollRect _scroll;
+        private RectTransform _welcome;
+        private float _greetAt = -1;
+        private bool _greeted;
 
         public OnboardingScreen(GameController g, Overlays o) : base(g, o) { }
 
@@ -19,7 +22,8 @@ namespace Blackjack.Game.UI
         {
             Root = Ui.Node("Onboarding", parent).Fill();
             Ui.Box(Root, Theme.ShellBlack, 0, "Background").rectTransform.Fill();
-            _stage = MayaStage.Build(Ui.Node("Welcome", Root).PinTop(224), G, false);
+            _welcome = Ui.Node("Welcome", Root).PinTop(224);
+            _stage = MayaStage.Build(_welcome, G, false);
             var scroll = W.Scroll(Root, Ui.Pad(28, 24, 28, 12), 0, true, false, out var sr);
             scroll.Fill(0, 224);
             _scroll = sr;
@@ -29,7 +33,14 @@ namespace Blackjack.Game.UI
 
         public override void Tick()
         {
-            _stage.Layout(Root.rect.width, 224);
+            // Maya takes the room the column leaves; the reports question makes it taller.
+            var stage = Mathf.Clamp(Root.rect.height - (G.OnlineFeatures ? 440f : 340f), 224f, 420f);
+            _welcome.PinTop(stage);
+            ((RectTransform)_scroll.transform).Fill(0, stage);
+            _stage.Layout(Root.rect.width, stage);
+            // She greets once the screen has settled.
+            if (_greetAt < 0) _greetAt = Time.unscaledTime + 0.8f;
+            else if (!_greeted && Time.unscaledTime >= _greetAt) { _greeted = true; _stage.Tell("hostHello", "hostSeat"); }
             // Centre the column on tall screens; it scrolls instead when the viewport is short.
             var viewport = _scroll.viewport.rect.height - 36f;
             if (viewport > 0) _host.Ensure<LayoutElement>().minHeight = viewport;
@@ -108,7 +119,7 @@ namespace Blackjack.Game.UI
             {
                 var col = Ui.VStack(safe, 0, null, TextAnchor.UpperLeft, true, "Legal").Fill();
                 var head = Ui.HStack(col, Theme.Md, Ui.Pad(Theme.Lg, Theme.Sm, Theme.Xl, Theme.Sm), TextAnchor.MiddleLeft, false);
-                W.IconButton(head, "chevron_left", close);
+                W.IconButton(head, W.BackIcon, close);
                 var title = Ui.Text(head, doc.Title, 36, Theme.TextPrimary, FontKind.Display, TextAlignmentOptions.Left, true);
                 title.rectTransform.FlexW();
 
@@ -124,7 +135,7 @@ namespace Blackjack.Game.UI
                     Ui.Spacer(sr.content, Theme.Xs);
                     Ui.Text(sr.content, section.Body, 15, Theme.TextMuted, FontKind.Text, TextAlignmentOptions.TopLeft, true, 0, 20);
                 }
-            });
+            }, report: "Legal");
         }
     }
 }

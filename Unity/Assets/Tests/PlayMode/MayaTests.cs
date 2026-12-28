@@ -34,8 +34,9 @@ namespace Blackjack.PlayTests
             Assert.IsNotNull(Resources.Load<Texture2D>("Maya/DealerQueen"));
             Assert.AreNotEqual(UnitySoundService.ResultKey(GameVoice.PlayerWin), UnitySoundService.ResultKey(GameVoice.Push));
             Assert.AreNotEqual(UnitySoundService.ResultKey(GameVoice.PlayerLose), UnitySoundService.ResultKey(GameVoice.Push));
+            var spoken = clips.Concat(Resources.LoadAll<AudioClip>("Maya/ClubVoice")).ToArray();
             foreach (GameVoice cue in System.Enum.GetValues(typeof(GameVoice)))
-                Assert.IsTrue(clips.Any(c => c.name == UnitySoundService.ResultKey(cue)), cue.ToString());
+                Assert.IsTrue(spoken.Any(c => c.name == UnitySoundService.ResultKey(cue)), cue.ToString());
             CollectionAssert.AreEquivalent(new[] { "chip", "deal", "win", "lose", "push", "blackjack", "turn", "pot_celebration" },
                 Resources.LoadAll<AudioClip>("Sfx").Select(c => c.name));
         }
@@ -441,6 +442,42 @@ namespace Blackjack.PlayTests
         }
 
         [UnityTest]
+        public IEnumerator TheLobbyHostWelcomesThenExplainsEachTableOnce()
+        {
+            var stage = Shots.Create(1080, 2400, 3);
+            var host = new GameObject("Tour");
+            if (!Object.FindFirstObjectByType<AudioListener>()) host.AddComponent<AudioListener>();
+            var sound = host.AddComponent<UnitySoundService>();
+            var game = host.AddComponent<GameController>();
+            game.Init(new GameServices { Sound = sound }, boot: false);
+            game.Force(new AppState { Screen = AppScreen.Lobby, TutorialDismissed = true });
+            AppRoot.Attach(stage.Root, game);
+            IEnumerator Hear(string line)
+            {
+                for (var end = Time.realtimeSinceStartup + 9; Time.realtimeSinceStartup < end && sound.DealerVoice.clip?.name != line;) yield return null;
+                Assert.AreEqual(line, sound.DealerVoice.clip?.name);
+            }
+            try
+            {
+                yield return Hear("hostTour");
+                yield return Hear("tableBronze");
+                yield return Shots.Capture(stage, "maya_tour");
+                sound.SilenceVoice();
+                stage.Root.GetComponentInChildren<RoomCarousel>().Changed(3);
+                yield return Hear("tableHighhand");
+                sound.SilenceVoice();
+                stage.Root.GetComponentInChildren<RoomCarousel>().Changed(1);
+                yield return new WaitForSecondsRealtime(1.5f);
+                Assert.IsFalse(sound.DealerVoice.isPlaying, "the Bronze Table was explained already");
+            }
+            finally
+            {
+                Shots.Destroy(stage);
+                Object.Destroy(host);
+            }
+        }
+
+        [UnityTest]
         public IEnumerator ReenterAllTablesAndInterruptSpeech()
         {
             var stage = Shots.Create(1080, 2400, 3);
@@ -449,7 +486,8 @@ namespace Blackjack.PlayTests
             var sound = host.AddComponent<UnitySoundService>();
             var game = host.AddComponent<GameController>();
             game.Init(new GameServices { Sound = sound }, rng: new System.Random(2), boot: false);
-            game.Force(new AppState { Screen = AppScreen.Lobby, DisplayName = "Alex", TutorialDismissed = true });
+            game.Force(new AppState { Screen = AppScreen.Lobby, DisplayName = "Alex", TutorialDismissed = true,
+                Meta = new MetaProgress { Xp = 1000000 } }); // every table open
             AppRoot.Attach(stage.Root, game);
             try
             {

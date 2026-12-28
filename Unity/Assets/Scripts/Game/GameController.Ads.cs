@@ -30,6 +30,7 @@ namespace Blackjack.Game
             if (_lowChipsOffered || State.Round.Phase != RoundPhase.Betting) return;
             if (!RewardedOfferAvailable) return;
             _lowChipsOffered = true;
+            Report(AnalyticsEvent.AdOffered, ("placement", "low_chips"), ("chips", State.Round.Chips));
             LowChipsOffer?.Invoke();
         }
 
@@ -47,7 +48,14 @@ namespace Blackjack.Game
         private void WatchRewardedVideo(bool rebuy)
         {
             if (_fullscreenAd) return;
-            if (!RewardedOfferAvailable) { ShowToast(Loc.T("routeWatchAdNone")); return; }
+            var placement = rebuy ? "table_rebuy" : "chip_bonus";
+            if (!RewardedOfferAvailable)
+            {
+                Report(AnalyticsEvent.AdUnavailable, ("placement", placement), ("loaded", _svc.Ads.RewardedReady));
+                ShowToast(Loc.T("routeWatchAdNone"));
+                return;
+            }
+            Report(AnalyticsEvent.AdStarted, ("placement", placement), ("chips", State.Round.Chips));
             var completed = false;
             _fullscreenAd = true;
             _svc.Ads.ShowRewarded(earned =>
@@ -55,6 +63,7 @@ namespace Blackjack.Game
                 if (completed) return;
                 completed = true;
                 _fullscreenAd = false;
+                Report(AnalyticsEvent.AdClosed, ("placement", placement), ("earned", earned));
                 if (!earned) { ShowToast(Loc.T("rewardNotEarned")); return; }
                 var at = _now();
                 var paid = AdReward.PaidToday(State.AdRewardsToday, State.AdRewardsDayKey, at) + 1;
@@ -72,7 +81,7 @@ namespace Blackjack.Game
                 HapticMedium();
                 _svc.Analytics.LogEvent(AnalyticsEvent.AdRewardEarned, new Dictionary<string, object>
                 {
-                    ["placement"] = rebuy ? "table_rebuy" : "chip_bonus", ["chips"] = grant,
+                    ["placement"] = placement, ["chips"] = grant,
                 });
             });
         }

@@ -8,7 +8,7 @@ namespace Blackjack.Game.Services
 
     public enum GameVoice
     {
-        PlayerWin, PlayerLose, Push, PlayerBlackjack, PlayerBlackjackPot, PlayerPot, NpcStand, NpcBust, PlayerWinRivalPot,
+        PlayerWin, PlayerLose, HigherHand, Push, PlayerBlackjack, PlayerBlackjackPot, PlayerPot, NpcStand, NpcBust, PlayerWinRivalPot,
     }
 
     /// <summary>Tone effects and queued spoken lines. Times are <c>Time.realtimeSinceStartupAsDouble</c> seconds.</summary>
@@ -75,6 +75,7 @@ namespace Blackjack.Game.Services
         void SetConsent(ConsentSignals consent);
         void LogEvent(string name, IReadOnlyDictionary<string, object> parameters = null);
         void LogScreen(string screen);
+        void SetUserProperty(string name, string value);
     }
 
     public static class AnalyticsEvent
@@ -116,6 +117,26 @@ namespace Blackjack.Game.Services
         /// <summary>GA4's recommended name for a completed sign-in.</summary>
         public const string Login = "login";
         public const string SignInFailed = "sign_in_failed";
+        /// <summary>One decision at the table, with what basic strategy would have done.</summary>
+        public const string PlayerMove = "player_move";
+        public const string InsuranceAnswered = "insurance_answered";
+        public const string BetRejected = "bet_rejected";
+        public const string TableLeft = "table_left";
+        public const string TableLocked = "table_locked";
+        /// <summary>3, 25, 50 and 100 hands; the first and the tenth keep their own older names.</summary>
+        public const string HandsMilestone = "hands_milestone";
+        public const string SettingChanged = "setting_changed";
+        public const string MissionCompleted = "mission_completed";
+        /// <summary>GA4's recommended name.</summary>
+        public const string AchievementUnlocked = "unlock_achievement";
+        public const string AdOffered = "ad_offer_shown";
+        public const string AdStarted = "ad_video_started";
+        public const string AdClosed = "ad_video_closed";
+        public const string AdUnavailable = "ad_video_unavailable";
+        public const string NotifPermissionResult = "notif_permission_result";
+        public const string ClubCollected = "club_bank_collected";
+        public const string BonusGameFinished = "bonus_game_finished";
+        public const string MayaIntroduced = "maya_introduced";
     }
 
     public interface IReviewPrompter

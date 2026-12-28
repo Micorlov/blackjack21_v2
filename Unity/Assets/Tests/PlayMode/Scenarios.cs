@@ -314,6 +314,8 @@ namespace Blackjack.PlayTests
             new Scenario("table_club", () => Table(RoomRound("club", 9000, 750))),
             new Scenario("table_gold", () => Table(RoomRound("gold", 64000, 6500))),
             new Scenario("table_diamond", () => Table(RoomRound("diamond", 180000, 17500))),
+            new Scenario("table_highhand", () => Table(RoomRound("highhand", 1250, 100))),
+            new Scenario("table_showdown", () => Table(RoomRound("showdown", 12500, 1000))),
             new Scenario("table_penthouse", () => Table(RoomRound("penthouse", 640000, 50000))),
             new Scenario("table_gold_short", () => Table(RoomRound("gold", 400, 0))),
             new Scenario("table_event_place", () => EventTable("sprint")),
@@ -419,7 +421,7 @@ namespace Blackjack.PlayTests
             var run = new ScenarioRun { Stage = Shots.Create(width, height, density) };
             var go = new GameObject("Controller");
             run.Controller = go.AddComponent<GameController>();
-            run.Controller.Init(new GameServices(), null, new System.Random(1), boot: false);
+            run.Controller.Init(new GameServices { Social = new Blackjack.Game.Services.NullSocial { ShowOnline = true } }, null, new System.Random(1), boot: false);
             var app = AppRoot.Attach(run.Stage.Root, run.Controller);
             run.Controller.Force(scenario.State());
             scenario.Open?.Invoke(run.Controller, OverlaysOf(app));

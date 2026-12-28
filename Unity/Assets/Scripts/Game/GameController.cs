@@ -65,7 +65,7 @@ namespace Blackjack.Game
 
         public GameServices Services => _svc;
         // False in a build without the Firebase SDK (the iOS build): sign-in, friends, cloud deletion and analytics are hidden.
-        public bool OnlineFeatures => !(_svc.Social is Services.NullSocial);
+        public bool OnlineFeatures => !(_svc.Social is Services.NullSocial { ShowOnline: false });
 
         /// <summary>Wires services and starts loading the saved game. Call once, right after creating the controller.</summary>
         public void Init(GameServices services, Func<DateTime> now = null, System.Random rng = null, bool boot = true)
@@ -85,14 +85,12 @@ namespace Blackjack.Game
 
         public void Set(Func<AppState, AppState> change)
         {
-            var before = State.Screen;
+            var before = State;
             State = change(State);
             // Every screen change reports a screen_view, so later events (user_engagement too) carry a screen name.
-            if (State.Screen != before) LogScreen();
+            ReportChanges(before);
             Changed?.Invoke(State);
         }
-
-        private void LogScreen() => _svc?.Analytics?.LogScreen(State.Screen.ToString().ToLowerInvariant());
 
         private void SetRound(Func<RoundState, RoundState> change) =>
             Set(s => s with { Round = change(s.Round) });
@@ -312,6 +310,8 @@ namespace Blackjack.Game
 #if BJ_QA_NOTIF
             QaNotifHook.Apply(this, _svc.Notifier);
 #endif
+            _booted = true;
+            ReportTraits();
             InitSocial();
         }
 
@@ -575,6 +575,8 @@ namespace Blackjack.Game
             }
             _svc.Analytics.SetConsent(new ConsentSignals(enabled, consent.AdStorage, consent.AdUserData, consent.AdPersonalization));
             _svc.Analytics.SetEnabled(enabled);
+            _sentTraits.Clear(); // whatever was sent while reports were off never arrived
+            if (_booted) ReportTraits();
         }
 
         public void SetStatsTab(StatsTab tab) => Set(s => s with { StatsTab = tab });

@@ -96,13 +96,18 @@ namespace Blackjack.Game.Services
         public void SetEnabled(bool enabled) => Enabled = enabled;
         public void SetConsent(ConsentSignals consent) => LastConsent = consent;
         public IReadOnlyDictionary<string, object> LastParameters;
+        public readonly List<(string name, IReadOnlyDictionary<string, object> parameters)> All = new List<(string, IReadOnlyDictionary<string, object>)>();
         public void LogEvent(string name, IReadOnlyDictionary<string, object> parameters = null)
         {
             if (Enabled == false) return;
             Events.Add(name);
+            All.Add((name, parameters));
             LastParameters = parameters;
         }
-        public void LogScreen(string screen) { }
+        public readonly List<string> Screens = new List<string>();
+        public readonly Dictionary<string, string> UserProperties = new Dictionary<string, string>();
+        public void LogScreen(string screen) { if (Enabled != false) Screens.Add(screen); }
+        public void SetUserProperty(string name, string value) { if (Enabled != false) UserProperties[name] = value; }
     }
 
     public sealed class NullReview : IReviewPrompter
@@ -125,6 +130,9 @@ namespace Blackjack.Game.Services
     /// <summary>Offline mode: no sign-in, no group. The game plays fine with practice bots.</summary>
     public sealed class NullSocial : ISocialService
     {
+        /// <summary>Tests draw the screens Android players see, friends and all, without a network.</summary>
+        public bool ShowOnline;
+
         public bool Available => false;
         public string Uid => null;
         public void EnsureSignedIn(Action<bool> done) => done(false);

@@ -19,12 +19,6 @@ A Unity (Android and iPhone) blackjack game with a multi-seat table and a friend
   the page to reconnect. After ten minutes without a new round the room can be replaced.
   Final standings include hand replays. This mode leaves wallets, stats and XP untouched.
 
-- **Side bet** on the regular betting panel reserves 25 play chips for one round.
-  Perfect Pairs checks the two opening ranks. Mixed, same-color and identical pairs pay
-  6, 12 and 25 to 1. 21+3 adds Maya’s upcard. A flush, straight, trips, straight flush
-  or suited trips pays 5, 10, 30, 40 or 100 to 1 respectively. The best match pays once.
-  The selection clears on Clear or Next Hand. The result sheet and replay include the
-  separate return. Side bets affect net chips and points. Heads-Up still scores by hands.
 - **Club → Passport** controls relaxed, normal and fast table pacing. It also shows
   Miami wins (10 on Bronze or Heads-Up), Las Vegas blackjacks (5 on Silver), Monaco
   sweeps (5 on Trio) and Dubai wins (10 on VIP). Each stamp unlocks a card back.
@@ -175,7 +169,7 @@ A Unity (Android and iPhone) blackjack game with a multi-seat table and a friend
   card in the middle, and buttons at the sides open missions, the daily bonus, the season and the free-chips video. A ready daily bonus opens by itself once at launch for a returning player. Popups have a gold frame, a ribbon with their name, an X, and the prize
   in front of turning rays. Settings is one short page; language, notifications, privacy and about open pages of their own.
   The table's ⋮ menu holds How to play, Sound effects, Table chat and Leave Table.
-- **Ten tables, four seatings** — the lobby lists Bronze ($25-$500), Silver ($100-$1,000) and VIP ($500-$5,000), the
+- **Twelve tables, four seatings** — the lobby lists Bronze ($25-$500), Silver ($100-$1,000) and VIP ($500-$5,000), the
   classic 5-seat rooms (you plus four opponents, sweep pot), then two smaller rooms: **Trio Table** ($50-$1,000), you plus
   two opponents (Mia and Jordan, first and third base) with the sweep pot, and **Heads-Up** ($100-$2,000), you against the
   dealer alone with no sweep pot at all (no pill, no pot call-out, no pot line on the result sheet). Five more rooms:
@@ -197,6 +191,13 @@ A Unity (Android and iPhone) blackjack game with a multi-seat table and a friend
   The pill above the dealer only ever quotes chips that have actually been forfeited — while
   every seat is still in, the pill stays off the felt altogether (its room is reserved, so the
   dealer's cards do not move when it appears)
+- **High-hand rooms** — **High Hand** ($50-$1,000, you and four opponents) and **Showdown** ($500-$5,000, you and two
+  opponents, opens at level 5): the highest hand that has not gone over 21 takes every bet on the table, even when the
+  dealer busts. Lower hands lose their bet to it, yours included; if the dealer holds the highest hand the dealer wins,
+  and a tie at the top counts for you. The rule is on the felt, in How to play, and Maya says it in the lobby
+- **Maya hosts** — she greets a new player by voice on the welcome screen, welcomes them to the lobby once, and
+  explains each table once, when it comes to rest in the middle. Captions show with voice off; the "Off" table-talk
+  setting silences her. What she has said is kept in the club progress (`Toured`)
 - **A natural plays for the pot too** — being dealt 21 no longer ends the round on the spot.
   The seats play their hands and the dealer finishes its own, so bets can be forfeited and the
   blackjack takes the sweep pot as well as its 3:2. There is nothing to decide with 21, so the
@@ -428,7 +429,7 @@ A Unity (Android and iPhone) blackjack game with a multi-seat table and a friend
 
 ## Getting Started
 
-The game is a Unity 6000.3.25f1 project in `Unity/` (Android, IL2CPP ARM64). Everything — every screen,
+The game is a Unity 6000.3.25f1 project in `Unity/` (Android, IL2CPP ARM64 + ARMv7). Everything — every screen,
 dialog and the felt — is built in code at runtime, so the scene is empty and there are no prefabs.
 
 ```bash
@@ -464,7 +465,7 @@ IOS_ICON=Assets/IosIcon/icon-1024.png IOS_PRE=Blackjack.EditorTools.BuildTools.C
 Build the `Unity-iPhone` scheme in Xcode for the phone, then install it over USB or Wi-Fi with
 `xcrun devicectl device install app --device <udid> <path to Blackjack21.app>`. Installing over the old version keeps the save.
 
-For a preview, `Unity/tools/iphone_preview.sh` runs the EditMode tests and exports to `Unity/Builds/ios-preview/xcode` under its own
+For a preview, `Unity/tools/iphone_preview.sh` exports to `Unity/Builds/ios-preview/xcode` under its own
 bundle id, so it installs beside the released game and leaves that game's save alone.
 
 ## Project Structure
@@ -543,6 +544,22 @@ Google Analytics: the Firebase project `blackjack21-v2` is linked to the GA4 pro
 the Firebase console (Project settings → Integrations → Google Analytics), not in code: the game sends
 events through `FirebaseAnalyticsService` as before, and they now appear in that property. Events
 reach it only from builds that include the Firebase SDK and only while Settings → analytics is on.
+
+What is reported (`AnalyticsEvent` in `Interfaces.cs`; most of it is read off state changes in `GameController.Reports.cs`):
+- `screen_view` for every screen and tab, and for every page, dialog and sheet opened over it (`page_club`, `sheet_rewarded_offer`).
+- `player_move` (the move, the total, the dealer's card, what basic strategy says), `insurance_answered`, `bet_rejected`.
+- `hand_played` with the bet, totals, result, net, chips and seconds; `hands_milestone` at 3, 25, 50 and 100 hands.
+- `table_entered`, `table_left` (hands, net and seconds of the visit), `table_locked`, `maya_introduced`.
+- `ad_offer_shown`, `ad_video_started`, `ad_video_closed`, `ad_video_unavailable`, `ad_reward_earned`, `ad_paid`.
+- `setting_changed`, `mission_completed`, `unlock_achievement`, `level_up`, `bonus_game_finished`, `club_bank_collected`.
+- User properties: `player_level`, `club_level`, `hands_played`, `signed_in`, `friends_group`, `game_language`, `sound`, `cpu_bits`.
+  Crash reports carry the same values and the open screen.
+
+GA4 shows a parameter in its standard reports only after it is registered there (Admin → Custom definitions).
+
+The adb build sends nothing, so tests do not count as players. To check reports from it, run
+`adb shell setprop debug.firebase.analytics.app com.micorlov.blackjack21_v2` and restart the game: the events go to
+GA4's DebugView only. Turn it off with the value `.none.`.
 
 Not yet verified: Google sign-in (needs an interactive account on a device) and Play in-app review
 (the card only appears in a build installed from Google Play, e.g. the internal testing track).
@@ -772,8 +789,9 @@ build and on a Play-distributed one. If Play's signing key ever changes, repeat 
   OS fonts are added as fallbacks per language.
 - `Unity/Assets/Resources/Portraits/` — AI-generated portraits shared with the blackjack trainer: `emily` (the host),
   `calder` (the dealer) and `anna`, `ben`, `carla`, `iris` (the practice bots). None is a real person.
-- `Unity/Assets/Resources/Menu/` — the menus' rendered icons, chip piles, ten room pictures and six event pictures, all original, made by
+- `Unity/Assets/Resources/Menu/` — the menus' rendered icons, chip piles, twelve room pictures and six event pictures, all original, made by
   `tool/make_menu_art.py` (Blender, run headless; the command is at the top of the script).
+  Maya's lobby and high-hand lines in `Maya/ClubVoice` come from `tool/make_maya_lines.py` (Kokoro and `tool/bake_speech.py`).
 - `Unity/Assets/Icons/` — launcher (adaptive foreground/background, legacy) and notification icons.
 - `hosting/` — `privacy-policy.html` is the Privacy Policy URL the Play listing requires, served at
   `https://blackjack21-v2.web.app/privacy-policy.html`; `delete-account.html` is the account-deletion
@@ -840,9 +858,25 @@ lines show the SDK initialising and the anonymous sign-in.
 - feat: The app is called Blackjack 21 Big Cards inside: welcome screen, legal pages and share texts. The home-screen label is "21 Big Cards".
 - feat: Maya's table joined with the new rooms, events, missions, levels, season and shop. The table is Maya's, the menus are the "Private room" look.
 - feat: The iPhone build works offline and leaves out friends, ads, notifications, usage reports and Google Play links.
-- chore: `Unity/tools/iphone_preview.sh` tests and exports an iPhone preview that installs beside the released game.
+- chore: `Unity/tools/iphone_preview.sh` exports an iPhone preview (or runs the tests with `tests`, the visual audit with `visual`) that installs beside the released game.
+- feat: Two rooms with a new rule, High Hand and Showdown: the highest hand takes every bet on the table, even when the dealer busts.
+- feat: Maya greets new players by voice and explains each table in the lobby, once. 16 new recorded lines with lip sync (`tool/make_maya_lines.py`), two room pictures.
+- fix: The Android build also runs on phones with a 32-bit Android. The Unity builds were 64-bit only, so Play did not offer the game to them.
+- chore: `Unity/tools/iphone_preview.sh android` builds the debug-signed Android APK.
+- fix: One side-bet button at the table instead of two, so the felt keeps its room and its texts no longer overlap.
+- fix: The iPhone welcome screen shows a taller Maya instead of an empty gap.
 - fix: Ads never open on their own; only the banner and videos the player chooses remain.
 - fix: Club progress saved before the new rooms keeps its table wins.
+- feat: Usage reports cover the whole game: every page, move, bet, table visit, setting, mission and ad video, plus player traits. The privacy policy lists them. Still only for players who allow reports.
+- fix: On small phones the felt keeps full-size cards, and its texts no longer overlap before the deal.
+- fix: Maya's head is no longer cut off in the lobby, and the welcome screen has no empty gap.
+- fix: A gap between the two buttons at the top of Friends.
+- fix: The Daily five challenge has its button back, on the Club page; joining the two versions had left it without one.
+- fix: The result sheet no longer cuts off its headline when a pot win and a coach card show together.
+- fix: The third coached hand no longer explains the sweep pot at tables that have none or follow the High Hand rule.
+- fix: The quick replies in Table chat sit in two rows, so long ones keep clear of the button edges.
+- fix: Back arrows point the right way in Arabic.
+- test: The screen tests and the design audit draw the online screens that Android players see (friends, invites, cloud save), not the offline preview.
 
 ### 2026-12-26
 - feat: Added live group duels, tournaments, spectator standings and result replays.

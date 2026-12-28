@@ -22,7 +22,7 @@ namespace Blackjack.PlayTests
             try
             {
                 yield return null;
-                Tap("OpenClub");
+                Tap("Rail_crown");
                 yield return Shots.Capture(run.Stage,"exp-home");
                 foreach (string id in new[]{"SocialClub","Album","Academy","Passport","Cloud","Elimination","Multi"})
                 {
@@ -46,26 +46,11 @@ namespace Blackjack.PlayTests
                     run.Controller.HandleBack();
                     yield return null;
                 }
-                run.Controller.HandleBack();
-                yield return null;
                 Tap("OpenDaily");
                 yield return null;
                 Tap("MayaChallenge");
                 yield return Shots.Capture(run.Stage,"exp-maya-play");
                 Assert.AreEqual(1000,run.Controller.Round.Chips);
-            }
-            finally { run.Stop(); }
-        }
-
-        [UnityTest]
-        public IEnumerator SideMenuOnSmallPhone()
-        {
-            var run = ScenarioRun.Start(Scenarios.All.First(s=>s.Name=="table_betting"),1080,2400,3);
-            try
-            {
-                yield return Shots.Capture(run.Stage,"exp-table");
-                run.Stage.Root.GetComponentsInChildren<Pressable>().Single(p=>p.name == "SideBet").OnPointerClick(null);
-                yield return Shots.Capture(run.Stage,"exp-side");
             }
             finally { run.Stop(); }
         }

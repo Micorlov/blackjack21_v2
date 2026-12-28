@@ -43,6 +43,7 @@ namespace Blackjack.Game.UI
         {
             W.PageHead(host, "friends", Loc.Or("navFriends", "Friends"));
             ClubPage.LiveLink(host, G, Overlays);
+            Ui.Spacer(host, Theme.Sm);
             ClubPage.FriendsLink(host, G, Overlays);
             Ui.Spacer(host, Theme.Md);
 

@@ -39,6 +39,15 @@ namespace Blackjack.Core
             int wins = 0, losses = 0, pushes = 0, blackjacks = 0;
             var history = s.History.ToList();
             var outcomes = new List<string>();
+            var heroBest = s.Hands
+                .Where(h => h.Status != HandStatus.Surrendered)
+                .Select(h => BlackjackRules.HandValue(h.Cards))
+                .Where(v => v <= 21)
+                .Append(0)
+                .Max();
+            var bar = TablePot.Bar(s with { HoleRevealed = true });
+            // High-hand room: a rival's better hand takes the table, this player's bets included.
+            var outranked = s.Stake?.HighHand == true && bar > heroBest && (dealerValue > 21 || bar > dealerValue);
 
             foreach (var hand in s.Hands)
             {
@@ -51,7 +60,7 @@ namespace Blackjack.Core
                     // Surrender already refunded floor(bet/2); the other half is the loss.
                     netDelta -= hand.Bet - hand.Bet / 2;
                 }
-                else if (value > 21 || (dealerBlackjack && !playerBlackjack))
+                else if (value > 21 || (dealerBlackjack && !playerBlackjack) || outranked)
                 {
                     outcome = Lose; losses++; history.Add(RoundResult.Loss);
                     netDelta -= hand.Bet;
@@ -90,9 +99,9 @@ namespace Blackjack.Core
             if (history.Count > HistoryLimit) history = history.GetRange(history.Count - HistoryLimit, HistoryLimit);
 
             var (message, messageType) = HeadlineFor(outcomes, dealerBlackjack);
+            if (outranked) message = "Higher hand takes it all";
 
             // Seats that bust or lose to the dealer forfeit their bets to the best surviving hand; a tie is a push and keeps its bet.
-            var dealerBust = dealerValue > 21;
             var seatResults = new List<SeatResult>();
             for (var i = 0; i < s.NpcSeats.Count; i++)
             {
@@ -102,18 +111,12 @@ namespace Blackjack.Core
                 // Live friends can change mid-round; never index past the current list.
                 var name = i < seatNames.Count ? seatNames[i] : "Player";
                 seatResults.Add(new SeatResult(name, seat.Bet, total,
-                    lost: total > 21 || (!dealerBust && total < dealerValue), busted: total > 21));
+                    lost: TablePot.SeatLost(seat, bar), busted: total > 21));
             }
 
             var heroWon = outcomes.Contains(Win) || outcomes.Contains(Blackjack);
-            var heroBest = s.Hands
-                .Where(h => h.Status != HandStatus.Surrendered)
-                .Select(h => BlackjackRules.HandValue(h.Cards))
-                .Where(v => v <= 21)
-                .Append(0)
-                .Max();
             var rivalBest = seatResults.Where(r => !r.Lost).Select(r => r.Total).Append(0).Max();
-            var tablePot = TableCatalog.HasSweepPot(s.Stake) ? seatResults.Where(r => r.Lost).Sum(r => r.Bet) : 0;
+            var tablePot = TableCatalog.HasSweepPot(s.Stake) ? seatResults.Where(r => r.Lost).Sum(r => r.Bet) + (outranked ? s.Hands.Sum(h => h.Status == HandStatus.Surrendered ? h.Bet - h.Bet / 2 : h.Bet) : 0) : 0;
 
             var sweep = 0;
             var heroBlackjack = outcomes.Contains(Blackjack);

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Blackjack.Core;
 using Blackjack.Game.Services;
 using TMPro;
@@ -13,10 +14,12 @@ namespace Blackjack.Game.UI
         // A joke after the introduction keeps the three-part Vegas story together.
         private static readonly string[] Conversation = { "mayaHello", "joke", "mayaVegas", "mayaQueen", "mayaHearts", "mayaCompany", "mayaBold" };
         private const float SilentJokeDuration = 5f;
+        // The host stands under the top bar, and speaks between the two columns of buttons.
+        private const float HostHeadroom = W.PhotoOverhang + TopBar.Height - Theme.Sm, HostSide = 104f, HostCaption = 88f;
         public static int Venue(string stake) => stake switch
         {
-            "silver" or "club" or "streak" or "double" => 1,
-            "trio" or "gold" or "sprint" => 2,
+            "silver" or "club" or "highhand" or "streak" or "double" => 1,
+            "trio" or "gold" or "showdown" or "sprint" => 2,
             "vip" or "diamond" or "penthouse" or "grand" => 3,
             _ => 0
         };
@@ -36,7 +39,9 @@ namespace Blackjack.Game.UI
         private float _jokeAt = -1, _punchlineAt = -1;
         private int _handsUntilJoke;
         private RoundState _prior;
-        private bool _table, _greeted, _potLesson;
+        private bool _table, _host, _greeted, _potLesson;
+        private Image _meet;
+        private readonly Queue<string> _silentNext = new Queue<string>();
         private string _silentKey, _displayed;
         private Vector2 _size;
 
@@ -44,6 +49,15 @@ namespace Blackjack.Game.UI
         {
             var stage = parent.gameObject.AddComponent<MayaStage>();
             stage.Init(table ? Ui.Node("Room", parent).Fill(0, header) : parent, game, table);
+            return stage;
+        }
+
+        /// <summary>Maya as the lobby's host: her room fills <paramref name="parent"/>, and she stands clear of the buttons at both sides.</summary>
+        public static MayaStage BuildHost(RectTransform parent, GameController game)
+        {
+            var stage = parent.gameObject.AddComponent<MayaStage>();
+            stage._host = true;
+            stage.Init(parent, game, false);
             return stage;
         }
 
@@ -71,6 +85,14 @@ namespace Blackjack.Game.UI
                     _guests[i] = W.Raw(root, Resources.Load<Texture2D>("Maya/Guests"), "Guests");
                 _neon = Ui.Node("Skyline", root).gameObject.AddComponent<Neon>();
             }
+            else if (_host)
+            {
+                _room.rectTransform.Fill();
+                var shade = Ui.Box(root, Color.white, 0, "Shade");
+                shade.sprite = Gfx.PhotoShade();
+                shade.type = Image.Type.Simple;
+                shade.rectTransform.Fill();
+            }
             else
             {
                 _room.rectTransform.Fill();
@@ -86,7 +108,7 @@ namespace Blackjack.Game.UI
                     .rectTransform.PinTop(56, 62);
                 Ui.Text(logo, "BIG CARDS", Type.Title.WithTracking(1), Theme.TextPrimary, TextAlignmentOptions.Center, false)
                     .Shrink().rectTransform.PinTop(24, 114, Theme.Sm, Theme.Sm);
-                var meet = Ui.Box(logo, Theme.ShellBlack, Theme.RadiusPill, "MeetMaya");
+                var meet = _meet = Ui.Box(logo, Theme.ShellBlack, Theme.RadiusPill, "MeetMaya");
                 meet.rectTransform.PinBottom(38, Theme.Lg, Theme.Xl, Theme.Xl);
                 Ui.Text(meet.transform, Loc.T("meetMaya"), Type.Body.WithFont(FontKind.Bold), Theme.Gold, TextAlignmentOptions.Center, false)
                     .Shrink().rectTransform.Fill(Theme.Sm, 0, Theme.Sm);
@@ -149,11 +171,11 @@ namespace Blackjack.Game.UI
         {
             if (width < 1 || height < 1 || _size == new Vector2(width, height)) return;
             _size = new Vector2(width, height);
-            float size = _table ? height - Theme.Xs : Mathf.Min(height * 1.52f, width * .82f);
-            float centre = width * (_table ? .5f : .75f);
-            float visible = _table ? 1 : (height - Theme.Xs) / size;
+            float size = _host ? Mathf.Min(height - HostHeadroom, width * .82f) : _table ? height - Theme.Xs : Mathf.Min(height * 1.52f, width * .82f);
+            float centre = width * (_table || _host ? .5f : .75f);
+            float visible = _table || _host ? 1 : (height - Theme.Xs) / size;
             float right = Mathf.Min(1, .5f + (width - centre) / size);
-            _body.At(centre, Theme.Xs + size / 2, Vector2.one * .5f);
+            _body.At(centre, (_host ? HostHeadroom : Theme.Xs) + size / 2, Vector2.one * .5f);
             _body.sizeDelta = Vector2.one * size;
             if (!_actor)
             {
@@ -183,7 +205,14 @@ namespace Blackjack.Game.UI
             else
             {
                 _tap.Fill();
-                _caption.PinBottom(42, Theme.Xs, Theme.Sm, Theme.Sm);
+                if (_host)
+                {
+                    // A square of the panorama's 941 x 1672, so the skyline is not stretched.
+                    float part = Mathf.Min(1, width / height * .26f * 1672 / 941);
+                    _room.uvRect = new Rect((1 - part) / 2, .74f, part, .26f);
+                    _caption.PinBottom(HostCaption, Theme.Sm, HostSide, HostSide);
+                }
+                else _caption.PinBottom(42, Theme.Xs, Theme.Sm, Theme.Sm);
             }
         }
 
@@ -194,9 +223,9 @@ namespace Blackjack.Game.UI
             var tint = ClubPage.Cloth(_game.State.Club.Felt);
             _cloth.color = hand.Phase == RoundPhase.Betting ? Color.Lerp(Color.black, tint, .52f) : tint;
             var state = _game.State;
-            bool potLesson = TableCatalog.HasSweepPot(hand.Stake) &&
+            bool potLesson =
                 Tutorial.Active(state.TutorialDismissed, state.Screen == AppScreen.Table,
-                    state.TutorialRoundsSeen, hand.Phase)?.BodyKey == "coachPotBody";
+                    state.TutorialRoundsSeen, hand.Phase, stake: hand.Stake)?.BodyKey == "coachPotBody";
             if (potLesson && !_potLesson)
                 ExplainPot();
             else if (_potLesson && !potLesson && _sound)
@@ -303,6 +332,18 @@ namespace Blackjack.Game.UI
             _silentUntil = Time.unscaledTime + 2.4f;
         }
 
+        /// <summary>Several sentences in a row, each with its own caption; nothing when table talk is off.</summary>
+        public void Tell(params string[] keys)
+        {
+            if (_game.State.Club.Talk == 2) return;
+            _silentNext.Clear();
+            if (Audible && _sound.Comment(keys)) { _silentKey = null; return; }
+            Say(keys[0]);
+            for (int i = 1; i < keys.Length; i++) _silentNext.Enqueue(keys[i]);
+        }
+
+        public bool Speaking => (_sound && _sound.DealerVoice.isPlaying) || Time.unscaledTime < _silentUntil || _silentNext.Count > 0;
+
         private void Say(string key)
         {
             if (Audible && _sound.Comment(key)) { _silentKey = null; return; }
@@ -320,6 +361,11 @@ namespace Blackjack.Game.UI
                 _actor.Respond(_prior.MessageType, result == "rareHand", _prior.SweepInfo?.HeroTook == true);
                 if (!Audible) Say(result);
             }
+            if (_silentNext.Count > 0 && Time.unscaledTime >= _silentUntil)
+            {
+                _silentKey = _silentNext.Dequeue();
+                _silentUntil = Time.unscaledTime + 3.5f;
+            }
             var voice = _sound ? _sound.DealerVoice : null;
             bool speaking = voice && voice.isPlaying;
             string key = speaking ? voice.clip.name : Time.unscaledTime < _silentUntil ? _silentKey : null;
@@ -327,6 +373,7 @@ namespace Blackjack.Game.UI
             {
                 _displayed = key;
                 _caption.gameObject.SetActive(key != null);
+                if (_meet) _meet.gameObject.SetActive(key == null);
                 _punchlineAt = -1;
                 if (key == null) return;
                 var caption = DealerActor.Caption(key);
@@ -351,6 +398,7 @@ namespace Blackjack.Game.UI
             _prior = null;
             _potLesson = false;
             _silentKey = null;
+            _silentNext.Clear();
             if (_sound && _sound.DealerVoice && _sound.DealerVoice.clip) _sound.SilenceVoice();
         }
 

@@ -150,7 +150,7 @@ namespace Blackjack.Game.UI
                             });
                         }
                         Read(index);
-                    }, Stop);
+                    }, Stop, report: "MayaPostcards");
                 }
 
                 void Chat()
@@ -191,7 +191,7 @@ namespace Blackjack.Game.UI
                             });
                         }
                         Reply("mayaVegas");
-                    }, Stop);
+                    }, Stop, report: "MayaChat");
                 }
                 Draw();
             }, done);

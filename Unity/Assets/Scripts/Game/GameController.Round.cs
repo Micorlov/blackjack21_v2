@@ -36,6 +36,7 @@ namespace Blackjack.Game
         {
             if (!Levels.IsUnlocked(stake.Key, Level))
             {
+                Report(AnalyticsEvent.TableLocked, ("stake", stake.Key), ("needs_level", Levels.UnlockLevel(stake.Key)), ("level", Level));
                 ShowToast(Loc.T("toastTableLocked", ("level", Levels.UnlockLevel(stake.Key))));
                 return;
             }
@@ -115,6 +116,7 @@ namespace Blackjack.Game
 
         private void ToastForRejection(BetResult r)
         {
+            Report(AnalyticsEvent.BetRejected, ("reason", r.Rejection.ToString()), ("stake", Round.Stake?.Key ?? "none"), ("chips", Round.Chips));
             switch (r.Rejection)
             {
                 case Rejection.NotEnoughChips: ShowToast(Loc.Or("toastNotEnoughChips", "Not enough chips")); break;
@@ -148,6 +150,7 @@ namespace Blackjack.Game
             PrepareNames();
             var prev = Round;
             var sideBets = SideBetsActive;
+            _dealtAt = Clock();
             var next = ApplySideBets(RoundEngine.Deal(prev, _shoe, SeatNames()), sideBets);
             PlaySfx(GameSfx.Deal);
             HapticMedium();
@@ -181,6 +184,7 @@ namespace Blackjack.Game
         {
             var prev = Round;
             HapticSelection();
+            Report(AnalyticsEvent.InsuranceAnswered, ("taken", true), ("bet", prev.Bet));
             Transition(prev, RoundEngine.TakeInsurance(prev, SeatNames()), holeJustRevealed: true);
         }
 
@@ -188,6 +192,7 @@ namespace Blackjack.Game
         {
             var prev = Round;
             HapticSelection();
+            Report(AnalyticsEvent.InsuranceAnswered, ("taken", false), ("bet", prev.Bet));
             Transition(prev, RoundEngine.DeclineInsurance(prev, SeatNames()), holeJustRevealed: true);
         }
 
@@ -199,6 +204,7 @@ namespace Blackjack.Game
         {
             if (!CanAct) return;
             var prev = Round;
+            ReportMove(prev, "hit");
             var next = RoundEngine.Hit(prev, _shoe);
             PlaySfx(GameSfx.Deal);
             HapticLight();
@@ -209,6 +215,7 @@ namespace Blackjack.Game
         {
             if (!CanAct) return;
             var prev = Round;
+            ReportMove(prev, "stand");
             HapticSelection();
             AfterHeroAction(prev, RoundEngine.Stand(prev), announceHand: false);
         }
@@ -217,6 +224,7 @@ namespace Blackjack.Game
         {
             if (!CanAct || !RoundEngine.CanDouble(Round)) return;
             var prev = Round;
+            ReportMove(prev, "double");
             var next = RoundEngine.Double(prev, _shoe);
             PlaySfx(GameSfx.Deal);
             HapticMedium();
@@ -227,6 +235,7 @@ namespace Blackjack.Game
         {
             if (!CanAct || !RoundEngine.CanSplit(Round)) return;
             var prev = Round;
+            ReportMove(prev, "split");
             var next = RoundEngine.Split(prev, _shoe);
             PlaySfx(GameSfx.Deal);
             HapticMedium();
@@ -237,6 +246,7 @@ namespace Blackjack.Game
         {
             if (!CanAct || !RoundEngine.CanSurrender(Round)) return;
             var prev = Round;
+            ReportMove(prev, "surrender");
             HapticLight();
             AfterHeroAction(prev, RoundEngine.Surrender(prev), announceHand: false);
         }
@@ -529,20 +539,12 @@ namespace Blackjack.Game
 
         private void LogSettlementAnalytics(RoundState prev, RoundState next, bool heroTakesPot)
         {
-            // Counts and outcomes only — never a name, a group code or a uid.
-            _svc.Analytics.LogEvent(AnalyticsEvent.HandPlayed, new Dictionary<string, object>
-            {
-                ["result"] = next.MessageType.ToString().ToLowerInvariant(),
-                ["stake"] = next.Stake?.Key ?? "none",
-                ["net"] = next.RoundNet,
-                ["swept"] = heroTakesPot ? 1 : 0,
-                ["blackjack"] = next.Stats.Blackjacks > prev.Stats.Blackjacks ? 1 : 0,
-            });
+            ReportHand(prev, next, heroTakesPot);
 
             var before = prev.Stats.HandsPlayed;
-            foreach (var milestone in new[] { 1, 10 })
+            foreach (var milestone in new[] { 1, 3, 10, 25, 50, 100 })
                 if (before < milestone && next.Stats.HandsPlayed >= milestone)
-                    _svc.Analytics.LogEvent(milestone == 1 ? AnalyticsEvent.FirstHand : AnalyticsEvent.TenHands);
+                    Report(milestone == 1 ? AnalyticsEvent.FirstHand : milestone == 10 ? AnalyticsEvent.TenHands : AnalyticsEvent.HandsMilestone, ("hands", milestone));
 
             if (!State.TutorialDismissed && State.TutorialRoundsSeen == Tutorial.Rounds - 1 && !State.TutorialCompletionLogged)
             {

@@ -151,7 +151,7 @@ namespace Blackjack.Core
         /// <summary>The level a table opens at; the starter rooms are open from level 1.</summary>
         public static int UnlockLevel(string tableKey) => tableKey switch
         {
-            "silver" => 3, "club" => 4, "vip" => 6, "gold" => 9, "diamond" => 15, "penthouse" => 20, _ => 1,
+            "silver" => 3, "club" => 4, "showdown" => 5, "vip" => 6, "gold" => 9, "diamond" => 15, "penthouse" => 20, _ => 1,
         };
 
         public static bool IsUnlocked(string tableKey, int level) => level >= UnlockLevel(tableKey);
@@ -159,7 +159,7 @@ namespace Blackjack.Core
         /// <summary>The next thing a level opens above <paramref name="level"/> (a table or a card back), or null when nothing is left.</summary>
         public static (int level, string what)? NextUnlock(int level)
         {
-            var unlocks = new[] { (3, "silver"), (4, "club"), (6, "vip"), (9, "gold"), (10, "emerald"), (15, "diamond"), (20, "penthouse") };
+            var unlocks = new[] { (3, "silver"), (4, "club"), (5, "showdown"), (6, "vip"), (9, "gold"), (10, "emerald"), (15, "diamond"), (20, "penthouse") };
             foreach (var u in unlocks) if (u.Item1 > level) return u;
             return null;
         }

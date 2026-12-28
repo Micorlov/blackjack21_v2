@@ -85,6 +85,7 @@ namespace Blackjack.Game
         // Use the same settled outcome for speech, muted captions and taps on Maya.
         internal static GameVoice ResultVoice(RoundState hand)
         {
+            if (hand.Message == "Higher hand takes it all") return GameVoice.HigherHand;
             if (hand.MessageType == MessageType.Lose) return GameVoice.PlayerLose;
             if (hand.MessageType != MessageType.Win) return GameVoice.Push;
             var sweep = hand.SweepInfo;
