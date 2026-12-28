@@ -464,6 +464,9 @@ IOS_ICON=Assets/IosIcon/icon-1024.png IOS_PRE=Blackjack.EditorTools.BuildTools.C
 Build the `Unity-iPhone` scheme in Xcode for the phone, then install it over USB or Wi-Fi with
 `xcrun devicectl device install app --device <udid> <path to Blackjack21.app>`. Installing over the old version keeps the save.
 
+For a preview, `Unity/tools/iphone_preview.sh` runs the EditMode tests and exports to `Unity/Builds/ios-preview/xcode` under its own
+bundle id, so it installs beside the released game and leaves that game's save alone.
+
 ## Project Structure
 
 ```
@@ -837,6 +840,7 @@ lines show the SDK initialising and the anonymous sign-in.
 - feat: The app is called Blackjack 21 Big Cards inside: welcome screen, legal pages and share texts. The home-screen label is "21 Big Cards".
 - feat: Maya's table joined with the new rooms, events, missions, levels, season and shop. The table is Maya's, the menus are the "Private room" look.
 - feat: The iPhone build works offline and leaves out friends, ads, notifications, usage reports and Google Play links.
+- chore: `Unity/tools/iphone_preview.sh` tests and exports an iPhone preview that installs beside the released game.
 - fix: Ads never open on their own; only the banner and videos the player chooses remain.
 - fix: Club progress saved before the new rooms keeps its table wins.
 
