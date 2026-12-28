@@ -312,6 +312,9 @@ namespace Blackjack.PlayTests
                 var key = sound.DealerVoice.clip?.name;
                 StringAssert.StartsWith("sweepWin", key);
                 yield return Shots.Capture(stage, "maya_sweep_win", 3, .35f);
+                var head = stage.Root.GetComponentsInChildren<RectTransform>().Single(t => t.name == "Head" && t.parent.name == "Sheet");
+                var net = head.GetComponentsInChildren<TMPro.TextMeshProUGUI>().Last();
+                Assert.LessOrEqual(net.preferredWidth, net.rectTransform.rect.width + .5f, "the headline runs into the amount");
                 var subtitle = stage.Root.GetComponentsInChildren<TMPro.TextMeshProUGUI>()
                     .Single(t => t.transform.parent.name == "Subtitles");
                 Assert.AreEqual(DealerActor.Caption(key), subtitle.text);

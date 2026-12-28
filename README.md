@@ -721,6 +721,15 @@ build and on a Play-distributed one. If Play's signing key ever changes, repeat 
    `verified`. Until it does, tapping a link still works — it just opens the web app (which
    auto-joins) instead of the installed app directly.
 
+### Listing for 1.8.18
+
+Everything is in `play-assets/1.8.18/`; the sources are in its `build/` folder.
+
+1. `python3 build/store_text.py` writes the texts, release notes and captions, and checks Google's length limits. If `video.txt` holds the trailer link, it goes into every listing.
+2. Copy `build/StoreShots.cs.txt` to `Unity/Assets/Tests/PlayMode/StoreShots.cs`, run that test with `BJ_SHOTS=<raw folder>`, then delete the copy.
+3. `python3 build/render.py <raw folder>` writes `screens/` (not committed, 108 MB), `banners/` and `gallery.json`, the upload order for each language.
+4. `python3 build/trailer.py <takes folder> trailer.mp4` cuts the trailer from screen recordings of the real game (1080x2400, recorded offline). Voice: edge-tts `en-US-BrianNeural`. Music: synthesized, no licence needed.
+
 ## Dependencies
 
 | Package | Why |
@@ -856,6 +865,9 @@ lines show the SDK initialising and the anonymous sign-in.
 ## Changelog
 
 ### 2026-12-28
+- fix: After a split, the cards no longer cover the total of each hand.
+- fix: In the result panel, a long headline such as "You sweep the table" gets smaller instead of running into the amount.
+- docs: Store listing for 1.8.18 in `play-assets/1.8.18/`: the new name, texts in 17 store languages, 8 screenshots for phone and tablet, the feature graphic and a 35-second trailer. Not uploaded yet.
 - fix: Leaving a table in the middle of a hand plays the hand out (you stand) instead of taking the bet. Closing the app in the middle of a hand gives the bet back.
 - fix: Leaving or closing the app after an event has ended still pays its prize, once.
 - fix: The table menu and chat no longer reopen at the next table.

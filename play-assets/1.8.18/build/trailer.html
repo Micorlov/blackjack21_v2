@@ -1,0 +1,21 @@
+<!doctype html><meta charset="utf-8"><style>
+@font-face{font-family:Big;src:url(../../../Unity/Assets/Resources/Fonts/BigShoulders-Bold.ttf)}
+@font-face{font-family:Hanken;src:url(../../../Unity/Assets/Resources/Fonts/HankenGrotesk-Bold.ttf)}
+*{box-sizing:border-box;margin:0}
+body{width:1920px;height:1080px;overflow:hidden;position:relative;color:#fff;font:700 50px/1.25 Hanken}
+#brand{position:absolute;left:64px;top:60px;display:flex;align-items:center;gap:24px;font-size:36px;line-height:1.15}
+#brand img{width:112px;border-radius:24px;box-shadow:0 0 0 3px #ffc24d}
+#t{position:absolute;left:64px;top:210px;width:720px;height:750px;display:flex;flex-direction:column;justify-content:center;gap:28px}
+h1{font:800 170px/.94 Big;color:#ffc24d;text-shadow:0 8px 26px #0008}
+#new{align-self:flex-start;background:#ffc24d;color:#1a1200;font:800 44px/1 Big;padding:10px 24px;border-radius:40px}
+#f{position:absolute;left:836px;top:36px;width:1048px;height:1008px;border:6px solid #ffc24d;border-radius:44px}
+p{text-wrap:balance}.end h1{line-height:1.08}
+.end #t{left:0;top:0;width:1920px;height:1080px;align-items:center;text-align:center;gap:22px}.end h1{font-size:180px}.end p{font-size:52px}
+.end #ic{width:270px;border-radius:58px;box-shadow:0 0 0 6px #ffc24d,0 20px 60px #000a}.end small{font-size:34px;opacity:.85}
+</style><body><script>
+const d=JSON.parse(new URLSearchParams(location.hash.slice(1)).get('d')),b=document.body;
+b.style.background=`radial-gradient(circle at 25% 45%,${d.c[0]},${d.c[1]} 75%)`;
+b.innerHTML=d.end?`<div id="t"><img id="ic" src="../icon.png"><h1>${d.t[0]}</h1><p>${d.t[1]}</p><small>${d.t[2]}</small></div>`
+:`<div id="brand"><img src="../icon.png"><div>Blackjack 21<br>Big Cards Offline</div></div><div id="t">${d.new?'<div id="new">NEW</div>':''}<h1>${d.t[0]}</h1><p>${d.t[1]}</p></div><div id="f"></div>`;
+if(d.end)b.className='end';else document.fonts.ready.then(()=>{const h=document.querySelector('h1'),t=document.getElementById('t');let n=170;while([...t.children].reduce((a,e)=>a+e.offsetHeight+28,0)>690&&n>90)h.style.fontSize=--n+'px'});
+</script>

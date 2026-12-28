@@ -1,0 +1,648 @@
+{
+ "en-US": {
+  "icon": [
+   "icon.png"
+  ],
+  "featureGraphic": [
+   "banners/en-US.png"
+  ],
+  "phoneScreenshots": [
+   "screens/en-US-1080-1-bigcards.jpg",
+   "screens/en-US-1080-2-lobby.jpg",
+   "screens/en-US-1080-3-sweep.jpg",
+   "screens/en-US-1080-4-highhand.jpg",
+   "screens/en-US-1080-5-headsup.jpg",
+   "screens/en-US-1080-6-split.jpg",
+   "screens/en-US-1080-7-events.jpg",
+   "screens/en-US-1080-8-friends.jpg"
+  ],
+  "sevenInchScreenshots": [
+   "screens/en-US-1200-1-bigcards.jpg",
+   "screens/en-US-1200-2-lobby.jpg",
+   "screens/en-US-1200-3-sweep.jpg",
+   "screens/en-US-1200-4-highhand.jpg",
+   "screens/en-US-1200-5-headsup.jpg",
+   "screens/en-US-1200-6-split.jpg",
+   "screens/en-US-1200-7-events.jpg",
+   "screens/en-US-1200-8-friends.jpg"
+  ],
+  "tenInchScreenshots": [
+   "screens/en-US-1200-1-bigcards.jpg",
+   "screens/en-US-1200-2-lobby.jpg",
+   "screens/en-US-1200-3-sweep.jpg",
+   "screens/en-US-1200-4-highhand.jpg",
+   "screens/en-US-1200-5-headsup.jpg",
+   "screens/en-US-1200-6-split.jpg",
+   "screens/en-US-1200-7-events.jpg",
+   "screens/en-US-1200-8-friends.jpg"
+  ]
+ },
+ "en-GB": {
+  "icon": [
+   "icon.png"
+  ],
+  "featureGraphic": [
+   "banners/en-US.png"
+  ],
+  "phoneScreenshots": [
+   "screens/en-US-1080-1-bigcards.jpg",
+   "screens/en-US-1080-2-lobby.jpg",
+   "screens/en-US-1080-3-sweep.jpg",
+   "screens/en-US-1080-4-highhand.jpg",
+   "screens/en-US-1080-5-headsup.jpg",
+   "screens/en-US-1080-6-split.jpg",
+   "screens/en-US-1080-7-events.jpg",
+   "screens/en-US-1080-8-friends.jpg"
+  ],
+  "sevenInchScreenshots": [
+   "screens/en-US-1200-1-bigcards.jpg",
+   "screens/en-US-1200-2-lobby.jpg",
+   "screens/en-US-1200-3-sweep.jpg",
+   "screens/en-US-1200-4-highhand.jpg",
+   "screens/en-US-1200-5-headsup.jpg",
+   "screens/en-US-1200-6-split.jpg",
+   "screens/en-US-1200-7-events.jpg",
+   "screens/en-US-1200-8-friends.jpg"
+  ],
+  "tenInchScreenshots": [
+   "screens/en-US-1200-1-bigcards.jpg",
+   "screens/en-US-1200-2-lobby.jpg",
+   "screens/en-US-1200-3-sweep.jpg",
+   "screens/en-US-1200-4-highhand.jpg",
+   "screens/en-US-1200-5-headsup.jpg",
+   "screens/en-US-1200-6-split.jpg",
+   "screens/en-US-1200-7-events.jpg",
+   "screens/en-US-1200-8-friends.jpg"
+  ]
+ },
+ "en-AU": {
+  "icon": [
+   "icon.png"
+  ],
+  "featureGraphic": [
+   "banners/en-US.png"
+  ],
+  "phoneScreenshots": [
+   "screens/en-US-1080-1-bigcards.jpg",
+   "screens/en-US-1080-2-lobby.jpg",
+   "screens/en-US-1080-3-sweep.jpg",
+   "screens/en-US-1080-4-highhand.jpg",
+   "screens/en-US-1080-5-headsup.jpg",
+   "screens/en-US-1080-6-split.jpg",
+   "screens/en-US-1080-7-events.jpg",
+   "screens/en-US-1080-8-friends.jpg"
+  ],
+  "sevenInchScreenshots": [
+   "screens/en-US-1200-1-bigcards.jpg",
+   "screens/en-US-1200-2-lobby.jpg",
+   "screens/en-US-1200-3-sweep.jpg",
+   "screens/en-US-1200-4-highhand.jpg",
+   "screens/en-US-1200-5-headsup.jpg",
+   "screens/en-US-1200-6-split.jpg",
+   "screens/en-US-1200-7-events.jpg",
+   "screens/en-US-1200-8-friends.jpg"
+  ],
+  "tenInchScreenshots": [
+   "screens/en-US-1200-1-bigcards.jpg",
+   "screens/en-US-1200-2-lobby.jpg",
+   "screens/en-US-1200-3-sweep.jpg",
+   "screens/en-US-1200-4-highhand.jpg",
+   "screens/en-US-1200-5-headsup.jpg",
+   "screens/en-US-1200-6-split.jpg",
+   "screens/en-US-1200-7-events.jpg",
+   "screens/en-US-1200-8-friends.jpg"
+  ]
+ },
+ "en-IN": {
+  "icon": [
+   "icon.png"
+  ],
+  "featureGraphic": [
+   "banners/en-US.png"
+  ],
+  "phoneScreenshots": [
+   "screens/en-US-1080-1-bigcards.jpg",
+   "screens/en-US-1080-2-lobby.jpg",
+   "screens/en-US-1080-3-sweep.jpg",
+   "screens/en-US-1080-4-highhand.jpg",
+   "screens/en-US-1080-5-headsup.jpg",
+   "screens/en-US-1080-6-split.jpg",
+   "screens/en-US-1080-7-events.jpg",
+   "screens/en-US-1080-8-friends.jpg"
+  ],
+  "sevenInchScreenshots": [
+   "screens/en-US-1200-1-bigcards.jpg",
+   "screens/en-US-1200-2-lobby.jpg",
+   "screens/en-US-1200-3-sweep.jpg",
+   "screens/en-US-1200-4-highhand.jpg",
+   "screens/en-US-1200-5-headsup.jpg",
+   "screens/en-US-1200-6-split.jpg",
+   "screens/en-US-1200-7-events.jpg",
+   "screens/en-US-1200-8-friends.jpg"
+  ],
+  "tenInchScreenshots": [
+   "screens/en-US-1200-1-bigcards.jpg",
+   "screens/en-US-1200-2-lobby.jpg",
+   "screens/en-US-1200-3-sweep.jpg",
+   "screens/en-US-1200-4-highhand.jpg",
+   "screens/en-US-1200-5-headsup.jpg",
+   "screens/en-US-1200-6-split.jpg",
+   "screens/en-US-1200-7-events.jpg",
+   "screens/en-US-1200-8-friends.jpg"
+  ]
+ },
+ "iw-IL": {
+  "icon": [
+   "icon.png"
+  ],
+  "featureGraphic": [
+   "banners/iw-IL.png"
+  ],
+  "phoneScreenshots": [
+   "screens/iw-IL-1080-1-bigcards.jpg",
+   "screens/iw-IL-1080-2-lobby.jpg",
+   "screens/iw-IL-1080-3-sweep.jpg",
+   "screens/iw-IL-1080-4-highhand.jpg",
+   "screens/iw-IL-1080-5-headsup.jpg",
+   "screens/iw-IL-1080-6-split.jpg",
+   "screens/iw-IL-1080-7-events.jpg",
+   "screens/iw-IL-1080-8-friends.jpg"
+  ],
+  "sevenInchScreenshots": [
+   "screens/iw-IL-1200-1-bigcards.jpg",
+   "screens/iw-IL-1200-2-lobby.jpg",
+   "screens/iw-IL-1200-3-sweep.jpg",
+   "screens/iw-IL-1200-4-highhand.jpg",
+   "screens/iw-IL-1200-5-headsup.jpg",
+   "screens/iw-IL-1200-6-split.jpg",
+   "screens/iw-IL-1200-7-events.jpg",
+   "screens/iw-IL-1200-8-friends.jpg"
+  ],
+  "tenInchScreenshots": [
+   "screens/iw-IL-1200-1-bigcards.jpg",
+   "screens/iw-IL-1200-2-lobby.jpg",
+   "screens/iw-IL-1200-3-sweep.jpg",
+   "screens/iw-IL-1200-4-highhand.jpg",
+   "screens/iw-IL-1200-5-headsup.jpg",
+   "screens/iw-IL-1200-6-split.jpg",
+   "screens/iw-IL-1200-7-events.jpg",
+   "screens/iw-IL-1200-8-friends.jpg"
+  ]
+ },
+ "de-DE": {
+  "icon": [
+   "icon.png"
+  ],
+  "featureGraphic": [
+   "banners/de-DE.png"
+  ],
+  "phoneScreenshots": [
+   "screens/de-DE-1080-1-bigcards.jpg",
+   "screens/de-DE-1080-2-lobby.jpg",
+   "screens/de-DE-1080-3-sweep.jpg",
+   "screens/de-DE-1080-4-highhand.jpg",
+   "screens/de-DE-1080-5-headsup.jpg",
+   "screens/de-DE-1080-6-split.jpg",
+   "screens/de-DE-1080-7-events.jpg",
+   "screens/de-DE-1080-8-friends.jpg"
+  ],
+  "sevenInchScreenshots": [
+   "screens/de-DE-1200-1-bigcards.jpg",
+   "screens/de-DE-1200-2-lobby.jpg",
+   "screens/de-DE-1200-3-sweep.jpg",
+   "screens/de-DE-1200-4-highhand.jpg",
+   "screens/de-DE-1200-5-headsup.jpg",
+   "screens/de-DE-1200-6-split.jpg",
+   "screens/de-DE-1200-7-events.jpg",
+   "screens/de-DE-1200-8-friends.jpg"
+  ],
+  "tenInchScreenshots": [
+   "screens/de-DE-1200-1-bigcards.jpg",
+   "screens/de-DE-1200-2-lobby.jpg",
+   "screens/de-DE-1200-3-sweep.jpg",
+   "screens/de-DE-1200-4-highhand.jpg",
+   "screens/de-DE-1200-5-headsup.jpg",
+   "screens/de-DE-1200-6-split.jpg",
+   "screens/de-DE-1200-7-events.jpg",
+   "screens/de-DE-1200-8-friends.jpg"
+  ]
+ },
+ "es-ES": {
+  "icon": [
+   "icon.png"
+  ],
+  "featureGraphic": [
+   "banners/es-ES.png"
+  ],
+  "phoneScreenshots": [
+   "screens/es-ES-1080-1-bigcards.jpg",
+   "screens/es-ES-1080-2-lobby.jpg",
+   "screens/es-ES-1080-3-sweep.jpg",
+   "screens/es-ES-1080-4-highhand.jpg",
+   "screens/es-ES-1080-5-headsup.jpg",
+   "screens/es-ES-1080-6-split.jpg",
+   "screens/es-ES-1080-7-events.jpg",
+   "screens/es-ES-1080-8-friends.jpg"
+  ],
+  "sevenInchScreenshots": [
+   "screens/es-ES-1200-1-bigcards.jpg",
+   "screens/es-ES-1200-2-lobby.jpg",
+   "screens/es-ES-1200-3-sweep.jpg",
+   "screens/es-ES-1200-4-highhand.jpg",
+   "screens/es-ES-1200-5-headsup.jpg",
+   "screens/es-ES-1200-6-split.jpg",
+   "screens/es-ES-1200-7-events.jpg",
+   "screens/es-ES-1200-8-friends.jpg"
+  ],
+  "tenInchScreenshots": [
+   "screens/es-ES-1200-1-bigcards.jpg",
+   "screens/es-ES-1200-2-lobby.jpg",
+   "screens/es-ES-1200-3-sweep.jpg",
+   "screens/es-ES-1200-4-highhand.jpg",
+   "screens/es-ES-1200-5-headsup.jpg",
+   "screens/es-ES-1200-6-split.jpg",
+   "screens/es-ES-1200-7-events.jpg",
+   "screens/es-ES-1200-8-friends.jpg"
+  ]
+ },
+ "es-419": {
+  "icon": [
+   "icon.png"
+  ],
+  "featureGraphic": [
+   "banners/es-ES.png"
+  ],
+  "phoneScreenshots": [
+   "screens/es-ES-1080-1-bigcards.jpg",
+   "screens/es-ES-1080-2-lobby.jpg",
+   "screens/es-ES-1080-3-sweep.jpg",
+   "screens/es-ES-1080-4-highhand.jpg",
+   "screens/es-ES-1080-5-headsup.jpg",
+   "screens/es-ES-1080-6-split.jpg",
+   "screens/es-ES-1080-7-events.jpg",
+   "screens/es-ES-1080-8-friends.jpg"
+  ],
+  "sevenInchScreenshots": [
+   "screens/es-ES-1200-1-bigcards.jpg",
+   "screens/es-ES-1200-2-lobby.jpg",
+   "screens/es-ES-1200-3-sweep.jpg",
+   "screens/es-ES-1200-4-highhand.jpg",
+   "screens/es-ES-1200-5-headsup.jpg",
+   "screens/es-ES-1200-6-split.jpg",
+   "screens/es-ES-1200-7-events.jpg",
+   "screens/es-ES-1200-8-friends.jpg"
+  ],
+  "tenInchScreenshots": [
+   "screens/es-ES-1200-1-bigcards.jpg",
+   "screens/es-ES-1200-2-lobby.jpg",
+   "screens/es-ES-1200-3-sweep.jpg",
+   "screens/es-ES-1200-4-highhand.jpg",
+   "screens/es-ES-1200-5-headsup.jpg",
+   "screens/es-ES-1200-6-split.jpg",
+   "screens/es-ES-1200-7-events.jpg",
+   "screens/es-ES-1200-8-friends.jpg"
+  ]
+ },
+ "fr-FR": {
+  "icon": [
+   "icon.png"
+  ],
+  "featureGraphic": [
+   "banners/fr-FR.png"
+  ],
+  "phoneScreenshots": [
+   "screens/fr-FR-1080-1-bigcards.jpg",
+   "screens/fr-FR-1080-2-lobby.jpg",
+   "screens/fr-FR-1080-3-sweep.jpg",
+   "screens/fr-FR-1080-4-highhand.jpg",
+   "screens/fr-FR-1080-5-headsup.jpg",
+   "screens/fr-FR-1080-6-split.jpg",
+   "screens/fr-FR-1080-7-events.jpg",
+   "screens/fr-FR-1080-8-friends.jpg"
+  ],
+  "sevenInchScreenshots": [
+   "screens/fr-FR-1200-1-bigcards.jpg",
+   "screens/fr-FR-1200-2-lobby.jpg",
+   "screens/fr-FR-1200-3-sweep.jpg",
+   "screens/fr-FR-1200-4-highhand.jpg",
+   "screens/fr-FR-1200-5-headsup.jpg",
+   "screens/fr-FR-1200-6-split.jpg",
+   "screens/fr-FR-1200-7-events.jpg",
+   "screens/fr-FR-1200-8-friends.jpg"
+  ],
+  "tenInchScreenshots": [
+   "screens/fr-FR-1200-1-bigcards.jpg",
+   "screens/fr-FR-1200-2-lobby.jpg",
+   "screens/fr-FR-1200-3-sweep.jpg",
+   "screens/fr-FR-1200-4-highhand.jpg",
+   "screens/fr-FR-1200-5-headsup.jpg",
+   "screens/fr-FR-1200-6-split.jpg",
+   "screens/fr-FR-1200-7-events.jpg",
+   "screens/fr-FR-1200-8-friends.jpg"
+  ]
+ },
+ "pt-BR": {
+  "icon": [
+   "icon.png"
+  ],
+  "featureGraphic": [
+   "banners/pt-BR.png"
+  ],
+  "phoneScreenshots": [
+   "screens/pt-BR-1080-1-bigcards.jpg",
+   "screens/pt-BR-1080-2-lobby.jpg",
+   "screens/pt-BR-1080-3-sweep.jpg",
+   "screens/pt-BR-1080-4-highhand.jpg",
+   "screens/pt-BR-1080-5-headsup.jpg",
+   "screens/pt-BR-1080-6-split.jpg",
+   "screens/pt-BR-1080-7-events.jpg",
+   "screens/pt-BR-1080-8-friends.jpg"
+  ],
+  "sevenInchScreenshots": [
+   "screens/pt-BR-1200-1-bigcards.jpg",
+   "screens/pt-BR-1200-2-lobby.jpg",
+   "screens/pt-BR-1200-3-sweep.jpg",
+   "screens/pt-BR-1200-4-highhand.jpg",
+   "screens/pt-BR-1200-5-headsup.jpg",
+   "screens/pt-BR-1200-6-split.jpg",
+   "screens/pt-BR-1200-7-events.jpg",
+   "screens/pt-BR-1200-8-friends.jpg"
+  ],
+  "tenInchScreenshots": [
+   "screens/pt-BR-1200-1-bigcards.jpg",
+   "screens/pt-BR-1200-2-lobby.jpg",
+   "screens/pt-BR-1200-3-sweep.jpg",
+   "screens/pt-BR-1200-4-highhand.jpg",
+   "screens/pt-BR-1200-5-headsup.jpg",
+   "screens/pt-BR-1200-6-split.jpg",
+   "screens/pt-BR-1200-7-events.jpg",
+   "screens/pt-BR-1200-8-friends.jpg"
+  ]
+ },
+ "ru-RU": {
+  "icon": [
+   "icon.png"
+  ],
+  "featureGraphic": [
+   "banners/ru-RU.png"
+  ],
+  "phoneScreenshots": [
+   "screens/ru-RU-1080-1-bigcards.jpg",
+   "screens/ru-RU-1080-2-lobby.jpg",
+   "screens/ru-RU-1080-3-sweep.jpg",
+   "screens/ru-RU-1080-4-highhand.jpg",
+   "screens/ru-RU-1080-5-headsup.jpg",
+   "screens/ru-RU-1080-6-split.jpg",
+   "screens/ru-RU-1080-7-events.jpg",
+   "screens/ru-RU-1080-8-friends.jpg"
+  ],
+  "sevenInchScreenshots": [
+   "screens/ru-RU-1200-1-bigcards.jpg",
+   "screens/ru-RU-1200-2-lobby.jpg",
+   "screens/ru-RU-1200-3-sweep.jpg",
+   "screens/ru-RU-1200-4-highhand.jpg",
+   "screens/ru-RU-1200-5-headsup.jpg",
+   "screens/ru-RU-1200-6-split.jpg",
+   "screens/ru-RU-1200-7-events.jpg",
+   "screens/ru-RU-1200-8-friends.jpg"
+  ],
+  "tenInchScreenshots": [
+   "screens/ru-RU-1200-1-bigcards.jpg",
+   "screens/ru-RU-1200-2-lobby.jpg",
+   "screens/ru-RU-1200-3-sweep.jpg",
+   "screens/ru-RU-1200-4-highhand.jpg",
+   "screens/ru-RU-1200-5-headsup.jpg",
+   "screens/ru-RU-1200-6-split.jpg",
+   "screens/ru-RU-1200-7-events.jpg",
+   "screens/ru-RU-1200-8-friends.jpg"
+  ]
+ },
+ "zh-CN": {
+  "icon": [
+   "icon.png"
+  ],
+  "featureGraphic": [
+   "banners/zh-CN.png"
+  ],
+  "phoneScreenshots": [
+   "screens/zh-CN-1080-1-bigcards.jpg",
+   "screens/zh-CN-1080-2-lobby.jpg",
+   "screens/zh-CN-1080-3-sweep.jpg",
+   "screens/zh-CN-1080-4-highhand.jpg",
+   "screens/zh-CN-1080-5-headsup.jpg",
+   "screens/zh-CN-1080-6-split.jpg",
+   "screens/zh-CN-1080-7-events.jpg",
+   "screens/zh-CN-1080-8-friends.jpg"
+  ],
+  "sevenInchScreenshots": [
+   "screens/zh-CN-1200-1-bigcards.jpg",
+   "screens/zh-CN-1200-2-lobby.jpg",
+   "screens/zh-CN-1200-3-sweep.jpg",
+   "screens/zh-CN-1200-4-highhand.jpg",
+   "screens/zh-CN-1200-5-headsup.jpg",
+   "screens/zh-CN-1200-6-split.jpg",
+   "screens/zh-CN-1200-7-events.jpg",
+   "screens/zh-CN-1200-8-friends.jpg"
+  ],
+  "tenInchScreenshots": [
+   "screens/zh-CN-1200-1-bigcards.jpg",
+   "screens/zh-CN-1200-2-lobby.jpg",
+   "screens/zh-CN-1200-3-sweep.jpg",
+   "screens/zh-CN-1200-4-highhand.jpg",
+   "screens/zh-CN-1200-5-headsup.jpg",
+   "screens/zh-CN-1200-6-split.jpg",
+   "screens/zh-CN-1200-7-events.jpg",
+   "screens/zh-CN-1200-8-friends.jpg"
+  ]
+ },
+ "ja-JP": {
+  "icon": [
+   "icon.png"
+  ],
+  "featureGraphic": [
+   "banners/ja-JP.png"
+  ],
+  "phoneScreenshots": [
+   "screens/ja-JP-1080-1-bigcards.jpg",
+   "screens/ja-JP-1080-2-lobby.jpg",
+   "screens/ja-JP-1080-3-sweep.jpg",
+   "screens/ja-JP-1080-4-highhand.jpg",
+   "screens/ja-JP-1080-5-headsup.jpg",
+   "screens/ja-JP-1080-6-split.jpg",
+   "screens/ja-JP-1080-7-events.jpg",
+   "screens/ja-JP-1080-8-friends.jpg"
+  ],
+  "sevenInchScreenshots": [
+   "screens/ja-JP-1200-1-bigcards.jpg",
+   "screens/ja-JP-1200-2-lobby.jpg",
+   "screens/ja-JP-1200-3-sweep.jpg",
+   "screens/ja-JP-1200-4-highhand.jpg",
+   "screens/ja-JP-1200-5-headsup.jpg",
+   "screens/ja-JP-1200-6-split.jpg",
+   "screens/ja-JP-1200-7-events.jpg",
+   "screens/ja-JP-1200-8-friends.jpg"
+  ],
+  "tenInchScreenshots": [
+   "screens/ja-JP-1200-1-bigcards.jpg",
+   "screens/ja-JP-1200-2-lobby.jpg",
+   "screens/ja-JP-1200-3-sweep.jpg",
+   "screens/ja-JP-1200-4-highhand.jpg",
+   "screens/ja-JP-1200-5-headsup.jpg",
+   "screens/ja-JP-1200-6-split.jpg",
+   "screens/ja-JP-1200-7-events.jpg",
+   "screens/ja-JP-1200-8-friends.jpg"
+  ]
+ },
+ "ar": {
+  "icon": [
+   "icon.png"
+  ],
+  "featureGraphic": [
+   "banners/ar.png"
+  ],
+  "phoneScreenshots": [
+   "screens/ar-1080-1-bigcards.jpg",
+   "screens/ar-1080-2-lobby.jpg",
+   "screens/ar-1080-3-sweep.jpg",
+   "screens/ar-1080-4-highhand.jpg",
+   "screens/ar-1080-5-headsup.jpg",
+   "screens/ar-1080-6-split.jpg",
+   "screens/ar-1080-7-events.jpg",
+   "screens/ar-1080-8-friends.jpg"
+  ],
+  "sevenInchScreenshots": [
+   "screens/ar-1200-1-bigcards.jpg",
+   "screens/ar-1200-2-lobby.jpg",
+   "screens/ar-1200-3-sweep.jpg",
+   "screens/ar-1200-4-highhand.jpg",
+   "screens/ar-1200-5-headsup.jpg",
+   "screens/ar-1200-6-split.jpg",
+   "screens/ar-1200-7-events.jpg",
+   "screens/ar-1200-8-friends.jpg"
+  ],
+  "tenInchScreenshots": [
+   "screens/ar-1200-1-bigcards.jpg",
+   "screens/ar-1200-2-lobby.jpg",
+   "screens/ar-1200-3-sweep.jpg",
+   "screens/ar-1200-4-highhand.jpg",
+   "screens/ar-1200-5-headsup.jpg",
+   "screens/ar-1200-6-split.jpg",
+   "screens/ar-1200-7-events.jpg",
+   "screens/ar-1200-8-friends.jpg"
+  ]
+ },
+ "it-IT": {
+  "icon": [
+   "icon.png"
+  ],
+  "featureGraphic": [
+   "banners/it-IT.png"
+  ],
+  "phoneScreenshots": [
+   "screens/it-IT-1080-1-bigcards.jpg",
+   "screens/it-IT-1080-2-lobby.jpg",
+   "screens/it-IT-1080-3-sweep.jpg",
+   "screens/it-IT-1080-4-highhand.jpg",
+   "screens/it-IT-1080-5-headsup.jpg",
+   "screens/it-IT-1080-6-split.jpg",
+   "screens/it-IT-1080-7-events.jpg",
+   "screens/it-IT-1080-8-friends.jpg"
+  ],
+  "sevenInchScreenshots": [
+   "screens/it-IT-1200-1-bigcards.jpg",
+   "screens/it-IT-1200-2-lobby.jpg",
+   "screens/it-IT-1200-3-sweep.jpg",
+   "screens/it-IT-1200-4-highhand.jpg",
+   "screens/it-IT-1200-5-headsup.jpg",
+   "screens/it-IT-1200-6-split.jpg",
+   "screens/it-IT-1200-7-events.jpg",
+   "screens/it-IT-1200-8-friends.jpg"
+  ],
+  "tenInchScreenshots": [
+   "screens/it-IT-1200-1-bigcards.jpg",
+   "screens/it-IT-1200-2-lobby.jpg",
+   "screens/it-IT-1200-3-sweep.jpg",
+   "screens/it-IT-1200-4-highhand.jpg",
+   "screens/it-IT-1200-5-headsup.jpg",
+   "screens/it-IT-1200-6-split.jpg",
+   "screens/it-IT-1200-7-events.jpg",
+   "screens/it-IT-1200-8-friends.jpg"
+  ]
+ },
+ "tr-TR": {
+  "icon": [
+   "icon.png"
+  ],
+  "featureGraphic": [
+   "banners/tr-TR.png"
+  ],
+  "phoneScreenshots": [
+   "screens/tr-TR-1080-1-bigcards.jpg",
+   "screens/tr-TR-1080-2-lobby.jpg",
+   "screens/tr-TR-1080-3-sweep.jpg",
+   "screens/tr-TR-1080-4-highhand.jpg",
+   "screens/tr-TR-1080-5-headsup.jpg",
+   "screens/tr-TR-1080-6-split.jpg",
+   "screens/tr-TR-1080-7-events.jpg",
+   "screens/tr-TR-1080-8-friends.jpg"
+  ],
+  "sevenInchScreenshots": [
+   "screens/tr-TR-1200-1-bigcards.jpg",
+   "screens/tr-TR-1200-2-lobby.jpg",
+   "screens/tr-TR-1200-3-sweep.jpg",
+   "screens/tr-TR-1200-4-highhand.jpg",
+   "screens/tr-TR-1200-5-headsup.jpg",
+   "screens/tr-TR-1200-6-split.jpg",
+   "screens/tr-TR-1200-7-events.jpg",
+   "screens/tr-TR-1200-8-friends.jpg"
+  ],
+  "tenInchScreenshots": [
+   "screens/tr-TR-1200-1-bigcards.jpg",
+   "screens/tr-TR-1200-2-lobby.jpg",
+   "screens/tr-TR-1200-3-sweep.jpg",
+   "screens/tr-TR-1200-4-highhand.jpg",
+   "screens/tr-TR-1200-5-headsup.jpg",
+   "screens/tr-TR-1200-6-split.jpg",
+   "screens/tr-TR-1200-7-events.jpg",
+   "screens/tr-TR-1200-8-friends.jpg"
+  ]
+ },
+ "id": {
+  "icon": [
+   "icon.png"
+  ],
+  "featureGraphic": [
+   "banners/id.png"
+  ],
+  "phoneScreenshots": [
+   "screens/id-1080-1-bigcards.jpg",
+   "screens/id-1080-2-lobby.jpg",
+   "screens/id-1080-3-sweep.jpg",
+   "screens/id-1080-4-highhand.jpg",
+   "screens/id-1080-5-headsup.jpg",
+   "screens/id-1080-6-split.jpg",
+   "screens/id-1080-7-events.jpg",
+   "screens/id-1080-8-friends.jpg"
+  ],
+  "sevenInchScreenshots": [
+   "screens/id-1200-1-bigcards.jpg",
+   "screens/id-1200-2-lobby.jpg",
+   "screens/id-1200-3-sweep.jpg",
+   "screens/id-1200-4-highhand.jpg",
+   "screens/id-1200-5-headsup.jpg",
+   "screens/id-1200-6-split.jpg",
+   "screens/id-1200-7-events.jpg",
+   "screens/id-1200-8-friends.jpg"
+  ],
+  "tenInchScreenshots": [
+   "screens/id-1200-1-bigcards.jpg",
+   "screens/id-1200-2-lobby.jpg",
+   "screens/id-1200-3-sweep.jpg",
+   "screens/id-1200-4-highhand.jpg",
+   "screens/id-1200-5-headsup.jpg",
+   "screens/id-1200-6-split.jpg",
+   "screens/id-1200-7-events.jpg",
+   "screens/id-1200-8-friends.jpg"
+  ]
+ }
+}

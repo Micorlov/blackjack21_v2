@@ -1,0 +1,17 @@
+<!doctype html><meta charset="utf-8"><style>
+@font-face{font-family:Big;src:url(../../../Unity/Assets/Resources/Fonts/BigShoulders-Bold.ttf);unicode-range:U+0000-024F,U+2000-206F}
+@font-face{font-family:Hanken;src:url(../../../Unity/Assets/Resources/Fonts/HankenGrotesk-Bold.ttf);unicode-range:U+0000-024F,U+2000-206F}
+*{box-sizing:border-box;margin:0}
+body{width:1024px;height:500px;overflow:hidden;position:relative;color:#fff;font-family:Hanken,"Helvetica Neue","Hiragino Sans","PingFang SC",sans-serif;font-weight:700;background:linear-gradient(90deg,#03211af5 30%,#03211a99 60%,#03211a33),url(../../../Unity/Assets/Resources/Maya/Miami.png) 50% 3%/1180px}
+#t{position:absolute;left:52px;top:0;width:480px;height:500px;display:flex;flex-direction:column;justify-content:center;gap:14px}
+h1{font:800 150px/.95 Big,"Arial Black","Hiragino Sans","PingFang SC",sans-serif;color:#ffc24d;white-space:nowrap;text-shadow:0 6px 20px #0008}
+p{font-size:40px;white-space:nowrap}
+.card{position:absolute;width:236px;height:340px;background:#fffdf8;border-radius:24px;box-shadow:0 18px 40px #000a;color:#16181d;font:800 150px/1 Big}
+.card b{position:absolute;left:18px;top:8px;font-weight:800}.card i{position:absolute;font-style:normal;left:16px;top:158px;font:110px/1 "Apple Symbols","Arial Unicode MS"}
+#a{left:572px;top:92px;transform:rotate(-10deg)}#k{left:756px;top:92px;transform:rotate(8deg);color:#c5202e}
+#sum{position:absolute;left:744px;top:22px;padding:6px 26px;border-radius:40px;background:#ffc24d;color:#1a1200;font:800 60px/1 Big;box-shadow:0 8px 24px #0008}
+</style><body><div id="t"><h1></h1><p></p></div><div class="card" id="a"><b>A</b><i>&#9824;&#xFE0E;</i></div><div class="card" id="k"><b>K</b><i>&#9829;&#xFE0E;</i></div><div id="sum">21</div><script>
+const d=JSON.parse(new URLSearchParams(location.hash.slice(1)).get('d'));if(d.rtl)document.getElementById('t').dir='rtl';
+const h=document.querySelector('h1'),p=document.querySelector('p');h.textContent=d.t[0];p.textContent=d.t[1];
+document.fonts.ready.then(()=>{for(const [e,z] of [[h,150],[p,40]]){let n=z;while(e.scrollWidth>480&&n>20)e.style.fontSize=--n+'px'}})
+</script>

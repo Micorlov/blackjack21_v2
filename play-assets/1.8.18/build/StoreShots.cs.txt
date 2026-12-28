@@ -1,0 +1,99 @@
+// Copy to Unity/Assets/Tests/PlayMode/StoreShots.cs, run it with BJ_SHOTS set (see render.py), then remove it again.
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using Blackjack.Core;
+using Blackjack.Game;
+using Blackjack.Game.Services;
+using Blackjack.Game.UI;
+using UnityEngine.TestTools;
+
+namespace Blackjack.PlayTests
+{
+    public class StoreShots
+    {
+        private sealed class Feed : ILiveRooms, IDisposable
+        {
+            public Action<LiveRoom> Receive;
+            public LiveRoom Match;
+            public IDisposable ListenRoom(string code, Action<LiveRoom> receive, Action unavailable) { Receive = receive; receive(null); return this; }
+            public void Dispose() { }
+            public void ChangeRoom(string code, LiveRoom room, LiveAction action, char move, Action<bool> done)
+            {
+                if (action == LiveAction.Tournament)
+                {
+                    Match = new LiveRoom { Created = DateTime.UtcNow, Since = DateTime.UtcNow, Hands = 5, Seats = new[] { "a" } };
+                    while (Match.Hand("a").Phase != RoundPhase.Playing) Match.Created = Match.Created.AddMilliseconds(1);
+                }
+                if (action == LiveAction.Start) Match.Started = true;
+                Receive(Match);
+                done(true);
+            }
+        }
+
+        private static PlayingCard C(string rank, string suit) => new PlayingCard(rank, suit);
+
+        private static AppState State(string name)
+        {
+            if (name == "lobby" || name == "events")
+                return new AppState
+                {
+                    Screen = AppScreen.Lobby, LobbyTab = name == "events" ? LobbyTab.Events : default, DisplayName = "Alex", TutorialDismissed = true,
+                    Round = new RoundState { Chips = 1475 }, Meta = new MetaProgress { Xp = 720, LevelPaid = 4 }, Club = new ClubProgress { Xp = 245, Bank = 225 },
+                };
+            if (name == "friends")
+                return new AppState
+                {
+                    Screen = AppScreen.Friends, HeroUid = "a", SocialReady = true, FriendsAreLive = true, GroupCode = "ABC234",
+                    Friends = new[] { new Friend("b", "Ben", 1000, true, 0, 0), new Friend("c", "Lily", 1000, true, 0, 0), new Friend("d", "Mia", 1000, true, 0, 0) },
+                };
+            var basis = Scenarios.All.First(s => s.Name == (name == "sweep" ? "seat_08_result" : name == "split" ? "seat_06_split" : "seat_04_your_turn")).State();
+            var key = name == "sweep" ? "silver" : name == "split" ? "trio" : name == "bigcards" ? "bronze" : name;
+            var stake = TableCatalog.ByKey(key);
+            var round = basis.Round with { Stake = stake, NpcSeats = basis.Round.NpcSeats.Take(stake.Opponents).ToArray() };
+            if (name == "highhand")
+                round = round with
+                {
+                    Hands = new[] { new Hand(new[] { C("K", "♥"), C("9", "♠") }, 100) }, DealerHand = new[] { C("7", "♦"), C("J", "♣") },
+                };
+            if (name == "headsup")
+                round = round with
+                {
+                    Hands = new[] { new Hand(new[] { C("A", "♠"), C("7", "♥") }, 100) }, DealerHand = new[] { C("9", "♦"), C("J", "♣") }, Duel = new DuelScore(2, 1),
+                };
+            return basis with { DisplayName = "Alex", Round = round };
+        }
+
+        [UnityTest]
+        public IEnumerator Capture()
+        {
+            var only = Environment.GetEnvironmentVariable("BJ_LANGS")?.Split(',');
+            foreach (var lang in Loc.Supported.Where(l => only == null || only.Contains(l)))
+            foreach (var w in new[] { 1080, 1200 })
+            foreach (var name in new[] { "bigcards", "lobby", "sweep", "highhand", "headsup", "split", "events", "friends" })
+            {
+                var feed = new Feed();
+                Action<GameController, Overlays> open = null;
+                if (name == "friends") open = (g, o) => ClubPage.LiveRoomPage(g, o, feed);
+                var run = ScenarioRun.Start(new Scenario(name, () => State(name), open, lang), w, 1920, (w == 1080 ? 2.6f : 2) * (name == "bigcards" ? 1.2f : 1));
+                try
+                {
+                    if (name == "friends")
+                    {
+                        void Tap(string id) => run.Stage.Root.GetComponentsInChildren<Pressable>().Single(p => p.name == id).OnPointerClick(null);
+                        yield return Shots.Settle(3, .1f);
+                        Tap("NewCup");
+                        feed.Match.Seats = new[] { "a", "b", "c", "d" };
+                        feed.Receive(feed.Match);
+                        yield return Shots.Settle(3, .1f);
+                        Tap("StartRoom");
+                    }
+                    yield return Shots.Capture(run.Stage, $"{lang}-{w}-{name}", 5, .6f);
+                }
+                finally { run.Stop(); }
+                yield return null;
+            }
+        }
+    }
+}

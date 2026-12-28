@@ -18,6 +18,7 @@ namespace Blackjack.Game.UI
         // Split hands use a tighter fan so both sets of ranks stay visible.
         private const float SplitCardWidth = FeltMetrics.CardWidth * 1.1f;
         private const float SplitCardHeight = FeltMetrics.CardHeight * 1.1f;
+        private const float SplitDrop = Theme.Md; // split cards are shorter than a single hand's, so they can clear the labels above
         private const float SplitOffset = 56f;
         private const float SplitOverlap = 0.58f;
 
@@ -66,7 +67,7 @@ namespace Blackjack.Game.UI
             {
                 var x = split ? m.CentreX + (i == 0 ? -SplitOffset : SplitOffset) : m.CentreX;
                 var active = !split || i == r.ActiveHandIndex || r.Phase != RoundPhase.Playing;
-                RefreshHand(_hands[i], r.Hands[i], x, m.Y(FeltMetrics.HeroCardsTop), split, active && split && r.Phase == RoundPhase.Playing, s.FourColorDeck);
+                RefreshHand(_hands[i], r.Hands[i], x, m.Y(FeltMetrics.HeroCardsTop) + (split ? SplitDrop : 0), split, active && split && r.Phase == RoundPhase.Playing, s.FourColorDeck);
                 _hands[i].Group.alpha = active ? 1f : IdleAlpha;
                 // A hand waiting its turn is inactive, not something to act on or read closely yet.
                 _hands[i].Group.interactable = active;
@@ -193,7 +194,7 @@ namespace Blackjack.Game.UI
         {
             var betting = r.Phase == RoundPhase.Betting;
             var y = r.Hands.Count > 1
-                ? m.Y(FeltMetrics.HeroCardsTop) + SplitCardHeight + Theme.Sm
+                ? m.Y(FeltMetrics.HeroCardsTop) + SplitDrop + SplitCardHeight + Theme.Sm
                 : m.Y(FeltMetrics.BetTop);
             if (betting)
             {

@@ -1,0 +1,18 @@
+<!doctype html><meta charset="utf-8"><style>
+@font-face{font-family:Big;src:url(../../../Unity/Assets/Resources/Fonts/BigShoulders-Bold.ttf);unicode-range:U+0000-024F,U+2000-206F}
+@font-face{font-family:Hanken;src:url(../../../Unity/Assets/Resources/Fonts/HankenGrotesk-Bold.ttf);unicode-range:U+0000-024F,U+2000-206F}
+*{box-sizing:border-box;margin:0}
+body{width:var(--w);height:1920px;overflow:hidden;position:relative;color:#fff;text-align:center;font-family:Hanken,"Helvetica Neue","Hiragino Sans","PingFang SC",sans-serif;font-weight:700}
+#cap{position:absolute;top:0;left:40px;right:40px;height:330px;display:flex;flex-direction:column;justify-content:center;gap:10px}
+h1{font:800 132px/1 Big,"Arial Black","Hiragino Sans","PingFang SC",sans-serif;color:#ffc24d;white-space:nowrap}
+p{font-size:48px;line-height:1.15;white-space:nowrap}
+#phone{position:absolute;top:330px;left:50%;transform:translateX(-50%);width:var(--pw);height:1650px;border-radius:56px 56px 0 0;border:8px solid #ffc24d;border-bottom:0;overflow:hidden;background:#111;box-shadow:0 0 90px #000a}
+#phone img{position:absolute;width:var(--iw);left:var(--ix);top:var(--iy)}
+</style><body><div id="cap"><h1></h1><p></p></div><div id="phone"><img></div><script>
+const q=new URLSearchParams(location.hash.slice(1)),d=JSON.parse(q.get('d'));
+const s=document.body.style,S=(k,v)=>s.setProperty(k,v);
+S('--w',d.w+'px');S('--pw',d.pw+'px');S('--iw',d.iw+'px');S('--ix',d.ix+'px');S('--iy',d.iy+'px');
+s.background=`radial-gradient(120% 60% at 50% 12%,${d.c[0]},${d.c[1]} 75%)`;document.documentElement.dir=d.rtl?'rtl':'ltr';if(d.rtl)document.getElementById('cap').style.gap='34px';
+const h=document.querySelector('h1'),p=document.querySelector('p');h.textContent=d.t[0];p.textContent=d.t[1];document.querySelector('img').src=d.img;
+document.fonts.ready.then(()=>{for(const [e,z] of [[h,132],[p,48]]){let n=z;while(e.scrollWidth>d.w-80&&n>20)e.style.fontSize=--n+'px';if(n<34)document.title='SMALL '+n}})
+</script>

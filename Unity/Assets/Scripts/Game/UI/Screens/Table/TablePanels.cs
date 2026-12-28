@@ -368,7 +368,7 @@ namespace Blackjack.Game.UI
             var sheet = Ui.Card(host, Theme.Panel, Theme.RadiusXxl, InfoBorder, 1, Ui.Pad(Theme.Xl, Theme.Lg, Theme.Xl, Theme.Xl), Theme.Xs, true, "Sheet");
             var head = Ui.HStack(sheet, Theme.Md, null, TextAnchor.MiddleLeft, false, "Head");
             var title = Ui.Text(head, resultKey != null ? Loc.T(resultKey) : r.Message, Type.H2, netColour, TextAlignmentOptions.Left, false).Shrink();
-            title.rectTransform.FlexW();
+            title.rectTransform.EqualW(); // the amount keeps its whole width, so a long headline shrinks instead of running into it
             var net = Ui.Text(head, "", Type.Numeral(36), netColour, TextAlignmentOptions.Right, false);
             CountUpText.Make(net, r.RoundNet, "$", true, () => { if (s.HapticsOn) _g.Services.Haptics.Selection(); });
             Ui.Spacer(sheet, Theme.Xs);

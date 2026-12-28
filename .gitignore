@@ -60,3 +60,4 @@ app.*.map.json
 # with adb rather than versioning ~30MB of PNGs.
 play-assets/raw/
 Unity/Logs-ios*.txt
+play-assets/1.8.18/screens/
