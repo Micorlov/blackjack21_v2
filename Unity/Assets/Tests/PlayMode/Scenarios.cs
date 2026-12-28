@@ -60,7 +60,7 @@ namespace Blackjack.PlayTests
         private static RoundState History() => new RoundState
         {
             Chips = 1475,
-            History = new[] { RoundResult.Win, RoundResult.Loss, RoundResult.Push, RoundResult.Win, RoundResult.Win, RoundResult.Loss, RoundResult.Win },
+            History = new[] { RoundResult.Win, RoundResult.Loss, RoundResult.Push, RoundResult.Win, RoundResult.Win, RoundResult.Loss, RoundResult.Win, RoundResult.Loss, RoundResult.Push, RoundResult.Win },
             Stats = new StatsSummary(42, 21, 17, 4, 3, 2, 6),
             Session = new SessionSummary(9, 5, 340),
         };

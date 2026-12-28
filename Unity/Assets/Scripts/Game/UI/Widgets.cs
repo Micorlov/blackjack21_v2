@@ -88,6 +88,7 @@ namespace Blackjack.Game.UI
 
         /// <summary>The "back" arrow, which points the way the language reads from.</summary>
         public static string BackIcon => Loc.IsRtl ? "chevron_right" : "chevron_left";
+        public static string NextIcon => Loc.IsRtl ? "chevron_left" : "chevron_right";
 
         /// <summary>A round-cornered dark square with an icon; <paramref name="bare"/> leaves only the icon.</summary>
         public static RectTransform IconButton(Transform parent, string icon, Action onClick, float iconSize = 24, bool bare = false)

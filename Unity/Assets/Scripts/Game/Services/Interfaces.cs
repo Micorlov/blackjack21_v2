@@ -256,9 +256,9 @@ namespace Blackjack.Game.Services
         /// allow a user on their own data: clears their uid from other members' invitedBy (set to "deleted"), then in one atomic
         /// transaction replaces createdBy of groups they created with "deleted" and deletes their member rows, players/{uid} and
         /// leaderboard/{uid}. It first waits for queued writes so none can land afterwards. Idempotent, so a retry is always safe.
-        /// <paramref name="commitStarted"/> fires just before the first change; until then nothing has been touched.
+        /// <paramref name="commitStarted"/> is asked just before the first change; until then nothing has been touched, and false means stop there.
         /// </summary>
-        void DeleteCloudRecords(string groupCode, Action commitStarted, Action<CloudDeleteResult> done);
+        void DeleteCloudRecords(string groupCode, Func<bool> commitStarted, Action<CloudDeleteResult> done);
 
         /// <summary>Deletes the Firebase Authentication user itself. Run after <see cref="DeleteCloudRecords"/>.</summary>
         void DeleteAuthUser(Action<DeleteStep> done);

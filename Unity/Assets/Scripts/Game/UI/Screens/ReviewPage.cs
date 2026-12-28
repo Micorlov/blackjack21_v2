@@ -121,7 +121,7 @@ namespace Blackjack.Game.UI
                     controls.Update(index.ToString(), host =>
                     {
                         var row = Ui.HStack(host, Theme.Sm);
-                        W.IconButton(row, "chevron_left", () => Go(index - 1))
+                        W.IconButton(row, W.BackIcon, () => Go(index - 1))
                             .GetComponent<Pressable>().Interactable = index > 0;
                         var step = Ui.VStack(row, Theme.Xs).FlexW();
                         var label = Loc.T(frame.Step switch
@@ -134,7 +134,7 @@ namespace Blackjack.Game.UI
                         Ui.Text(step, label, Type.Title, Theme.Gold, TextAlignmentOptions.Center);
                         Ui.Text(step, $"{index + 1} / {frames.Count}", Type.Caption, Theme.TextMuted, TextAlignmentOptions.Center);
                         var end = index == frames.Count - 1;
-                        W.IconButton(row, end ? "replay" : "chevron_right", () => Go(end ? 0 : index + 1)).name = "ReviewNext";
+                        W.IconButton(row, end ? "replay" : W.NextIcon, () => Go(end ? 0 : index + 1)).name = "ReviewNext";
                         var progress = Ui.HStack(host, Theme.Xs);
                         for (int i = 0; i < frames.Count; i++)
                             Ui.Box(progress, i <= index ? Theme.Gold : Theme.Border, Theme.Xxs).rectTransform.Size(null, Theme.Xs).FlexW();

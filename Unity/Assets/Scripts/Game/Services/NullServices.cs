@@ -151,7 +151,7 @@ namespace Blackjack.Game.Services
         public GoogleProfile RestoredProfile() => null;
         public bool IsGoogleLinked => false;
         public void Reauthenticate(Action<bool> done) => done(false);
-        public void DeleteCloudRecords(string groupCode, Action commitStarted, Action<CloudDeleteResult> done) => done(CloudDeleteResult.NothingDeleted);
+        public void DeleteCloudRecords(string groupCode, Func<bool> commitStarted, Action<CloudDeleteResult> done) => done(CloudDeleteResult.NothingDeleted);
         public void DeleteAuthUser(Action<DeleteStep> done) => done(DeleteStep.Failed);
 
         private sealed class Nop : IDisposable { public void Dispose() { } }

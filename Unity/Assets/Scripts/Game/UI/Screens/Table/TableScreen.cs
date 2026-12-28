@@ -74,7 +74,8 @@ namespace Blackjack.Game.UI
 
             // Align with Back without taking space from the table name and balance.
             var sound = Ui.Node("TableSound", Root);
-            sound.Pin(Vector2.up, Vector2.up, new Vector2(Theme.Xs, -HeaderHeight), Vector2.one * Theme.MinTarget);
+            var corner = Loc.IsRtl ? Vector2.one : Vector2.up;
+            sound.Pin(corner, corner, new Vector2(Loc.IsRtl ? -Theme.Xs : Theme.Xs, -HeaderHeight), Vector2.one * Theme.MinTarget);
             sound.MakePressable(G.ToggleSound);
             W.Dot(sound, Theme.Xxxl, Theme.Panel.WithAlpha(.92f)).rectTransform.PinCentre(Vector2.zero, Vector2.one * Theme.Xxxl);
             _soundIcon = W.Icon(sound, "volume_up", HeaderIcon, Theme.Gold);
@@ -274,9 +275,9 @@ namespace Blackjack.Game.UI
             var card = Ui.Card(host, Theme.TileFoot, Theme.RadiusXl, Theme.Gold, 2, Ui.Pad(Theme.Sm), 0, true, "TableMenu");
             card.gameObject.AddComponent<FaceLight>().Top = Theme.PageLit;
             var outer = (RectTransform)card.parent;
-            outer.anchorMin = outer.anchorMax = new Vector2(1, 1);
-            outer.pivot = new Vector2(1, 1);
-            outer.anchoredPosition = new Vector2(-Theme.Md, -HeaderHeight);
+            // Under its own button, which a right-to-left language puts on the left.
+            outer.anchorMin = outer.anchorMax = outer.pivot = Loc.IsRtl ? Vector2.up : Vector2.one;
+            outer.anchoredPosition = new Vector2(Loc.IsRtl ? Theme.Md : -Theme.Md, -HeaderHeight);
             outer.sizeDelta = new Vector2(260, 0);
             outer.FitContent();
             outer.GetComponent<Image>().raycastTarget = true;

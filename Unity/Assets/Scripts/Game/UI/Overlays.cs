@@ -39,7 +39,10 @@ namespace Blackjack.Game.UI
             if (_stack.Count == 0) Shown?.Invoke(null);
         }
 
-        public bool Any => _stack.Count > 0;
+        /// <summary>Set while the ACCEPT screen, which is not in the stack, covers everything.</summary>
+        public bool Covered;
+
+        public bool Any => _stack.Count > 0 || Covered;
 
         public bool CloseTop()
         {

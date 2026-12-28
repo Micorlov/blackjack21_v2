@@ -64,7 +64,7 @@ namespace Blackjack.Game.UI
                     var career = W.Panel(h, Ui.Pad(Theme.Lg), Theme.Md, Theme.Gold, Theme.FeltDark);
                     Title(career, Level(c));
                     Progress(career, c.Xp % 100 / 100f);
-                    Line(career, $"{c.Xp} / {c.Level * 100} XP", Prize(100 * (c.Level + 1)));
+                    Line(career, $"{c.Xp % 100} / 100 XP", Prize(100 * (c.Level + 1)));
                     if (c.LastXp != 0) Note(career, L("Last") + $"  +{c.LastXp} XP" + (c.LastPrize > 0 ? " · " + Prize(c.LastPrize) : ""));
                     if (c.Bank > 0) Button(career, L("Collect") + "  " + Prize(c.Bank),
                         () => { g.CollectClub(); Draw(); }, true, "CollectClub");

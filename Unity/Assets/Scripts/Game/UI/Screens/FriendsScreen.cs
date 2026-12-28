@@ -27,8 +27,10 @@ namespace Blackjack.Game.UI
         public override void Refresh(AppState s)
         {
             // The code field keeps its own text while typing: only rebuild when something else changes.
-            var sig = $"{s.GroupCode}|{s.FriendsAreLive}|{s.LeaderboardPeriod}|{s.Round.Chips}|{s.HeroDailyPoints}|{s.HeroHourlyPoints}|{s.JoinedViaLink}|{Loc.Code}|"
-                      + string.Join(",", s.Friends.Select(f => $"{f.Id}{f.Chips}{f.HourlyScore}{f.DailyScore}{f.Online}"));
+            var own = $"{s.GroupCode}|{s.FriendsAreLive}|{s.LeaderboardPeriod}|{s.Round.Chips}|{s.HeroDailyPoints}|{s.HeroHourlyPoints}|{s.JoinedViaLink}|{Loc.Code}|";
+            var sig = own + string.Join(",", s.Friends.Select(f => $"{f.Id}{f.Chips}{f.HourlyScore}{f.DailyScore}{f.Online}"));
+            // A friend's new score would rebuild the field under the player's fingers; it can wait until they are done typing.
+            if (sig != _lastSignature && _codeField != null && _codeField.isFocused && _lastSignature.StartsWith(own)) return;
             if (sig != _lastSignature)
             {
                 _lastSignature = sig;

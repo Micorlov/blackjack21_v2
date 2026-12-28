@@ -77,7 +77,8 @@ namespace Blackjack.Game.UI
                 Ui.Text(panel, Loc.Or("statEmpty", "Play a hand to see your streak here."), 15, Theme.TextMuted, FontKind.Text, TextAlignmentOptions.TopLeft, true, 0, 15);
                 return;
             }
-            var dots = Ui.HStack(panel, Theme.Sm, null, TextAnchor.MiddleLeft, false);
+            // Ten dots must fit a 360 dp phone, or the row widens the whole page past the screen edge.
+            var dots = Ui.HStack(panel, Theme.Xs, null, TextAnchor.MiddleLeft, false);
             foreach (var h in recent) HistoryDot(dots, h, 24, 15);
             var legend = Ui.HStack(panel, Theme.Lg, null, TextAnchor.MiddleLeft, false);
             foreach (var result in new[] { RoundResult.Win, RoundResult.Loss, RoundResult.Push })

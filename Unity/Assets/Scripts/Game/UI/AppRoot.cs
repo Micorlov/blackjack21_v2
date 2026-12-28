@@ -79,7 +79,8 @@ namespace Blackjack.Game.UI
             var host = Blackjack.Game.UI.Ui.Node("AcceptHost", _ui.Overlay).Fill();
             host.gameObject.AddComponent<SafeAreaFitter>();
             _accept = host.gameObject;
-            AcceptScreen.Build(host, _g, () => { Destroy(_accept); _accept = null; accepted(); });
+            _overlays.Covered = true;
+            AcceptScreen.Build(host, _g, () => { Destroy(_accept); _accept = null; _overlays.Covered = false; accepted(); });
         }
 
         public void ShowReportsChoice() => OnboardingScreen.ShowReportsChoice(_overlays, _g);

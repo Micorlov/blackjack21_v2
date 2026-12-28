@@ -8,6 +8,8 @@ namespace Blackjack.Game.UI
 {
     public static partial class ClubPage
     {
+        const float NoAnswerSeconds = 20f;
+
         static void Cloud(GameController g,Overlays o,Action done)
         {
             o.Page((safe,close) =>
@@ -55,8 +57,17 @@ namespace Blackjack.Game.UI
                             {
                                 if (!Ready()) return;
                                 host.Update((++rev).ToString(),p => Note(p,"Saving…"));
+                                bool answered = false;
+                                // Offline, a write waits for the network and never answers.
+                                g.After(NoAnswerSeconds,() =>
+                                {
+                                    if (answered || !Ready()) return;
+                                    g.ShowToast("No answer yet. Check your connection.");
+                                    Read();
+                                });
                                 network.SaveClub(g.ClubBackup(),ok =>
                                 {
+                                    answered = true;
                                     if (!Ready()) return;
                                     g.ShowToast(ok ? "Backup saved" : "Backup failed");
                                     Read();
@@ -91,7 +102,7 @@ namespace Blackjack.Game.UI
                 }
                 var host = new Dyn(Ui.VStack(h,Theme.Md));
                 bool waiting = false;
-                int rev = 0;
+                int rev = 0, sent = 0;
                 LiveMatch[] matches = Array.Empty<LiveMatch>();
                 bool Ready() => safe && g.State.SocialReady && g.State.HeroUid == uid && g.State.GroupCode == group;
                 void Complete(bool ok)
@@ -101,10 +112,17 @@ namespace Blackjack.Game.UI
                     if (!ok) g.ShowToast("Table unavailable. Please try again.");
                     Draw();
                 }
+                // Offline, a write never answers: free the buttons again.
+                void Wait()
+                {
+                    waiting = true;
+                    int mine = ++sent;
+                    g.After(NoAnswerSeconds,() => { if (waiting && mine == sent) Complete(false); });
+                }
                 void Send(LiveMatch match,char move)
                 {
                     if (waiting || !Ready()) return;
-                    waiting = true;
+                    Wait();
                     network.Act(match,move,Complete);
                 }
                 void Draw() => host.Update((++rev).ToString(),panel =>
@@ -142,7 +160,7 @@ namespace Blackjack.Game.UI
                         Button(panel,"Invite "+friend.FirstName,() =>
                         {
                             if (!Ready() || waiting) return;
-                            waiting = true;
+                            Wait();
                             network.OpenTable(group,friend.Id,g.PracticeSeed(),Complete);
                         },false,"InviteSeat",friend.Online ? "Online" : "Away");
                     }

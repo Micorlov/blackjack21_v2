@@ -174,6 +174,7 @@ namespace Blackjack.Game
                 PlaySfx(GameSfx.Chip);
             }
             SetMeta(m => m with { CardBack = back.Id });
+            ChangeClub(c => c with { Back = 0 }); // a back picked in the Club would keep covering this one
             HapticSelection();
             _svc.Analytics.LogEvent(AnalyticsEvent.CardBackChosen, new Dictionary<string, object> { ["back"] = back.Id });
             ScheduleSave();
@@ -270,12 +271,8 @@ namespace Blackjack.Game
             if (run == null) return;
             _eventOver = null;
             var (place, prize) = (result.Place, result.Prize);
-            Set(s => s with
-            {
-                Round = RoundEngine.SetActingSeat(s.Round with { Chips = run.BankrollAside + prize, Bet = 0, LastBet = 0 }, null),
-                Meta = s.Meta with { Tournament = null, TournamentsWon = s.Meta.TournamentsWon + (place == 1 && result.Event.IsTournament ? 1 : 0) },
-                Screen = AppScreen.Lobby,
-            });
+            Set(s => WithEventPaid(s, result) with { Screen = AppScreen.Lobby, TableMenuOpen = false, TableChatOpen = false });
+            SetRound(r => RoundEngine.SetActingSeat(r with { Bet = 0, LastBet = 0 }, null));
             var (paidMeta, achChips, ids) = MetaEngine.PayAchievements(State.Meta, State.Round.Stats);
             Set(s => s with { Meta = paidMeta });
             AddChips(achChips);
@@ -286,6 +283,13 @@ namespace Blackjack.Game
             _svc.Analytics.LogEvent(AnalyticsEvent.TournamentFinished, new Dictionary<string, object> { ["event"] = result.Event.Key, ["place"] = place, ["prize"] = prize });
             EventFinished?.Invoke(result);
         }
+
+        /// <summary>The event closed and its prize in the bankroll. Also what a save holds while the last result sheet is still up.</summary>
+        private static AppState WithEventPaid(AppState s, EventResult result) => s with
+        {
+            Round = s.Round with { Chips = s.Meta.Tournament.BankrollAside + result.Prize },
+            Meta = s.Meta with { Tournament = null, TournamentsWon = s.Meta.TournamentsWon + (result.Place == 1 && result.Event.IsTournament ? 1 : 0) },
+        };
 
         /// <summary>Called by <see cref="NextHand"/> and <see cref="ExitTable"/>: true when the event ended here and took the player away.</summary>
         private bool EndEventIfDue(bool leaving)

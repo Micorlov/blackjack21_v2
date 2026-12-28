@@ -163,7 +163,7 @@ namespace Blackjack.Game
             var live = PlayStreak.Live(State.PlayDayStreak, State.LastPlayDayKey, now);
             ShowToast(streakBonus > 0
                 ? Loc.Or("toastClaimStreak", "+{reward} chips claimed — day {day} of your streak, +{bonus} for playing {label}!",
-                    ("reward", reward), ("day", day), ("bonus", streakBonus),
+                    ("reward", reward), ("day", day), ("bonus", streakBonus), ("days", live),
                     ("label", live == 1 ? "1 day in a row" : live + " days in a row"))
                 : Loc.Or("toastClaim", "+{reward} chips claimed — day {day} of your streak!", ("reward", reward), ("day", day)));
             PlaySfx(GameSfx.Win);

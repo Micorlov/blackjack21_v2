@@ -417,7 +417,8 @@ A Unity (Android and iPhone) blackjack game with a multi-seat table and a friend
   - **Tournaments** — up to 3 a day: 10 hands against the four practice seats at a $25–$500 table, everyone on a fresh
     1,000-chip stack while the player's own bankroll waits aside (chips earned meanwhile go to it). Each seat's stack moves
     by its own hands against the dealer; a stack under the minimum ends the run early. 1st/2nd/3rd pay 2,000/750/250.
-    Leaving the table, or the app closing mid-run, forfeits the prize and returns the bankroll. Tournament chips never reach
+    Leaving the table, or the app closing mid-run, forfeits the prize and returns the bankroll; once the run
+    has ended the prize is paid either way. Tournament chips never reach
     the friends' race, and the room is reported to Firestore as no room.
 - **Side bets** (betting panel switch, off by default) — Perfect Pairs (mixed 6:1, coloured 12:1, perfect 25:1) and 21+3
   (flush 5, straight 10, three of a kind 30, straight flush 40, suited three of a kind 100), each staked at the table
@@ -842,7 +843,7 @@ BJ_SHOTS=/tmp/shots /Applications/Unity/Hub/Editor/6000.3.25f1/Unity.app/Content
   density 3.0, a 360×800 dp phone whose UI the density floor draws larger) and
   checks the design rules in `CLAUDE.md`: no character under 12 units on screen (the felt's scale
   included), no tap target under 48×48, text at 4.5:1 and control outlines at 3:1 against the pixels
-  really behind them, and no text cut off by the screen edge. Known violations are listed in `Tests/PlayMode/rules-baseline.txt`; a new one fails
+  really behind them, no text cut off by the screen edge and no page wider than the phone. Known violations are listed in `Tests/PlayMode/rules-baseline.txt`; a new one fails
   the test, and so does a fixed one whose line is still there. `BJ_SHOTS/rules-report.txt` lists every
   violation with its worst value. `BJ_RULES_BASELINE=write` rewrites the baseline from a full run;
   `BJ_SCENARIO=seat_` narrows either test to matching scenario names. The baseline is empty: any violation
@@ -855,6 +856,23 @@ lines show the SDK initialising and the anonymous sign-in.
 ## Changelog
 
 ### 2026-12-28
+- fix: Leaving a table in the middle of a hand plays the hand out (you stand) instead of taking the bet. Closing the app in the middle of a hand gives the bet back.
+- fix: Leaving or closing the app after an event has ended still pays its prize, once.
+- fix: The table menu and chat no longer reopen at the next table.
+- fix: After the low-chips offer, the next hand deals again.
+- fix: The turn clock waits while a dialog or a page covers the table.
+- fix: In events, a dealer blackjack also takes the bets of seats that had no cards yet.
+- fix: Stats fits a 360 dp phone; ten results in a row pushed the whole page past the right edge.
+- fix: Friends connects by itself when the game was opened offline. An invite link also works for a player who is already in a group.
+- fix: Signing out clears the friends group and starts a new guest. An account deletion that was given up no longer goes through later.
+- fix: The group code field keeps what you type while the page updates. The Club friends page follows group and sign-in changes.
+- fix: Save to cloud and the private table stop waiting after 20 seconds without an answer.
+- fix: Choosing a card back in the Store replaces a Club back, and "In use" shows the right one.
+- fix: Reminders work on Android 12 and older, where there is no permission to ask for.
+- fix: Maya's voice welcome waits until the terms are accepted.
+- fix: Arrows, the table menu and the sound button point and sit the right way in Arabic. The Club XP text matches its bar.
+- fix: The accept screen, Stats, Friends, the leave and chat buttons, the invite message and the sign-in notices are translated. They were in English in all eight other languages.
+- test: 15 tests for interrupted hands, events and sign-in (`InterruptionTests`). `RulesAudit` also reports a page that is wider than the phone.
 - feat: The app is called Blackjack 21 Big Cards inside: welcome screen, legal pages and share texts. The home-screen label is "21 Big Cards".
 - feat: Maya's table joined with the new rooms, events, missions, levels, season and shop. The table is Maya's, the menus are the "Private room" look.
 - feat: The iPhone build works offline and leaves out friends, ads, notifications, usage reports and Google Play links.

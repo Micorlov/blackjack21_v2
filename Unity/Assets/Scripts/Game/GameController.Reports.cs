@@ -33,6 +33,7 @@ namespace Blackjack.Game
         /// <summary>A page, dialog or sheet opened over the screen; null when the last one closed.</summary>
         public void OnOverlay(string name)
         {
+            _overlayOpen = name != null;
             if (name == null) LogScreen();
             else _svc?.Analytics?.LogScreen(name);
         }

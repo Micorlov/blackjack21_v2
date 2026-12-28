@@ -435,7 +435,7 @@ namespace Blackjack.Game.Firebase
         private const int TransactionChunk = 100;
         private const string Tombstone = "deleted";
 
-        public void DeleteCloudRecords(string groupCode, Action commitStarted, Action<CloudDeleteResult> done)
+        public void DeleteCloudRecords(string groupCode, Func<bool> commitStarted, Action<CloudDeleteResult> done)
         {
             var uid = Uid;
             if (uid == null) { done(CloudDeleteResult.NothingDeleted); return; }
@@ -461,7 +461,7 @@ namespace Blackjack.Game.Firebase
                         {
                             if (references == null) { done(CloudDeleteResult.NothingDeleted); return; }
                             Debug.Log($"Delete: commit started (references to clear: {references.Count}, groups created: {createdGroups.Count})");
-                            commitStarted();
+                            if (!commitStarted()) return; // given up on: the player was already told nothing was deleted
                             // Clearing a reference only touches someone else's invitedBy where it names this user, and is harmless
                             // if the rest then fails: a retry simply finds fewer. Own records are still intact at this point.
                             ClearReferences(references, 0, cleared =>

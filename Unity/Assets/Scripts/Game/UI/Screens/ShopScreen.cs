@@ -28,7 +28,7 @@ namespace Blackjack.Game.UI
             _state = s;
             var m = G.CurrentMeta();
             var now = DateTime.Now;
-            var sig = string.Join("|", m.Level, m.CardBack, string.Join(",", m.OwnedBacks), s.Round.Chips, G.RewardedOfferAvailable, VideoLine(s, now), BonusLine(s, now), Loc.Code);
+            var sig = string.Join("|", m.Level, m.CardBack, G.Club.Back, string.Join(",", m.OwnedBacks), s.Round.Chips, G.RewardedOfferAvailable, VideoLine(s, now), BonusLine(s, now), Loc.Code);
             _body.Update(sig, host => BuildBody(host, s, m, now));
         }
 
@@ -100,7 +100,7 @@ namespace Blackjack.Game.UI
         private void BackTile(RectTransform row, CardBackDef back, MetaProgress m)
         {
             var owned = CardBacks.Owns(m, back, m.Level);
-            var chosen = m.CardBack == back.Id;
+            var chosen = m.CardBack == back.Id && G.Club.Back == 0; // a Club back covers the shop's
             var card = W.Tile(row, Theme.TileTop, Theme.TileFoot, Ui.Pad(Theme.Xs, Theme.Md, Theme.Xs, Theme.Md), Theme.Sm, chosen ? Theme.Gold : (Color?)null, "Back_" + back.Id);
             var tile = (RectTransform)card.parent;
             tile.EqualW().MinSize(0); // equal, however long the price

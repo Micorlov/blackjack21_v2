@@ -22,7 +22,12 @@ namespace Blackjack.Game
         {
             _svc.Social.EnsureSignedIn(ok =>
             {
-                if (!ok) return;
+                if (!ok)
+                {
+                    // Offline at launch: keep trying, or invites and the friends' race stay dead until a restart.
+                    if (_svc.Social.Available) _heartbeatTimer = After(HeartbeatSeconds, InitSocial);
+                    return;
+                }
                 _svc.Social.LoadFeatureFlags(flags => _flags = flags ?? _flags);
 
                 var restored = _svc.Social.RestoredProfile();
@@ -36,7 +41,8 @@ namespace Blackjack.Game
                 _svc.Social.FetchMyGroupCode(code =>
                 {
                     if (code != null) SubscribeGroup(code);
-                    else if (State.PendingJoinCode != null) JoinCode(State.PendingJoinCode, viaLink: true);
+                    // The invite link that opened the app wins over the group this player was already in.
+                    if (State.PendingJoinCode != null) JoinCode(State.PendingJoinCode, viaLink: true);
                 });
                 _heartbeatTimer?.Cancel();
                 ScheduleHeartbeat();
@@ -277,6 +283,7 @@ namespace Blackjack.Game
                 switch (result)
                 {
                     case JoinResult.NotFound:
+                        Set(s => s with { PendingJoinCode = null }); // or every return to the app would try it again
                         ShowToast(Loc.Or("toastGroupNotFound", "Group {code} not found", ("code", code)));
                         break;
                     case JoinResult.Failed:
@@ -376,8 +383,16 @@ namespace Blackjack.Game
 
         public void SignOutUser() => _svc.Social.SignOut(() =>
         {
-            Set(s => s with { SignedIn = false, DisplayName = "Guest", PhotoUrl = null });
+            _heartbeatTimer?.Cancel();
+            _groupSub?.Dispose();
+            _groupSub = null;
+            Set(s => s with
+            {
+                SignedIn = false, DisplayName = "Guest", PhotoUrl = null, SocialReady = false, HeroUid = null,
+                GroupCode = null, FriendsAreLive = false, Friends = Roster.InitialFriends,
+            });
             ShowToast(Loc.Or("toastSignedOut", "Signed out"));
+            InitSocial(); // carry on as a new guest, as on a first install
         });
 
         // ---- account and data deletion ----------------------------------------------------------------
@@ -492,7 +507,12 @@ namespace Blackjack.Game
             {
                 Arm(DeletePrepSeconds, () => Resume(DeleteOutcome.CloudFailed));
                 social.DeleteCloudRecords(code,
-                    () => { if (Current()) Arm(DeleteCommitSeconds, GiveUp); },
+                    () =>
+                    {
+                        if (!Current()) return false;
+                        Arm(DeleteCommitSeconds, GiveUp);
+                        return true;
+                    },
                     result =>
                     {
                         if (!Current()) return;

@@ -100,7 +100,17 @@ namespace Blackjack.PlayTests
             foreach (var t in texts) CheckTextSize(t, root, scenario, phone);
             foreach (var t in texts) CheckOnScreen(t, root, run.Stage, scenario, phone);
             foreach (var control in Controls(root).Where(c => layers.InFront(c))) CheckTarget(control, root, scenario, phone);
+            foreach (var page in root.GetComponentsInChildren<ScrollRect>(false).Where(p => !p.horizontal && layers.InFront(p.transform)))
+                CheckFits(page, root, scenario, phone);
             CheckContrast(run, texts, layers, root, scenario, phone);
+        }
+
+        /// <summary>A page that only scrolls up and down is never wider than the phone: one row that is too wide pushes every row out.</summary>
+        private void CheckFits(ScrollRect page, Transform root, string scenario, Vector2Int phone)
+        {
+            var over = LayoutUtility.GetMinWidth(page.content) - page.content.rect.width;
+            if (over <= 0.5f) return;
+            Report("offscreen", scenario, Dump.PathOf(page.transform, root), over, false, phone, $"content {over:0}u too wide");
         }
 
         /// <summary>

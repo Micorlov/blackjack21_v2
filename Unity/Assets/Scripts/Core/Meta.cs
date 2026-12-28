@@ -314,8 +314,13 @@ namespace Blackjack.Core
         public static TournamentRun AfterHand(TournamentRun run, RoundState settled)
         {
             var stacks = run.BotStacks.ToList();
+            // A dealer natural ends the hand before the seats are dealt in; they lose their bets to it like the hero does.
+            var dealerNatural = settled.DealerHand.Count == 2 && BlackjackRules.HandValue(settled.DealerHand) == 21;
             for (var i = 0; i < stacks.Count && i < settled.NpcSeats.Count; i++)
-                stacks[i] = Math.Max(0, stacks[i] + SeatNet(settled.NpcSeats[i], settled.DealerHand));
+            {
+                var seat = settled.NpcSeats[i];
+                stacks[i] = Math.Max(0, stacks[i] + (dealerNatural && seat.Cards.Count == 0 ? -seat.Bet : SeatNet(seat, settled.DealerHand)));
+            }
             return run with { HandsLeft = run.HandsLeft - 1, BotStacks = stacks };
         }
 

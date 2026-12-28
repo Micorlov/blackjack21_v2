@@ -21,8 +21,9 @@ namespace Blackjack.Core.Tests
         public double Time;
         public DateTime Now = new DateTime(2026, 8, 10, 14, 0, 0);
 
-        public Rig(int seed = 1, bool boot = false, bool keepPrefs = false)
+        public Rig(int seed = 1, bool boot = false, bool keepPrefs = false, bool online = true)
         {
+            Social.Online = online;
             if (!keepPrefs) PlayerPrefs.DeleteKey("bj_hands_since_ad");     // the break-ad count survives restarts; each rig starts fresh
             var go = new GameObject("TestController");
             C = go.AddComponent<GameController>();
@@ -86,16 +87,20 @@ namespace Blackjack.Core.Tests
         public DeleteStep AuthResult = DeleteStep.Done;
         public bool StartCommit = true;            // whether the fake reports "commit started" before answering
         public bool DeferCloud;
+        public Func<bool> Commit;
         public Action<CloudDeleteResult> PendingCloud;
         public bool DeferAuth;
         public Action<DeleteStep> PendingAuth;
         public readonly List<string> Calls = new List<string>();
 
-        public void EnsureSignedIn(Action<bool> done) => done(true);
+        public bool Online = true;
+        public void EnsureSignedIn(Action<bool> done) => done(Online);
         public void FetchMyGroupCode(Action<string> done) => done("ABC234");
         public void IsGroupCreator(string code, Action<bool> done) => done(false);
         public void CreateGroup(string displayName, System.Random rng, Action<string> done) => done("NEW234");
-        public void JoinGroup(string code, string displayName, Action<JoinResult> done) => done(JoinResult.Joined);
+        public JoinResult JoinAnswer = JoinResult.Joined;
+        public readonly List<string> Joins = new List<string>();
+        public void JoinGroup(string code, string displayName, Action<JoinResult> done) { Joins.Add(code); done(JoinAnswer); }
         public void ReportScore(string code, string name, int chips, int hourly, int daily, string hourKey, string dayKey,
             string tableKey, string appVersion, string platform, string country, int playSeconds) =>
             Reports.Add($"{name}:{chips}:{tableKey}");
@@ -111,9 +116,10 @@ namespace Blackjack.Core.Tests
         public GoogleProfile RestoredProfile() => null;
         public bool IsGoogleLinked => GoogleLinked;
         public void Reauthenticate(Action<bool> done) { Calls.Add("reauth"); done(ReauthOk); }
-        public void DeleteCloudRecords(string groupCode, Action commitStarted, Action<CloudDeleteResult> done)
+        public void DeleteCloudRecords(string groupCode, Func<bool> commitStarted, Action<CloudDeleteResult> done)
         {
             Calls.Add("cloud:" + groupCode);
+            Commit = commitStarted;
             if (StartCommit && CloudResult != CloudDeleteResult.NothingDeleted) commitStarted();
             if (DeferCloud) PendingCloud = done; else done(CloudResult);
         }

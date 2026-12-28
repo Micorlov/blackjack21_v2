@@ -36,10 +36,10 @@ namespace Blackjack.Game.UI
                     void Select(string label, int selected, Action<int> choose)
                     {
                         var options = Ui.HStack(h, Theme.Sm);
-                        W.IconButton(options, "chevron_left", () => choose((selected + 3) % 4));
+                        W.IconButton(options, W.BackIcon, () => choose((selected + 3) % 4));
                         Ui.Text(options, label + " · " + (selected + 1) + "/4", Type.Title, Theme.TextPrimary,
                             TextAlignmentOptions.Center).rectTransform.FlexW();
-                        W.IconButton(options, "chevron_right", () => choose((selected + 1) % 4));
+                        W.IconButton(options, W.NextIcon, () => choose((selected + 1) % 4));
                     }
                     Select(L("Felt"), c.Felt, n => Update(p => p with { Felt = n }));
                     Select(L("Back"), c.Back % 4, n => Update(p => p with { Back = n }));

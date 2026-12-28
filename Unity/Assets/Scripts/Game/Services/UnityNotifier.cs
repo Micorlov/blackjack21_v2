@@ -26,7 +26,7 @@ namespace Blackjack.Game.Services
 #if UNITY_ANDROID && !UNITY_EDITOR
         private bool _ready;
 
-        public bool HasPermission => Permission.HasUserAuthorizedPermission(PermissionName);
+        public bool HasPermission => AndroidNotificationCenter.UserPermissionToPost == PermissionStatus.Allowed; // below Android 13 there is no permission to hold
 
         public void Init()
         {

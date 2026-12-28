@@ -88,8 +88,9 @@ namespace Blackjack.Game.UI
                         }
                     });
                 }
-                var roster = g.State.Friends;
-                update = s => { if (roster != s.Friends) { roster = s.Friends; Draw(); } };
+                (object, string, bool, bool) Seen(AppState s) => (s.Friends, s.GroupCode, s.SocialReady, s.FriendsAreLive);
+                var seen = Seen(g.State);
+                update = s => { if (!seen.Equals(Seen(s))) { seen = Seen(s); Draw(); } };
                 g.Changed += update;
                 Draw();
             }, () => { g.Changed -= update; done?.Invoke(); });

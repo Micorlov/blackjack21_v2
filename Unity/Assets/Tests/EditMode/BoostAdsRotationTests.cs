@@ -247,6 +247,17 @@ namespace Blackjack.Core.Tests
             return map;
         }
 
+        /// <summary>A fallback text in the code (Loc.Or) hides a missing key: the player just sees English.</summary>
+        [Test]
+        public void EveryFallbackTextIsInEveryLanguage()
+        {
+            var keys = Directory.GetFiles(Path.Combine(Application.dataPath, "Scripts"), "*.cs", SearchOption.AllDirectories)
+                .SelectMany(f => Regex.Matches(File.ReadAllText(f), "Loc\\.Or\\(\"(\\w+)\",\\s*\"").Cast<Match>()).Select(m => m.Groups[1].Value)
+                .Concat(Table("en").Keys).Distinct().ToList();
+            foreach (var code in Loc.Supported)
+                CollectionAssert.IsEmpty(keys.Except(Table(code).Keys), code);
+        }
+
         [Test]
         public void OneReminderPerDay_atEightPm_eachWithItsOwnDate()
         {

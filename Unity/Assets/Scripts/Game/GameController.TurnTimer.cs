@@ -6,13 +6,16 @@ namespace Blackjack.Game
     /// <summary>
     /// The casino turn clock: the hero's hand stands by itself after <see cref="TurnSeconds"/>. The clock starts
     /// when the hero's turn begins and again on each split hand (hitting does not restart it). It never runs on a
-    /// coached tutorial hand, and it pauses while the app is in the background or the chat or menu is open.
+    /// coached tutorial hand, and it pauses while the app is in the background or the chat, the menu or a page is open.
     /// </summary>
     public sealed partial class GameController
     {
         public const float TurnSeconds = 20f;
 
         private bool _appInBackground;
+
+        /// <summary>A dialog or page (How to play, say) covers the table.</summary>
+        private bool _overlayOpen;
 
         /// <summary>Which hand the running clock belongs to; a new hand (a split) gets a fresh clock.</summary>
         private int _turnHandKey = -1;
@@ -32,7 +35,7 @@ namespace Blackjack.Game
         private bool TurnClockApplies =>
             State.TurnTimerOn && State.Screen == AppScreen.Table && Round.Phase == RoundPhase.Playing && !TutorialHand;
 
-        private bool TurnClockPaused => _appInBackground || State.TableChatOpen || State.TableMenuOpen;
+        private bool TurnClockPaused => _appInBackground || _overlayOpen || State.TableChatOpen || State.TableMenuOpen;
 
         public void ToggleTurnTimer()
         {

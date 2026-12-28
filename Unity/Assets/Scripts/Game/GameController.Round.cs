@@ -57,20 +57,42 @@ namespace Blackjack.Game
         public void ExitTable()
         {
             Cancel(ref _npcTimer);
-            // Leaving a tournament ends it: paid if its last hand has settled, forfeited otherwise.
-            if (EndEventIfDue(leaving: true)) { Cancel(ref _dealerTimer); Cancel(ref _dealerTotalTimer); return; }
-            var phase = Round.Phase;
-            Set(s => s with { Screen = AppScreen.Lobby, Round = RoundEngine.SetActingSeat(s.Round, null) });
-            // The hero's bet is already decided: play the seats after them and the dealer out now, so it settles.
-            if (phase == RoundPhase.NpcsAfter) FinishSeatsAfterHeroWithoutPacing();
-            else if (phase == RoundPhase.Dealer)
-            {
-                Cancel(ref _dealerTimer);
-                Cancel(ref _dealerTotalTimer);
-                FinishDealerWithoutPacing();
-            }
+            Cancel(ref _dealerTimer);
+            Cancel(ref _dealerTotalTimer);
+            FinishHandWithoutPacing();
             StopTableSpeech();
+            // Leaving a tournament ends it: paid if its last hand has settled, forfeited otherwise. Counts the last hand either way.
+            if (EndEventIfDue(leaving: true)) return;
+            Set(s => s with
+            {
+                Screen = AppScreen.Lobby, TableMenuOpen = false, TableChatOpen = false, Round = RoundEngine.SetActingSeat(s.Round, null),
+            });
             ReportScore();
+        }
+
+        /// <summary>
+        /// Leaving mid-hand: the bet is already on the table, so the hero stands on what they hold and the hand plays out at once.
+        /// </summary>
+        private void FinishHandWithoutPacing()
+        {
+            if (Round.Phase is RoundPhase.Betting or RoundPhase.Settlement) return;
+            var prev = Round;
+            var hand = prev;
+            if (hand.Phase == RoundPhase.Insurance)
+            {
+                hand = RoundEngine.DeclineInsurance(hand, SeatNames());
+                if (hand.Phase == RoundPhase.Settlement)
+                {
+                    SetRound(_ => hand);
+                    OnSettled(prev, hand, holeJustRevealed: false);
+                    return;
+                }
+            }
+            if (hand.Phase == RoundPhase.Npcs) hand = RoundEngine.HandOverAfterSeats(RoundEngine.PlaySeats(hand, _shoe, RoundPhase.Npcs));
+            while (hand.Phase == RoundPhase.Playing) hand = RoundEngine.Stand(hand);
+            SetRound(_ => hand);
+            if (hand.Phase == RoundPhase.NpcsAfter) FinishSeatsAfterHeroWithoutPacing();
+            else FinishDealerWithoutPacing();
         }
 
         // ---- betting --------------------------------------------------------------------------------
@@ -631,8 +653,9 @@ namespace Blackjack.Game
         /// </summary>
         public void NextHandAndRebet()
         {
+            var alreadyOffered = _lowChipsOffered;
             NextHand();
-            if (_lowChipsOffered) return;
+            if (_lowChipsOffered && !alreadyOffered) return;
             RebetAndDeal();
         }
 

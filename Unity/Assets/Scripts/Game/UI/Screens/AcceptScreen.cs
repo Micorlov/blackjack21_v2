@@ -62,11 +62,23 @@ namespace Blackjack.Game.UI
             card.GetComponent<UnityEngine.UI.VerticalLayoutGroup>().childAlignment = TextAnchor.UpperCenter;
             W.Ribbon((RectTransform)card.parent, Loc.Or("acceptTitle", "READY TO PLAY?"));
 
-            var body = Ui.Text(card, Links(Loc.Or("acceptBody",
-                "By tapping ACCEPT, you agree to our [Terms of Service] and acknowledge that our [Privacy Policy] applies.")),
-                Type.Body, Theme.TextPrimary, TextAlignmentOptions.Center, true, 6);
-            body.raycastTarget = true;
-            body.gameObject.AddComponent<LinkTap>().Init(body, id => g.Services.Platform?.OpenUrl(id == "terms" ? TermsUrl : PrivacyUrl));
+            void Open(string id) => g.Services.Platform?.OpenUrl(id == "terms" ? TermsUrl : PrivacyUrl);
+            var words = Loc.Or("acceptBody",
+                "By tapping ACCEPT, you agree to our [Terms of Service] and acknowledge that our [Privacy Policy] applies.");
+            if (Loc.IsRtl)
+            {
+                // Tagged text cannot be put in right-to-left order (UiText.Reorders), so the links go under a plain sentence.
+                Ui.Text(card, words.Replace("[", "").Replace("]", ""), Type.Body, Theme.TextPrimary, TextAlignmentOptions.Center, true, 6);
+                var links = Ui.HStack(card, Theme.Sm, null, TextAnchor.MiddleCenter, false);
+                W.TextLink(links, Loc.T("terms"), () => Open("terms"));
+                W.TextLink(links, Loc.T("privacy"), () => Open("privacy"));
+            }
+            else
+            {
+                var body = Ui.Text(card, Links(words), Type.Body, Theme.TextPrimary, TextAlignmentOptions.Center, true, 6);
+                body.raycastTarget = true;
+                body.gameObject.AddComponent<LinkTap>().Init(body, Open);
+            }
 
             Ui.Spacer(card, Theme.Xxxl);
             W.GoldButton(card, Loc.Or("acceptButton", "ACCEPT"), () =>

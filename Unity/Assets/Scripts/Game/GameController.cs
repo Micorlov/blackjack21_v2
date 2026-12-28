@@ -173,10 +173,13 @@ namespace Blackjack.Game
 
         private SavedGame Snapshot()
         {
-            var s = State;
+            // A finished event is saved as paid, so closing the app on its last result sheet keeps the prize.
+            var s = _eventOver != null && State.Meta.Tournament != null ? WithEventPaid(State, _eventOver) : State;
             return new SavedGame
             {
-                Chips = s.Round.Chips,
+                // The hand itself is not saved, so a save made in the middle of one gives its bets back.
+                Chips = s.Round.Chips + (s.Round.Phase is RoundPhase.Betting or RoundPhase.Settlement ? 0
+                    : s.Round.Hands.Where(h => h.Status != HandStatus.Surrendered).Sum(h => h.Bet)),
                 Stats = s.Round.Stats,
                 History = s.Round.History,
                 Club = s.Club,
