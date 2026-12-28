@@ -172,12 +172,12 @@ namespace Blackjack.Game.UI
             var card = Ui.Card(host, fill, twoLines ? Theme.RadiusMd : Theme.RadiusPill, padding: Ui.Pad(Theme.Sm, Theme.Xxs), stretch: false, name: "Pill");
             card.GetComponent<UnityEngine.UI.VerticalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
             var row = Ui.HStack(card, Theme.Xs, null, TextAnchor.MiddleCenter, false, "Row");
-            Ui.Text(row, name, Type.Caption.WithFont(FontKind.SoraSemiBold), acting ? Theme.PillInk : Theme.Ivory, TextAlignmentOptions.Left, false);
+            Ui.Text(row, name, Type.Caption.WithFont(FontKind.Bold), acting ? Theme.PillInk : Theme.Ivory, TextAlignmentOptions.Left, false);
             if (p.total.Length > 0)
                 Ui.Text(row, p.total, Type.Numeral(14), ToneColour(p.tone, acting), TextAlignmentOptions.Left, false);
             if (twoLines) row = card;
             if (p.note.Length > 0)
-                Ui.Text(row, p.note, Type.Caption.WithFont(FontKind.Sora), acting ? ActingNote : p.tone == Tone.Bad ? Theme.LoseOnPanel : Theme.TextBody,
+                Ui.Text(row, p.note, Type.Caption.WithFont(FontKind.Text), acting ? ActingNote : p.tone == Tone.Bad ? Theme.LoseOnPanel : Theme.TextBody,
                     TextAlignmentOptions.Left, false);
             if (p.delta.Length > 0)
                 Ui.Text(row, p.delta, Type.Numeral(Type.Floor), ToneColour(p.deltaTone, acting), TextAlignmentOptions.Left, false);

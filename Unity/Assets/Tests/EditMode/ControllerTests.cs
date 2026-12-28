@@ -292,6 +292,56 @@ namespace Blackjack.Core.Tests
         }
 
         [Test]
+        public void SkipToMyTurn_playsTheSeatsAtOnce_andHandsTheHeroTheTurn()
+        {
+            _rig = new Rig(seed: 5);
+            var c = _rig.C;
+            c.EnterTable(T.Bronze);
+            // Every seat holds 16 and must hit once (to 18-21); hero 10+7, dealer 10+7.
+            c.UseShoe(T.Stacked("10", "6", "10", "6", "10", "6", "10", "6", "10", "7", "10", "7", "2", "3", "4", "5"));
+            c.PlaceBet(25);
+            c.DealRound();
+            Assert.AreEqual(RoundPhase.Npcs, _rig.Round.Phase);
+
+            c.SkipToMyTurn();
+            Assert.AreEqual(RoundPhase.Playing, _rig.Round.Phase, "no waiting: the hero acts next");
+            Assert.IsTrue(_rig.Round.NpcSeats.All(s => s.Done && s.Cards.Count == 3), "each seat played its turn out by the usual rule");
+
+            c.SkipToMyTurn(); // a second tap after the hand-over changes nothing
+            Assert.AreEqual(RoundPhase.Playing, _rig.Round.Phase);
+            c.PlayerStand();
+            Assert.IsTrue(_rig.AdvanceUntil(() => _rig.Round.Phase == RoundPhase.Settlement));
+        }
+
+        private static void PlayOneHandToTheResult(Rig rig, int bet)
+        {
+            rig.C.PlaceBet(bet);
+            rig.C.DealRound();
+            Assert.IsTrue(rig.AdvanceUntil(() => rig.Round.Phase is RoundPhase.Playing or RoundPhase.Settlement));
+            if (rig.Round.Phase == RoundPhase.Playing) rig.C.PlayerStand();
+            Assert.IsTrue(rig.AdvanceUntil(() => rig.Round.Phase == RoundPhase.Settlement));
+        }
+
+        [Test]
+        public void DealAgainOnTheResult_dealsTheSameStakeInOneTap()
+        {
+            _rig = new Rig(seed: 6);
+            var c = _rig.C;
+            c.Set(s => s with { TutorialDismissed = true });
+            c.EnterTable(T.Bronze);
+            PlayOneHandToTheResult(_rig, 50);
+            var played = _rig.Round.Stats.HandsPlayed;
+
+            c.NextHandAndRebet();
+            Assert.AreNotEqual(RoundPhase.Betting, _rig.Round.Phase, "dealt at once");
+            Assert.AreEqual(50, _rig.Round.LastBet);
+            Assert.IsTrue(_rig.AdvanceUntil(() => _rig.Round.Phase is RoundPhase.Playing or RoundPhase.Settlement));
+            if (_rig.Round.Phase == RoundPhase.Playing) c.PlayerStand();
+            Assert.IsTrue(_rig.AdvanceUntil(() => _rig.Round.Phase == RoundPhase.Settlement));
+            Assert.AreEqual(played + 1, _rig.Round.Stats.HandsPlayed);
+        }
+
+        [Test]
         public void TheDealerRevealsAndDrawsOnItsOwnBeat_notAllAtOnce()
         {
             _rig = new Rig(seed: 4);
@@ -493,95 +543,6 @@ namespace Blackjack.Core.Tests
             Assert.AreEqual(0.0015, (double)_rig.Analytics.LastParameters["value"], 1e-12);
             Assert.AreEqual("USD", _rig.Analytics.LastParameters["currency"]);
             Assert.AreEqual("banner", _rig.Analytics.LastParameters["ad_format"]);
-        }
-
-        [Test]
-        public void BreakAd_comesEveryFewHands_butNeverTwiceInsideTheGap()
-        {
-            _rig = Rig.ReturningPlayer();
-            _rig.Ads.InterstitialReady = true;
-            _rig.C.Set(s => s with { TutorialDismissed = true });
-            for (var i = 1; i < AdPacing.HandsBetween; i++) _rig.C.NextHand();
-            Assert.AreEqual(0, _rig.Ads.InterstitialsShown);
-            _rig.C.NextHand();
-            Assert.AreEqual(1, _rig.Ads.InterstitialsShown);
-
-            for (var i = 0; i < AdPacing.HandsBetween; i++) _rig.C.NextHand();
-            Assert.AreEqual(1, _rig.Ads.InterstitialsShown);
-            _rig.Now += AdPacing.MinGap;
-            _rig.C.NextHand();
-            Assert.AreEqual(2, _rig.Ads.InterstitialsShown);
-        }
-
-        [TestCase(4)]
-        [TestCase(12)]
-        public void BreakAd_skipsFirstLaunchAndResumes_thenCountsHandsAcrossLaunches(int firstLaunchHands)
-        {
-            const string key = "bj_review_sessions";
-            var previous = PlayerPrefs.GetInt(key, -1);
-            PlayerPrefs.DeleteKey(key);
-            try
-            {
-                _rig = new Rig(boot: true);
-                _rig.Ads.InterstitialReady = true;
-                _rig.Ads.RewardedReady = true;
-                _rig.C.Set(s => s with { TutorialDismissed = true });
-                Assert.IsTrue(_rig.C.RewardedOfferAvailable);
-                _rig.C.WatchAdForChips();
-                Assert.AreEqual(1, _rig.C.State.AdRewardsToday);
-                for (var i = 0; i < firstLaunchHands; i++)
-                {
-                    if (i == 3) { _rig.C.OnAppPaused(); _rig.C.OnAppResumed(); }
-                    _rig.C.NextHand();
-                }
-                Assert.AreEqual(0, _rig.Ads.InterstitialsShown);
-                CollectionAssert.DoesNotContain(_rig.Analytics.Events, AnalyticsEvent.BreakAdShown);
-                _rig.Dispose();
-                _rig = new Rig(boot: true, keepPrefs: true);
-                _rig.Ads.InterstitialReady = true;
-                _rig.C.Set(s => s with { TutorialDismissed = true });
-                Assert.AreEqual(0, _rig.Ads.InterstitialsShown, "never on launch");
-                _rig.C.NextHand();
-                Assert.AreEqual(1, _rig.Ads.InterstitialsShown, "only on the next eligible hand");
-            }
-            finally
-            {
-                if (previous < 0) PlayerPrefs.DeleteKey(key);
-                else PlayerPrefs.SetInt(key, previous);
-            }
-        }
-
-        [Test]
-        public void BreakAd_opensOnTheNextHandTap_atOnce_withNoDelayAndNoInputBlock()
-        {
-            _rig = Rig.ReturningPlayer();
-            _rig.Ads.InterstitialReady = true;
-            _rig.C.Set(s => s with { TutorialDismissed = true });
-            for (var i = 1; i < AdPacing.HandsBetween; i++) _rig.C.NextHand();
-            Assert.AreEqual(0, _rig.Ads.InterstitialsShown);
-            _rig.C.NextHand();
-            Assert.AreEqual(1, _rig.Ads.InterstitialsShown, "shown in the same tap, as in 1.8.5");
-        }
-
-        [Test]
-        public void NextHand_withNoAdDue_isNotDelayed()
-        {
-            _rig = Rig.ReturningPlayer();
-            _rig.Ads.InterstitialReady = true;
-            _rig.C.Set(s => s with { TutorialDismissed = true });
-            _rig.C.NextHand();
-        }
-
-        [Test]
-        public void BreakAd_withNothingLoaded_isShownOnceOneIs()
-        {
-            _rig = Rig.ReturningPlayer();
-            _rig.C.Set(s => s with { TutorialDismissed = true });
-            for (var i = 0; i < AdPacing.HandsBetween; i++) _rig.C.NextHand();
-            Assert.AreEqual(0, _rig.Ads.InterstitialsShown);
-            _rig.Ads.InterstitialReady = true;
-            _rig.C.NextHand();
-            Assert.AreEqual(1, _rig.Ads.InterstitialsShown);
         }
 
         [Test]

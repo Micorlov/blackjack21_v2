@@ -10,6 +10,18 @@ namespace Blackjack.Core.Tests
         private static RoundState Win() => Settlement.Settle(T.Playing(975, 25, "10", "10"), T.Names);
 
         [Test]
+        public void ClubProgressSavedBeforeNewRoomsKeepsItsWins()
+        {
+            var json = Newtonsoft.Json.Linq.JObject.Parse(SavedGameJson.ToJson(new SavedGame { Club = new ClubProgress { Xp = 340, Bank = 75 } }));
+            json["club"]["RoomWins"] = new Newtonsoft.Json.Linq.JArray(5, 4, 3, 2, 1);
+            var club = SavedGameJson.FromJson(json.ToString()).Club;
+            Assert.AreEqual(340, club.Xp);
+            Assert.AreEqual(75, club.Bank);
+            Assert.AreEqual(TableCatalog.Tables.Length, club.RoomWins.Length);
+            CollectionAssert.AreEqual(new[] { 5, 4, 3, 2, 1, 0 }, club.RoomWins.Take(6));
+        }
+
+        [Test]
         public void GoalsPassRoomAndStreakPayOnceAndSurviveMidnight()
         {
             var p = new ClubProgress();

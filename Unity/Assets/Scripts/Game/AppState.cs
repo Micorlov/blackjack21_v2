@@ -8,6 +8,10 @@ namespace Blackjack.Game
 
     public enum StatsTab { Recent, AllTime }
 
+    public enum LobbyTab { Tables, Events }
+
+    public enum RewardsTab { Missions, Season, Achievements }
+
     public sealed record ChatMessage(string Name, string Text, long Id);
 
     /// <summary>
@@ -35,6 +39,8 @@ namespace Blackjack.Game
         public LeaderboardPeriod LeaderboardPeriod { get; init; } = LeaderboardPeriod.AllTime;
         public string FriendCodeInput { get; init; } = "";
         public StatsTab StatsTab { get; init; } = StatsTab.Recent;
+        public LobbyTab LobbyTab { get; init; } = LobbyTab.Tables;
+        public RewardsTab RewardsTab { get; init; } = RewardsTab.Missions;
 
         public ClubProgress Club { get; init; } = new ClubProgress();
         public bool FourColorDeck { get; init; }
@@ -99,6 +105,7 @@ namespace Blackjack.Game
         public long FirstSeenAtMs { get; init; }
         public string EveningGiftKey { get; init; } = "";
         public bool NotifPermissionAsked { get; init; }
+        public MetaProgress Meta { get; init; } = new MetaProgress();
 
         public int Chips => Round.Chips;
     }

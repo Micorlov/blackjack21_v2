@@ -8,8 +8,9 @@ namespace Blackjack.Game.UI
 {
     /// <summary>
     /// A TextMeshPro label that reads right-to-left languages correctly. uGUI's TMP neither shapes Arabic nor
-    /// reorders bidirectional text, so in Arabic this shapes letters, breaks the paragraph into lines
-    /// itself (in reading order) and reorders each line for display. Everything else uses plain TMP.
+    /// reorders bidirectional text, so in Hebrew/Arabic this shapes letters, breaks the paragraph into lines
+    /// itself (in reading order) and reorders each line for display; so does a Hebrew or Arabic name on a screen in
+    /// another language. Everything else uses plain TMP.
     /// Assign <see cref="text"/> as usual — it holds the logical string.
     /// </summary>
     public sealed class UiText : TextMeshProUGUI
@@ -49,15 +50,17 @@ namespace Blackjack.Game.UI
         protected override void OnRectTransformDimensionsChange()
         {
             base.OnRectTransformDimensionsChange();
-            if (!Loc.IsRtl || textWrappingMode != TextWrappingModes.Normal) return;
+            if (textWrappingMode != TextWrappingModes.Normal || !Reorders) return;
             var width = rectTransform.rect.width;
             if (Mathf.Abs(width - _wrappedAt) < 0.5f) return;
             Reflow();
         }
 
+        private bool Reorders => _logical.IndexOf('<') < 0 && (Loc.IsRtl || Bidi.ContainsRtl(_logical));
+
         private void Reflow()
         {
-            if (!Loc.IsRtl || _logical.IndexOf('<') >= 0)
+            if (!Reorders)
             {
                 base.text = _logical;
                 return;
@@ -71,8 +74,8 @@ namespace Blackjack.Game.UI
             var width = rectTransform.rect.width;
             _wrappedAt = width;
             base.text = textWrappingMode == TextWrappingModes.Normal && width > 1f
-                ? string.Join("\n", Wrap(shaped, width).Select(Bidi.Visual))
-                : Bidi.Visual(shaped);
+                ? string.Join("\n", Wrap(shaped, width).Select(line => Bidi.Visual(line, Loc.IsRtl)))
+                : Bidi.Visual(shaped, Loc.IsRtl);
         }
 
         // Greedy line breaking on spaces, in logical order, using TMP's own measurement of an unwrapped line.

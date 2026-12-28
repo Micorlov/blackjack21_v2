@@ -172,7 +172,7 @@ namespace Blackjack.Game.UI
             disc.MinSize(BadgeDisc, BadgeDisc);
             disc.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
             Ui.Text(disc, total, Type.Numeral(20), Theme.PillInk, TextAlignmentOptions.Center, false);
-            Ui.Text(row, label, new TextStyle(14, FontKind.SoraSemiBold), Theme.Ivory, TextAlignmentOptions.Left, false);
+            Ui.Text(row, label, new TextStyle(14, FontKind.Bold), Theme.Ivory, TextAlignmentOptions.Left, false);
         }
 
         private static void BuildSplitLabels(RectTransform host, RoundState r, FeltMetrics m)
@@ -183,7 +183,7 @@ namespace Blackjack.Game.UI
                 var row = FeltBits.Pill(host, lit ? Theme.Gold : FeltBits.PillFill, out var root, lit ? (Color?)null : Theme.Gold.WithAlpha(0.45f), "Hand" + i);
                 root.At(m.CentreX + (i == 0 ? -SplitOffset : SplitOffset), m.Y(FeltMetrics.SplitLabelTop));
                 var ink = lit ? Theme.PillInk : Theme.Ivory;
-                Ui.Text(row, Loc.T("handNumber", ("n", i + 1)), new TextStyle(13, FontKind.SoraSemiBold), ink, TextAlignmentOptions.Left, false);
+                Ui.Text(row, Loc.T("handNumber", ("n", i + 1)), new TextStyle(13, FontKind.Bold), ink, TextAlignmentOptions.Left, false);
                 Ui.Text(row, BlackjackRules.HandValue(r.Hands[i].Cards).ToString(), Type.Numeral(16), ink, TextAlignmentOptions.Left, false);
             }
         }
@@ -200,7 +200,7 @@ namespace Blackjack.Game.UI
                 var label = FeltBits.Pill(host, Theme.Gold, out var labelRoot, null, "YourBet", Theme.Md, Theme.Xs);
                 labelRoot.At(m.CentreX, m.Y(FeltMetrics.HeroCardsTop) + Theme.Space48);
                 Ui.Text(label, "$" + TableCatalog.FormatChips(r.Bet), Type.Numeral(20), Theme.PillInk, TextAlignmentOptions.Left, false);
-                Ui.Text(label, Loc.T("heroYourBet"), new TextStyle(14, FontKind.SoraSemiBold), Theme.PillInk, TextAlignmentOptions.Left, false);
+                Ui.Text(label, Loc.T("heroYourBet"), new TextStyle(14, FontKind.Bold), Theme.PillInk, TextAlignmentOptions.Left, false);
                 Spot(host, m.CentreX, y - Theme.Xl, BigRingWidth, BigRingHeight, r.Bet, true);
                 return;
             }

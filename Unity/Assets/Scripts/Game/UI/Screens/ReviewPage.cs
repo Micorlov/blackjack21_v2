@@ -11,11 +11,8 @@ namespace Blackjack.Game.UI
     /// <summary>Two stacked pages keep the filter and scroll position while reviewing a round.</summary>
     public static class ReviewPage
     {
-        internal static string Room(string key) => Loc.T(key switch
-        {
-            "bronze" => "gameBronzeTable", "silver" => "gameSilverTable", "vip" => "gameVipTable",
-            "trio" => "gameTrioTable", _ => "gameHeadsUpTable",
-        });
+        internal static string Room(string key) =>
+            (TableCatalog.ByKey(key) ?? GameEvents.ByKey(key)?.Table) is { } table ? LobbyScreen.TitleOf(table) : "";
 
         private static string Amount(long n) => (n < 0 ? "−$" : n > 0 ? "+$" : "$") + TableCatalog.FormatChips(Math.Abs(n));
         private static Color Ink(long n) => n < 0 ? Theme.LoseLight : n > 0 ? Theme.Win : Theme.Ivory;
@@ -24,7 +21,7 @@ namespace Blackjack.Game.UI
         {
             var page = Ui.VStack(safe, Theme.Md, Ui.Pad(Theme.Lg, Theme.Md)).Fill();
             var header = Ui.HStack(page, Theme.Md);
-            W.CircleIconButton(header, "chevron_left", close, iconColor: Theme.Gold);
+            W.IconButton(header, "chevron_left", close);
             Ui.Text(header, title, Type.H2, Theme.Ivory).rectTransform.FlexW();
             return page;
         }
@@ -124,8 +121,7 @@ namespace Blackjack.Game.UI
                     controls.Update(index.ToString(), host =>
                     {
                         var row = Ui.HStack(host, Theme.Sm);
-                        W.CircleIconButton(row, "chevron_left",
-                            () => Go(index - 1), iconColor: Theme.Gold, ring: Theme.BorderStrong)
+                        W.IconButton(row, "chevron_left", () => Go(index - 1))
                             .GetComponent<Pressable>().Interactable = index > 0;
                         var step = Ui.VStack(row, Theme.Xs).FlexW();
                         var label = Loc.T(frame.Step switch
@@ -138,8 +134,7 @@ namespace Blackjack.Game.UI
                         Ui.Text(step, label, Type.Title, Theme.Gold, TextAlignmentOptions.Center);
                         Ui.Text(step, $"{index + 1} / {frames.Count}", Type.Caption, Theme.TextMuted, TextAlignmentOptions.Center);
                         var end = index == frames.Count - 1;
-                        W.CircleIconButton(row, end ? "replay" : "chevron_right", () => Go(end ? 0 : index + 1),
-                            iconColor: Theme.Gold, ring: Theme.Gold).name = "ReviewNext";
+                        W.IconButton(row, end ? "replay" : "chevron_right", () => Go(end ? 0 : index + 1)).name = "ReviewNext";
                         var progress = Ui.HStack(host, Theme.Xs);
                         for (int i = 0; i < frames.Count; i++)
                             Ui.Box(progress, i <= index ? Theme.Gold : Theme.Border, Theme.Xxs).rectTransform.Size(null, Theme.Xs).FlexW();
@@ -197,7 +192,7 @@ namespace Blackjack.Game.UI
             {
                 var totals = string.Join(" / ", review.Hands.Select(h => BlackjackRules.HandValue(h.Cards)));
                 var detail = $"{Loc.T("orderYou")} {totals}   ·   Maya {BlackjackRules.HandValue(review.Dealer)}";
-                W.SeatButton(host, Loc.T("clubShare"), null, W.Finish.Felt,
+                W.SeatButton(host, Loc.T("clubShare"), null, W.Finish.Wood,
                     () => ClubPage.ShareCard(game, $"{Room(review.Table)}  #{review.Number}", Amount(review.Net), detail),
                     height: W.SeatButtonShort, name: "ShareRound");
             }

@@ -1,5 +1,4 @@
 using System;
-using System.Linq;
 using Blackjack.Core;
 using TMPro;
 using UnityEngine;
@@ -7,7 +6,10 @@ using UnityEngine.UI;
 
 namespace Blackjack.Game.UI
 {
-    /// <summary>Account, avatar, language, sound, notifications, privacy, help and about.</summary>
+    /// <summary>
+    /// The settings on one short page: the account, the switches a player reaches for, and a row into each longer list
+    /// (<see cref="SettingsPages"/>: language, notifications, privacy, about).
+    /// </summary>
     public sealed class SettingsScreen : ScreenView
     {
         private const string VideoPokerUrl =
@@ -20,99 +22,47 @@ namespace Blackjack.Game.UI
 
         public override void Build(RectTransform parent)
         {
-            Root = Ui.Node("Settings", parent).Fill();
-            var scroll = W.Scroll(Root, Ui.Pad(20, 20, 20, 24), 0, true, false, out var sr);
-            scroll.Fill();
+            Root = Ui.VStack(parent, 0, null, TextAnchor.UpperLeft, true, "Settings").Fill();
+            SettingsPages.Head(Root, Loc.T("settingsTitle"), G.GoLobby);
+            var scroll = W.Scroll(Root, Ui.Pad(Theme.Lg, Theme.Xs, Theme.Lg, Theme.Xxl), 0, true, false, out var sr);
+            scroll.Flex();
             _body = new Dyn(Ui.VStack(sr.content, 0, null, TextAnchor.UpperLeft, true, "Body"));
         }
 
         public override void Refresh(AppState s)
         {
-            var sig = $"{s.SignedIn}|{s.DisplayName}|{s.AvatarColor}|{s.LanguageOverride}|{s.HapticsOn}{s.SoundOn}{s.VoiceOn}{s.Club.Coach}{s.FourColorDeck}{s.TurnTimerOn}{s.Round.ComebackOn}"
-                      + $"{s.NotifSocial}{s.NotifLeaderboard}{s.NotifDaily}{s.AnalyticsOn}{G.AnalyticsCollecting}{G.Services.Ads.PrivacyOptionsRequired}|{s.HeroUid}|{Loc.Code}";
+            var sig = $"{s.SignedIn}|{s.DisplayName}|{s.AvatarColor}|{s.Meta.Level}|{s.LanguageOverride}|{s.HapticsOn}{s.SoundOn}{s.VoiceOn}{s.Club.Coach}{s.FourColorDeck}{s.TurnTimerOn}{s.Round.ComebackOn}|{Loc.Code}";
             _body.Update(sig, host => Build(host, s));
         }
 
         private void Build(RectTransform host, AppState s)
         {
-            W.ScreenTitle(host, Loc.T("settingsTitle"));
-            W.SectionLabel(host, Loc.T("settingsSectionAccount"));
             Account(host, s);
-            Ui.Spacer(host, 16);
+            Ui.Spacer(host, Theme.Md);
 
-            W.SectionLabel(host, Loc.T("settingsSectionAvatarColor"));
-            AvatarColors(host, s);
-            Ui.Spacer(host, 16);
-
-            W.SectionLabel(host, Loc.T("settingsSectionLanguage"));
-            Languages(host, s);
-            Ui.Spacer(host, 16);
-
-            W.SectionLabel(host, Loc.T("settingsSectionSoundHaptics"));
             Toggles(host,
-                (Loc.T("hapticsLabel"), s.HapticsOn, G.ToggleHaptics, null, true),
                 (Loc.T("soundEffectsLabel"), s.SoundOn, G.ToggleSound, null, true),
-                (Loc.T("voiceCalloutsLabel"), s.VoiceOn, G.ToggleVoice,
-                    s.SoundOn ? Loc.T("voiceCalloutsSublabel") : Loc.T("voiceCalloutsDisabledReason"), s.SoundOn));
-            Ui.Spacer(host, 16);
-
-            W.SectionLabel(host, Loc.T("settingsSectionTable"));
-            Toggles(host,
+                (Loc.T("voiceCalloutsLabel"), s.VoiceOn, G.ToggleVoice, s.SoundOn ? null : Loc.T("voiceCalloutsDisabledReason"), s.SoundOn),
+                (Loc.T("hapticsLabel"), s.HapticsOn, G.ToggleHaptics, null, true),
                 (Loc.T("clubCoach"), s.Club.Coach, () => G.ChangeClub(c => c with { Coach = !c.Coach }), Loc.T("clubCoachNote"), true),
                 (Loc.T("fourColorDeck"), s.FourColorDeck, G.ToggleFourColorDeck, Loc.T("fourColorHint"), true),
                 (Loc.T("turnTimerLabel"), s.TurnTimerOn, G.ToggleTurnTimer, Loc.T("turnTimerSublabel"), true),
                 (Loc.T("comebackLabel"), s.Round.ComebackOn, G.ToggleComeback, Loc.T("comebackSublabel"), true));
-            Ui.Spacer(host, 16);
+            Ui.Spacer(host, Theme.Md);
 
-            W.SectionLabel(host, Loc.T("settingsSectionNotifications"));
-            Toggles(host,
-                (Loc.T("notifSocialLabel"), s.NotifSocial, G.ToggleNotifSocial, Loc.T("notifSocialSublabel"), true),
-                (Loc.T("notifLeaderboardLabel"), s.NotifLeaderboard, G.ToggleNotifLeaderboard, Loc.T("notifLeaderboardSublabel"), true),
-                (Loc.T("notifDailyLabel"), s.NotifDaily, G.ToggleNotifDaily, Loc.T("notifDailySublabel"), true));
-            Ui.Spacer(host, 16);
-
-            // Its own section: the only switch here that changes what leaves the device.
-            W.SectionLabel(host, Loc.T("settingsSectionPrivacy"));
-            // The switch controls the local opt-in. Regional privacy options can still restrict collection.
-            Toggles(host, (Loc.T("analyticsLabel"), s.AnalyticsOn, () => G.SetAnalytics(!s.AnalyticsOn),
-                Loc.T(s.AnalyticsOn && !G.AnalyticsCollecting ? "analyticsSublabelForm" : "analyticsSublabel"), true));
-            if (G.Services.Ads.PrivacyOptionsRequired)
-            {
-                Ui.Spacer(host, 8);
-                Links(host, null, (Loc.T("privacyChoicesLabel"), Loc.T("privacyChoicesSublabel"), null, (Action)G.Services.Ads.ShowPrivacyOptions));
-            }
-            if (!string.IsNullOrEmpty(s.HeroUid))
-            {
-                Ui.Spacer(host, 8);
-                Links(host, null, (Loc.T("accountIdLabel"), s.HeroUid, null, (Action)(() => CopyAccountId(s.HeroUid))));
-            }
-            Ui.Spacer(host, 8);
-            Links(host, null, (Loc.T("deleteAccountLabel"), Loc.T("deleteAccountSublabel"), null, (Action)ConfirmDeleteAccount));
-            Ui.Spacer(host, 16);
-
-            W.SectionLabel(host, Loc.T("settingsSectionHelp"));
             Links(host, null,
-                (Loc.T("howToPlayLabel"), Loc.T("howToPlaySublabel"), null, (Action)(() => HowToPlaySheet.Show(Overlays))),
-                (Loc.T("replayTutorialLabel"), Loc.T("replayTutorialSublabel", ("count", Tutorial.Rounds)), null, (Action)G.RestartTutorial));
-            Ui.Spacer(host, 16);
+                (Loc.T("settingsSectionLanguage"), SettingsPages.LanguageName(s.LanguageOverride), null, (Action)(() => SettingsPages.Language(G, Overlays))),
+                (Loc.T("settingsSectionNotifications"), null, null, (Action)(() => SettingsPages.Notifications(G, Overlays))),
+                (Loc.T("settingsSectionPrivacy"), null, null, (Action)(() => SettingsPages.Privacy(G, Overlays))),
+                (Loc.T("howToPlayLabel"), null, null, (Action)(() => HowToPlaySheet.Show(Overlays))),
+                (Loc.T("replayTutorialLabel"), Loc.T("replayTutorialSublabel", ("count", Tutorial.Rounds)), null, (Action)G.RestartTutorial),
+                (Loc.T("settingsSectionAbout"), null, null, (Action)(() => SettingsPages.About(Overlays))));
+            Ui.Spacer(host, Theme.Md);
 
-            W.SectionLabel(host, Loc.T("settingsSectionAbout"));
-            Links(host, (Loc.T("versionLabel"), Application.version),
-                (Loc.T("termsOfServiceLabel"), Loc.T("termsOfServiceSublabel"), null, (Action)(() => LegalPage.Show(Overlays, LegalContent.Terms))),
-                (Loc.T("privacyPolicyLabel"), Loc.T("privacyPolicySublabel"), null, (Action)(() => LegalPage.Show(Overlays, LegalContent.Privacy))),
+            Links(host, null,
                 (Loc.T("moreGamesVideoPokerLabel"), Loc.T("moreGamesVideoPokerSublabel"), "style", (Action)OpenVideoPoker),
                 (Loc.T("moreGamesLabel"), Loc.T("moreGamesSublabel"), "style", (Action)OpenMoreGames));
         }
-
-        // The id the deletion-request page asks for when the game cannot be opened: the only thing that identifies this account.
-        private void CopyAccountId(string uid)
-        {
-            G.Services.Platform.SetClipboard(uid);
-            G.ShowToast(Loc.T("accountIdCopied"));
-        }
-
-        private void ConfirmDeleteAccount() => ConfirmDialog.Show(Overlays, Loc.T("deleteAccountTitle"), Loc.T("deleteAccountBody"),
-            Loc.T("deleteAccountConfirm"), () => G.DeleteAccountAndData(), null, true);
 
         private void OpenMoreGames()
         {
@@ -126,32 +76,27 @@ namespace Blackjack.Game.UI
 
         private void Account(RectTransform host, AppState s)
         {
-            var panel = W.Panel(host, Ui.Pad(16), 12);
-            if (!s.SignedIn)
-            {
-                W.GoldButton(panel, Loc.T("signIn"), G.SignInGoogle);
-                return;
-            }
-            var row = Ui.HStack(panel, 10, null, TextAnchor.MiddleLeft, false);
-            var initial = s.DisplayName.Trim().Length == 0 ? "G" : s.DisplayName.Trim().Substring(0, 1).ToUpperInvariant();
-            W.Avatar(row, initial, Theme.AvatarColorOf(s.AvatarColor), 44);
-            var name = Ui.Text(row, s.DisplayName, 17, Theme.TextPrimary, FontKind.SoraBold, TextAlignmentOptions.Left, false);
-            name.Shrink();
-            name.rectTransform.FlexW();
+            var panel = W.Tile(host, Theme.RibbonTop, Theme.RibbonFoot, Ui.Pad(Theme.Lg), Theme.Md, Theme.Gold, "Account");
+            var row = Ui.HStack(panel, Theme.Md, null, TextAnchor.MiddleLeft, false);
+            TopBar.LevelAvatar(row, s, 60);
+            Ui.Text(row, s.DisplayName, Type.H2, Theme.TextPrimary, TextAlignmentOptions.Left, false).Shrink().rectTransform.FlexW();
             // Signing out drops a signed-in player back to guest and leaves the live group: confirm first.
-            W.ActionPill(panel, Loc.T("signOut"), Theme.BorderStrong, Color.clear, Theme.TextPrimary,
-                () => ConfirmDialog.Show(Overlays, Loc.T("signOutConfirmTitle"), Loc.T("signOutConfirmMessage"), Loc.T("signOut"), G.SignOutUser,
-                    null, true), 17, 0, 16);
+            if (s.SignedIn)
+                W.LightButton(row, Loc.T("signOut"), () => ConfirmDialog.Show(Overlays, Loc.T("signOutConfirmTitle"), Loc.T("signOutConfirmMessage"), Loc.T("signOut"), G.SignOutUser, null, true));
+            else W.GoldButton(panel, Loc.T("signIn"), G.SignInGoogle);
+            Ui.Text(panel, Loc.T("settingsSectionAvatarColor"), Type.BodySm, Theme.TextPrimary);
+            AvatarColors(panel, s);
         }
 
         private void AvatarColors(RectTransform host, AppState s)
         {
-            var panel = W.Panel(host, Ui.Pad(16), 0);
-            var row = Ui.HStack(panel, 12, null, TextAnchor.MiddleLeft, false);
+            // Flexible gaps instead of a fixed 12: six 48-unit targets plus fixed gaps were wider than a 400-unit-wide phone.
+            var row = Ui.HStack(host, 0, null, TextAnchor.MiddleLeft, false);
             var selected = Theme.AvatarColorOf(s.AvatarColor);
             foreach (var color in Theme.AvatarSwatches)
             {
                 var c = color;
+                if (row.childCount > 0) Ui.Spacer(row, 0, 1);
                 var isSelected = Mathf.Approximately(c.r, selected.r) && Mathf.Approximately(c.g, selected.g) && Mathf.Approximately(c.b, selected.b);
                 var ring = W.Dot(row, Theme.MinTarget, isSelected ? Theme.TextPrimary : Color.clear);
                 var swatch = W.Dot(ring.transform, Theme.MinTarget - (isSelected ? 6 : 0), c);
@@ -162,40 +107,17 @@ namespace Blackjack.Game.UI
             }
         }
 
-        private void Languages(RectTransform host, AppState s)
+        internal static void Toggles(RectTransform host, params (string label, bool on, Action toggle, string sub, bool enabled)[] rows)
         {
-            Fonts.EnsureAllScripts();
-            Fonts.Prewarm(string.Concat(Loc.Supported.Select(c => Loc.T("languageName" + char.ToUpperInvariant(c[0]) + c.Substring(1)))));
-            var panel = W.Panel(host, Ui.Pad(16, 0), 0);
-            var entries = new System.Collections.Generic.List<(string label, string code)> { (Loc.T("languageSystemDefault"), null) };
-            foreach (var code in Loc.Supported) entries.Add((Loc.T("languageName" + char.ToUpperInvariant(code[0]) + code.Substring(1)), code));
-            for (var i = 0; i < entries.Count; i++)
-            {
-                var (label, code) = entries[i];
-                var selected = s.LanguageOverride == code;
-                var row = Ui.HStack(panel, 8, Ui.Pad(0, 15), TextAnchor.MiddleLeft, false);
-                row.MinSize(null, Theme.MinTarget);
-                var t = Ui.Text(row, label, 17, Theme.TextPrimary, FontKind.SoraSemiBold, TextAlignmentOptions.Left, false);
-                t.rectTransform.FlexW();
-                if (selected) W.Icon(row, "check", 24, Theme.Gold);
-                var pick = code;
-                row.MakePressable(() => G.SetLanguage(pick));
-                row.Ensure<FlatImage>();
-                if (i < entries.Count - 1) W.Divider(panel);
-            }
-        }
-
-        private static void Toggles(RectTransform host, params (string label, bool on, Action toggle, string sub, bool enabled)[] rows)
-        {
-            var panel = W.Panel(host, Ui.Pad(16, 0), 0);
+            var panel = W.Tile(host, Theme.TileTop, Theme.TileFoot, Ui.Pad(Theme.Lg, 0));
             for (var i = 0; i < rows.Length; i++)
             {
                 var r = rows[i];
-                var row = Ui.HStack(panel, 12, Ui.Pad(0, 15), TextAnchor.MiddleLeft, false);
+                var row = Ui.HStack(panel, 12, Ui.Pad(0, 13), TextAnchor.MiddleLeft, false);
                 var col = Ui.VStack(row, 2, null, TextAnchor.MiddleLeft, true);
                 col.FlexW();
-                Ui.Text(col, r.label, 17, Theme.TextPrimary, FontKind.SoraSemiBold, TextAlignmentOptions.TopLeft, true);
-                if (r.sub != null) Ui.Text(col, r.sub, 13, Theme.TextMuted, FontKind.Sora, TextAlignmentOptions.TopLeft, true, 0, 6);
+                Ui.Text(col, r.label, 17, Theme.TextPrimary, FontKind.Bold, TextAlignmentOptions.TopLeft, true);
+                if (r.sub != null) Ui.Text(col, r.sub, 13, Theme.TextMuted, FontKind.Text, TextAlignmentOptions.TopLeft, true, 0, 6);
                 W.Switch(row, r.on, null, r.enabled);
                 // The whole row is the switch's target: a 52x30 knob alone is too small to hit.
                 row.MinSize(null, Theme.MinTarget);
@@ -207,30 +129,30 @@ namespace Blackjack.Game.UI
             }
         }
 
-        private static void Links(RectTransform host, (string label, string value)? info,
+        internal static void Links(RectTransform host, (string label, string value)? info,
             params (string label, string sub, string icon, Action tap)[] rows)
         {
-            var panel = W.Panel(host, Ui.Pad(16, 0), 0);
+            var panel = W.Tile(host, Theme.TileTop, Theme.TileFoot, Ui.Pad(Theme.Lg, 0));
             for (var i = 0; i < rows.Length; i++)
             {
                 var r = rows[i];
-                var row = Ui.HStack(panel, 12, Ui.Pad(0, 15), TextAnchor.MiddleLeft, false);
+                var row = Ui.HStack(panel, 12, Ui.Pad(0, 13), TextAnchor.MiddleLeft, false);
                 row.MinSize(null, Theme.MinTarget);
                 if (r.icon != null) W.Icon(row, r.icon, 22, Theme.Gold);
                 var col = Ui.VStack(row, 2, null, TextAnchor.MiddleLeft, true);
                 col.FlexW();
-                Ui.Text(col, r.label, 17, Theme.TextPrimary, FontKind.SoraSemiBold, TextAlignmentOptions.TopLeft, true);
-                Ui.Text(col, r.sub, 13, Theme.TextMuted, FontKind.Sora, TextAlignmentOptions.TopLeft, true, 0, 6);
-                W.Icon(row, "chevron_right", 22, Theme.TextFaint);
+                Ui.Text(col, r.label, 17, Theme.TextPrimary, FontKind.Bold, TextAlignmentOptions.TopLeft, true);
+                if (r.sub != null) Ui.Text(col, r.sub, 13, Theme.TextMuted, FontKind.Text, TextAlignmentOptions.TopLeft, true, 0, 6);
+                W.Icon(row, Loc.IsRtl ? "chevron_left" : "chevron_right", 22, Theme.TextFaint);
                 row.MakePressable(r.tap);
                 row.Ensure<FlatImage>();
                 if (i < rows.Length - 1 || info.HasValue) W.Divider(panel);
             }
             if (info.HasValue)
             {
-                var row = Ui.HStack(panel, 12, Ui.Pad(0, 15), TextAnchor.MiddleLeft, false);
-                Ui.Text(row, info.Value.label, 17, Theme.TextMuted, FontKind.Sora, TextAlignmentOptions.Left, false).rectTransform.FlexW();
-                Ui.Text(row, info.Value.value, 16, Theme.TextPrimary, FontKind.Mono, TextAlignmentOptions.Right, false);
+                var row = Ui.HStack(panel, 12, Ui.Pad(0, 13), TextAnchor.MiddleLeft, false);
+                Ui.Text(row, info.Value.label, 17, Theme.TextMuted, FontKind.Text, TextAlignmentOptions.Left, false).rectTransform.FlexW();
+                Ui.Text(row, info.Value.value, 16, Theme.TextPrimary, FontKind.Text, TextAlignmentOptions.Right, false);
             }
         }
     }

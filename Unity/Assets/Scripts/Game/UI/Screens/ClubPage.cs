@@ -14,7 +14,7 @@ namespace Blackjack.Game.UI
         {
             var page = Ui.VStack(safe, Theme.Sm, Ui.Pad(Theme.Lg, Theme.Md)).Fill();
             var header = Ui.HStack(page, Theme.Md);
-            W.CircleIconButton(header, "chevron_left", close, iconColor: Theme.Gold);
+            W.IconButton(header, "chevron_left", close);
             Ui.Text(header, title, Type.H2, Theme.Ivory).rectTransform.FlexW();
             W.Scroll(page, Ui.Pad(0, Theme.Sm), Theme.Md, true, false, out var sr).FlexH();
             return sr.content;
@@ -22,7 +22,7 @@ namespace Blackjack.Game.UI
 
         private static RectTransform Button(Transform parent, string label, Action tap, bool gold = false,
             string name = "ClubAction", string sub = null) =>
-            W.SeatButton(parent, label, sub, gold ? W.Finish.Gold : W.Finish.Felt, tap,
+            W.SeatButton(parent, label, sub, gold ? W.Finish.Gold : W.Finish.Wood, tap,
                 height: sub == null ? W.SeatButtonShort : W.SeatButtonTall, name: name);
 
         private static void Note(Transform parent, string text) =>
@@ -35,7 +35,7 @@ namespace Blackjack.Game.UI
         {
             var row = Ui.HStack(parent, Theme.Sm);
             Ui.Text(row, text, Type.Body, Theme.TextPrimary).rectTransform.FlexW();
-            Ui.Text(row, amount, Type.Body.WithFont(FontKind.SoraBold), done ? Theme.Win : Theme.Gold,
+            Ui.Text(row, amount, Type.Body.WithFont(FontKind.Bold), done ? Theme.Win : Theme.Gold,
                 TextAlignmentOptions.Right, false);
         }
 

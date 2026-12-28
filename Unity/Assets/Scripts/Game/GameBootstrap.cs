@@ -1,3 +1,4 @@
+using Blackjack.Core;
 using Blackjack.Game.Services;
 using Blackjack.Game.UI;
 using UnityEngine;
@@ -68,19 +69,24 @@ namespace Blackjack.Game
             Fonts.EnsureScript(Loc.Code);
 
             var app = AppRoot.Attach(UiRoot.Create(), controller);
-            // Ads.Init starts Google's consent form where it is required (EEA, UK, Switzerland), so it waits for ACCEPT.
+            // Ads.Init starts Google's consent form where it is required (EEA, UK, Switzerland), so it waits for acceptance:
+            // on a fresh install the welcome screen's choice is it; a player already past that screen gets ACCEPT.
             void AfterTerms()
             {
                 // Returning players skip onboarding. Ask once without changing their account or opening a table.
-                if (controller.State.Screen == Core.AppScreen.Lobby && !controller.State.AnalyticsChoiceMade)
+                if (controller.State.Screen == AppScreen.Lobby && !controller.State.AnalyticsChoiceMade)
                     app.ShowReportsChoice();
-                services.Ads.Init(controller.InterstitialsAllowed);
+                services.Ads.Init();
             }
-            if (AcceptScreen.Required) app.ShowAccept(AfterTerms); else AfterTerms();
+            if (!AcceptScreen.Required) AfterTerms();
+            else if (controller.State.Screen == AppScreen.Onboarding) AcceptScreen.AcceptOnEntry(services.Ads.Init);
+            else app.ShowAccept(AfterTerms);
 
             // Invite links: handle the one that launched the app, and any that arrive while it runs.
             Application.deepLinkActivated += controller.HandleIncomingLink;
             if (!string.IsNullOrEmpty(Application.absoluteURL)) controller.HandleIncomingLink(Application.absoluteURL);
+
+            if (!AcceptScreen.Required) app.OfferDailyBonus();
 
             Controller = controller;
             return controller;

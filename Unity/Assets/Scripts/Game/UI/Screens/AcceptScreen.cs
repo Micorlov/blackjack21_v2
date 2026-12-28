@@ -1,16 +1,18 @@
+using Blackjack.Game.Services;
 using System;
+using Blackjack.Game.Services;
 using System.Text.RegularExpressions;
 using TMPro;
 using UnityEngine;
-using Blackjack.Game.Services;
 using UnityEngine.EventSystems;
 
 namespace Blackjack.Game.UI
 {
     /// <summary>
-    /// The one-time ACCEPT screen (Terms of Service and Privacy Policy), shown worldwide before anything else. Nothing behind it
-    /// starts until it is accepted: <see cref="AppRoot.ShowAccept"/> holds back the ad and consent SDK (and so Google's consent form
-    /// in the EEA, UK and Switzerland) until ACCEPT is tapped. Accepted once is accepted for good (PlayerPrefs).
+    /// The one-time acceptance of the Terms of Service and Privacy Policy, worldwide. A fresh install accepts on the welcome screen
+    /// (<see cref="AcceptOnEntry"/>); a player who is already past that screen without having accepted gets the ACCEPT screen
+    /// (<see cref="AppRoot.ShowAccept"/>). Either way the ad and consent SDK (and so Google's consent form in the EEA, UK and
+    /// Switzerland) waits for the acceptance. Accepted once is accepted for good (PlayerPrefs).
     /// </summary>
     public static class AcceptScreen
     {
@@ -22,28 +24,43 @@ namespace Blackjack.Game.UI
 
         public static bool Required => PlayerPrefs.GetInt(Pref, 0) == 0;
 
+        private static Action _onEntry;
+
+        /// <summary>
+        /// A fresh install skips this screen: the welcome screen's consent line sits under Play now and Continue with Google,
+        /// so tapping either is the acceptance (<see cref="AcceptNow"/>). <paramref name="accepted"/> runs on that tap.
+        /// </summary>
+        public static void AcceptOnEntry(Action accepted) => _onEntry = accepted;
+
+        /// <summary>Records the acceptance made on the welcome screen and starts what was waiting for it; once only.</summary>
+        public static void AcceptNow()
+        {
+            if (_onEntry == null) return;
+            PlayerPrefs.SetInt(Pref, 1);
+            PlayerPrefs.Save();
+            var accepted = _onEntry;
+            _onEntry = null;
+            accepted();
+        }
+
         public static void Build(RectTransform parent, GameController g, Action accepted)
         {
-            // The step between first_open and the entry choice; without these the funnel cannot show who stops here.
+            // Without these the funnel cannot show who stops here.
             g.Services.Analytics?.LogEvent(AnalyticsEvent.TermsShown);
             var root = Ui.Node("Accept", parent).Fill();
-            var table = Ui.Box(root, Theme.NavSurface, 0, "Table");
+            var table = Ui.Box(root, Theme.ShellBlack, 0, "Table");
             table.rectTransform.Fill();
             table.raycastTarget = true; // swallows every tap behind the screen
-            Ui.Box(root, Color.black.WithAlpha(0.68f), 0, "Dim").rectTransform.Fill();
+            W.Raw(root, Gfx.PageGlow(), "PageGlow").rectTransform.Fill();
 
             var col = Ui.VStack(root, 0, Ui.Pad(Theme.Xl, Theme.Xxl), TextAnchor.MiddleCenter, true, "Column").Fill();
             Ui.Text(col, "Blackjack <color=#" + ColorUtility.ToHtmlStringRGB(Theme.Gold) + ">21</color>", Type.Display, Theme.TextPrimary,
                 TextAlignmentOptions.Center, false);
             Ui.Spacer(col, Theme.Space48);
 
-            var card = Ui.Card(col, Color.black.WithAlpha(0.78f), Theme.RadiusMd, Theme.Gold.WithAlpha(0.6f), 1,
-                Ui.Pad(Theme.Xl, Theme.Xxxl, Theme.Xl, Theme.Xl), 0, true, "Modal");
+            var card = W.Tile(col, Theme.PageLit, Theme.TileFoot, Ui.Pad(Theme.Xl, Theme.Space48, Theme.Xl, Theme.Xl), 0, Theme.Gold, "Modal");
             card.GetComponent<UnityEngine.UI.VerticalLayoutGroup>().childAlignment = TextAnchor.UpperCenter;
-            Ui.Text(card, Loc.Or("acceptTitle", "READY TO PLAY?"), 24, Theme.TextPrimary, FontKind.SoraBold, TextAlignmentOptions.Center, true, 0.05f);
-            Ui.Spacer(card, Theme.Lg);
-            Ui.Box(card, Theme.Gold.WithAlpha(0.35f), 0, "Divider").rectTransform.Size(null, 1);
-            Ui.Spacer(card, Theme.Xl);
+            W.Ribbon((RectTransform)card.parent, Loc.Or("acceptTitle", "READY TO PLAY?"));
 
             var body = Ui.Text(card, Links(Loc.Or("acceptBody",
                 "By tapping ACCEPT, you agree to our [Terms of Service] and acknowledge that our [Privacy Policy] applies.")),
@@ -63,11 +80,11 @@ namespace Blackjack.Game.UI
             Ui.Text(card, Loc.Or("acceptTip", "Tip: Stand on 17 or higher."), Type.BodySm, Theme.TextMuted, TextAlignmentOptions.Center, true);
         }
 
-        // "[a] ... [b]" becomes red underlined links, the first for the Terms and the second for the Privacy Policy.
+        // "[a] ... [b]" becomes gold underlined links, the first for the Terms and the second for the Privacy Policy.
         private static string Links(string text)
         {
             var n = 0;
-            var hex = ColorUtility.ToHtmlStringRGB(Theme.LoseSoft);
+            var hex = ColorUtility.ToHtmlStringRGB(Theme.Gold);
             return Regex.Replace(text, @"\[(.+?)\]", m => $"<link=\"{(n++ == 0 ? "terms" : "privacy")}\"><u><color=#{hex}>{m.Groups[1].Value}</color></u></link>");
         }
 

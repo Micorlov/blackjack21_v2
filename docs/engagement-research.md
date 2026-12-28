@@ -36,7 +36,7 @@ Written 2026-11-17 against branch `feat/1.8.6-consent` (HEAD `54cdb6c`). Researc
 | Play-day streak | one hand per local calendar day extends it; adds +50 per streak day, capped at 5 days (+250) to the claim | `PlayStreak` |
 | Rebuy | below the table minimum, a rebuy to 1,000 every 4 h | `Rebuy` |
 | Rewarded ad | +500 chips, optional, once per hour | `AdReward` |
-| Break (interstitial) ad | after the tutorial, every 5 hands **and** at least 4 min since the last; waits ~1 s after Next Hand, input blocked until it closes | `AdPacing`, `GameController.Ads.cs` |
+| Break (interstitial) ad | removed on 2026-12-25; the banner and the optional rewarded video are the only ads | none |
 | Evening gift (new, 1.8.6) | 20:00 local notification, +500 play chips once per local date, separate from the ladder | `EveningGift`, `GameController.Bonus.cs` |
 | Other local notifications | "daily chips ready", "streak ends tonight" (20:00 if a streak is live and unplayed), friend and overtake alerts | `UnityNotifier`, `GameController.Bonus.cs` |
 | Review prompt (new, 1.8.6) | after a big win, never in the first 24 h, 30-day cooldown, max 3 | `ReviewPrompt` |

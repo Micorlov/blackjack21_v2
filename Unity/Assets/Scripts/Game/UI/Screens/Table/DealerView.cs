@@ -106,7 +106,7 @@ namespace Blackjack.Game.UI
             var outer = (RectTransform)card.parent;
             outer.At(0, 0, new Vector2(0, 1));
             outer.FitContent(true, true);
-            Ui.Text(card, Loc.T("seatDealer"), Type.Caption.WithFont(FontKind.Sora), Theme.TextBody);
+            Ui.Text(card, Loc.T("seatDealer"), Type.Caption.WithFont(FontKind.Text), Theme.TextBody);
             Ui.Text(card, label, Type.Numeral(15), bust ? Theme.LoseOnPanel : Theme.Ivory, TMPro.TextAlignmentOptions.Left, false);
         }
 

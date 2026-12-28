@@ -50,6 +50,12 @@ namespace Blackjack.Core.Tests
         [Test]
         public void Visual_leavesLeftToRightTextAlone() => Assert.AreEqual("Hello 12", Bidi.Visual("Hello 12"));
 
+        [TestCase("Hi \u05D0\u05D1!", "Hi \u05D1\u05D0!")]
+        [TestCase("\u05D0\u05D1 \u05D2 won $25", "\u05D2 \u05D1\u05D0 won $25")]
+        [TestCase("\u05D0\u05D1 12", "12 \u05D1\u05D0")]
+        public void Visual_inALeftToRightParagraph_turnsOnlyTheHebrew(string logical, string visual) =>
+            Assert.AreEqual(visual, Bidi.Visual(logical, false));
+
         [Test]
         public void Visual_reversesAHebrewWord() => Assert.AreEqual("תירבע", Bidi.Visual("עברית"));
 
@@ -81,6 +87,10 @@ namespace Blackjack.Core.Tests
             var visual = Bidi.Visual("אב גד");
             Assert.AreEqual("דג בא", visual);
         }
+
+        [TestCase("\u05D0 1 +20 \u00B7 \u05D1 2 +7", "+7 2 \u05D1 \u00B7 +20 1 \u05D0")]
+        [TestCase("\u05D0 $25 \u2013 $500", "$25 \u2013 $500 \u05D0")]
+        public void Visual_keepsARangeWhole_butNotAListOfPrizes(string logical, string visual) => Assert.AreEqual(visual, Bidi.Visual(logical));
 
         [Test]
         public void Visual_mirrorsBrackets() =>

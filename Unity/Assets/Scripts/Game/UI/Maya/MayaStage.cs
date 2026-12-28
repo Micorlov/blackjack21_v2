@@ -15,7 +15,10 @@ namespace Blackjack.Game.UI
         private const float SilentJokeDuration = 5f;
         public static int Venue(string stake) => stake switch
         {
-            "silver" => 1, "trio" => 2, "vip" => 3, _ => 0
+            "silver" or "club" or "streak" or "double" => 1,
+            "trio" or "gold" or "sprint" => 2,
+            "vip" or "diamond" or "penthouse" or "grand" => 3,
+            _ => 0
         };
 
         private GameController _game;
@@ -83,7 +86,7 @@ namespace Blackjack.Game.UI
                     .rectTransform.PinTop(56, 62);
                 var meet = Ui.Box(logo, Theme.ShellBlack, Theme.RadiusPill, "MeetMaya");
                 meet.rectTransform.PinBottom(38, Theme.Lg, Theme.Xl, Theme.Xl);
-                Ui.Text(meet.transform, Loc.T("meetMaya"), Type.Body.WithFont(FontKind.SoraBold), Theme.Gold, TextAlignmentOptions.Center, false)
+                Ui.Text(meet.transform, Loc.T("meetMaya"), Type.Body.WithFont(FontKind.Bold), Theme.Gold, TextAlignmentOptions.Center, false)
                     .Shrink().rectTransform.Fill(Theme.Sm, 0, Theme.Sm);
             }
             _body = Ui.Node("Maya", root);
@@ -98,7 +101,7 @@ namespace Blackjack.Game.UI
                     W.Dot(dots.transform, 5, Theme.Gold).rectTransform.PinCentre(new Vector2(i * 9, 0), Vector2.one * 5);
             }
             _caption = Ui.Box(root, Theme.ShellBlack.WithAlpha(.96f), Theme.RadiusMd, "Subtitles").rectTransform;
-            _subtitle = Ui.Text(_caption, "", Type.BodySm.WithFont(FontKind.SoraSemiBold), Theme.TextPrimary,
+            _subtitle = Ui.Text(_caption, "", Type.BodySm.WithFont(FontKind.Bold), Theme.TextPrimary,
                 TextAlignmentOptions.Center, true);
             _subtitle.rectTransform.Fill(Theme.Sm, 0, Theme.Sm);
             _caption.gameObject.SetActive(false);

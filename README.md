@@ -1,6 +1,6 @@
 # blackjack21_v2
 
-A Unity (Android) blackjack game with a multi-seat table and a friends race. Five tables, four city backdrops and Maya as the dealer.
+A Unity (Android and iPhone) blackjack game with a multi-seat table and a friends race: big cards, Maya as the dealer, ten tables, six event modes, four city backdrops, and a shop that never asks for money.
 
 > **Contributor rule:** every change to this project must update this file in the same
 > commit. See [CLAUDE.md](CLAUDE.md) for the exact requirements.
@@ -113,20 +113,27 @@ A Unity (Android) blackjack game with a multi-seat table and a friends race. Fiv
   blue shadows. The table rail casts a warm reflection across the felt. The welcome portrait
   background and lobby previews use the same color grading.
 
-- **First-launch ACCEPT screen** (`AcceptScreen`, worldwide, once): "READY TO PLAY?" on the navy welcome screen, with the Terms of
-  Service and Privacy Policy as red underlined links that open `https://blackjack21-v2.web.app/privacy-policy.html` (the
-  site has no separate Terms page, so both links use it; the in-app Terms page still exists in Settings). The game, the ad
-  SDK and therefore Google's consent form (EEA, UK, Switzerland only) wait until ACCEPT is tapped; acceptance is kept in
-  PlayerPrefs (`termsAcceptedV1`), so players who update from an older version see it once too.
-- **Ads through Google AdMob** — an adaptive banner has reserved space below the game. The first launch skips
-  interstitial requests and displays. From the second launch, an interstitial can open on Next Hand after the
-  tutorial and at least **5 hands** across launches, with a **4-minute gap** between ads in a session.
-  Returning from the background does not count as a new launch. Banners and optional videos remain available throughout.
-  Players can choose a video in the lobby or when their stack falls below three minimum bets for **500 extra chips**.
-  Below the table minimum, the video instead offers a **rebuy to 1,000 chips**. A stack of 12 gets 988 chips.
-  The free rebuy remains available on its own four-hour timer. Both video rewards share a **30-minute cooldown**
-  and a cap of **5 per local day**. Only a completed, rewarded view spends a slot. With reports enabled,
-  `ad_reward_earned` records the placement and chips granted. Paid impressions use `ad_paid`.
+- **Terms acceptance, once, worldwide** (`AcceptScreen`). On a fresh install it is the welcome screen itself: the line
+  "By continuing you agree to the Terms & Privacy Policy." with its Terms and Privacy links sits under
+  the reports choice, and tapping either answer is the acceptance — there is no separate screen before the welcome screen.
+  A player who is already past the welcome screen without having accepted (an update from before 1.8.9) gets the ACCEPT
+  screen instead: "READY TO PLAY?" over the dimmed table, with the Terms of Service and Privacy Policy as red underlined links
+  that open `https://blackjack21-v2.web.app/privacy-policy.html` (the site has no separate Terms page, so both links use it;
+  the in-app Terms page still exists in Settings). Either way the ad SDK and therefore Google's consent form (EEA, UK,
+  Switzerland only) wait for the acceptance, so the welcome screen shows no banner; it is kept in PlayerPrefs
+  (`termsAcceptedV1`).
+- **Ads through Google AdMob** — two kinds only: a banner, and a video the player chooses to watch. **No full-screen ad ever
+  opens on its own**: not between hands, mid-hand, on app open or on exit. **Rewarded video for chips:** a card in the Shop, a "+500" button on the home screen while a video can play, and a route in
+  the Out of chips sheet each pay **500 play chips** for a video watched through, with a **30-minute cooldown** and at most
+  **5 per local day** (`AdReward`). **Out of chips means the video and nothing else:** while a video can play, the table's
+  button under the chips and the Out of chips sheet each show one gold "Watch a video for 500 chips" button; the free rebuy,
+  daily bonus and invite routes appear only when no video can play (none loaded, cooling down, or the daily cap is reached),
+  so a player is never left without a way back. **Below the table minimum the video is a rebuy instead**: it tops the stack up to
+  1,000 chips. When the stack falls under **3 minimum bets** between hands, a dismissible sheet offers
+  the same video once per dip ("No thanks" closes it; nothing plays unless tapped). **Banner:** one adaptive banner at the
+  bottom of every screen; the layout reserves its height, so it never covers table buttons, room cards or Settings
+  switches. Each paid impression is logged to Firebase as `ad_paid` with its value. Consent comes first where the law requires it (Google's User Messaging Platform), the Teen ad treatment and
+  rating cap are unchanged, and Settings offers **Privacy choices**. The game simply carries on when no ad is loaded.
 - **Guest play** — Choose **Allow** or **Not now** for optional usage and crash reports.
   Both choices open the coached Bronze table with no bet placed. Google sign-in remains optional in Settings.
   Returning players without a previous choice see the question once in the lobby.
@@ -144,20 +151,42 @@ A Unity (Android) blackjack game with a multi-seat table and a friends race. Fiv
   Short screens reduce the gaps between hands before scaling down the cards.
 - **Cards and chips** use the original blackjack ranks and suits. The deck has a navy back with
   a gold spade. Warm white faces have a fine gold edge, traditional pip counts and illustrated
-  court profiles. Each lobby row shows the city skyline and a chip for the minimum bet.
+  court profiles. A card back chosen in the Club wins over one bought in the shop.
+- **Menus** — every page around the table (lobby, rewards, shop, friends, stats, settings, dialogs) wears the "Private room" look
+  of the poker trainer: near-black pages, gold for the next step, green for the way to a table, condensed headlines and figures.
+  Practice bots and the lobby host have AI-generated portraits, and Settings → About says so. The table itself is Maya's: her
+  portrait, the city behind her, the printed deck and the clay chips. Portrait only
 - **Hero acts last** — every opponent seat (Mia, Jordan, Sam and Priya, right to left across the felt)
   plays before you, then you decide with their busts and totals on the table, then the dealer. A bust,
   surrender or natural on your side goes straight to the dealer; the seats have already played and their
   forfeited bets reach the sweep pot. A dealer natural still ends the hand before anyone acts. The seats
   keep the casino layout (first base on the right of the felt)
-- **Five tables, three seatings** — the lobby lists Bronze ($25-$500), Silver ($100-$1,000) and VIP ($500-$5,000), the
+- **Deal again from the result** — past the three coached hands, the result sheet's button is **DEAL $X AGAIN**: one tap
+  starts the next hand at the same stake (Next Hand, then rebet and deal). A **Change bet** link under it goes to betting
+  as before. The low-chips offer still comes on that tap exactly as on Next Hand; when it opens, nothing
+  is dealt. When the stake no longer fits (stack or table limits) the sheet shows READY FOR NEXT HAND
+- **Skip to my turn** — while the seats before you are playing, a **SKIP TO MY TURN** button under the turn order plays
+  them out at once (same shoe, same hit-below-17 rule as the paced turns, so only the waiting changes) and hands you the
+  turn. The paced turns stay the default; each tap is logged as `seats_skipped`
+- **Menus like the big blackjack apps** (`docs/design-concepts/menus/`) — a bar with the player's level, XP, balance and
+  the settings gear stays over every menu; five tabs with rendered 3D icons and red badges (Shop, Rewards, Home, Friends,
+  Stats). Home has a **Tables / Events** switch over a carousel of pictures: the rooms with their limits, who sits there and a
+  lock until the level opens them, or the events with their hands and top prize. One large green **Play now** goes with the
+  card in the middle, and buttons at the sides open missions, the daily bonus, the season and the free-chips video. A ready daily bonus opens by itself once at launch for a returning player. Popups have a gold frame, a ribbon with their name, an X, and the prize
+  in front of turning rays. Settings is one short page; language, notifications, privacy and about open pages of their own.
+  The table's ⋮ menu holds How to play, Sound effects, Table chat and Leave Table.
+- **Ten tables, four seatings** — the lobby lists Bronze ($25-$500), Silver ($100-$1,000) and VIP ($500-$5,000), the
   classic 5-seat rooms (you plus four opponents, sweep pot), then two smaller rooms: **Trio Table** ($50-$1,000), you plus
   two opponents (Mia and Jordan, first and third base) with the sweep pot, and **Heads-Up** ($100-$2,000), you against the
-  dealer alone with no sweep pot at all (no pill, no pot call-out, no pot line on the result sheet). The hero still acts
+  dealer alone with no sweep pot at all (no pill, no pot call-out, no pot line on the result sheet). Five more rooms:
+  **Corner Table** ($25-$1,000, you and one opponent), **Night Club** ($250-$2,500, five seats), **Gold Table**
+  ($1,000-$10,000, five seats), **Diamond Room** ($2,500-$25,000, you and two opponents) and **Penthouse** ($5,000-$50,000,
+  you against the dealer, no sweep pot). From $1,000 up the tray holds $500 to $25,000 chips, and a stack too small for the
+  room is offered another table instead of a rebuy or a video. The hero still acts
   last among the seats in every room that has any, then the dealer. A room is a `TableStake` with `Opponents` and
-  `SweepPot`; the lobby only ever *recommends* from the classic three. All rooms are open from the start; the lobby cards
-  and a "Table types" section of How to play describe them in all nine languages. Only the classic rooms are reported as
-  friends' table presence (see the Firestore note in the changelog)
+  `SweepPot`; the lobby only ever *recommends* from the classic three. The lobby cards
+  and a "Table types" section of How to play describe them in all nine languages. The five newer rooms are not shown to
+  friends as table presence yet: the deployed `firestore.rules` do not know their keys, so the game reports no room
 - **Turn timer** — your turn stands automatically after 20 seconds, as at a casino table; a gold bar
   and the seconds left sit above the action buttons and turn red for the last five. Each split hand
   gets a fresh clock (hitting does not restart it). The clock never runs on a coached tutorial hand
@@ -249,8 +278,8 @@ A Unity (Android) blackjack game with a multi-seat table and a friends race. Fiv
   ladder: days 1–6 pay +250 chips, day 7 pays +1,000, and the ladder then restarts. A claim made
   within 48 hours of the last one keeps the streak alive; later than that resets it to day 1. The
   last claim time and streak day are persisted (`shared_preferences`) so restarting the app can't
-  re-arm the claim early or forget the streak. The lobby's Daily Bonus card shows the upcoming
-  day's reward and a live "Next in 23h 59m" countdown while on cooldown, and a scheduled local
+  re-arm the claim early or forget the streak. The Shop's Daily bonus card shows the upcoming
+  day's reward, or a live "Next in 23h 59m" countdown while on cooldown (so does the button on the home screen), and a scheduled local
   notification quoting the right amount fires the moment it unlocks — even if the app is closed.
   Honors the Settings → Daily reminder toggle
 - **Rebuy, on a cooldown** — dropping below a table's minimum offers a Rebuy to 1,000 chips, once
@@ -282,12 +311,11 @@ A Unity (Android) blackjack game with a multi-seat table and a friends race. Fiv
   progress is saved, so a relaunch resumes at the right lesson and a player who already has
   hands on the clock is never re-tutored
 - **How to play guide** — a full rules reference (goal, card values, every move, dealer rules,
-  payouts, the sweep pot, chips and limits) in a bottom sheet, reachable from Settings → Help
-  and from "Full rules" on the tutorial card without leaving a hand in progress. Settings → Help
+  payouts, the sweep pot, chips and limits) in a bottom sheet, reachable from Settings, the table's ⋮ menu
+  and from "Full rules" on the tutorial card without leaving a hand in progress. Settings
   also replays the three-hand tutorial
-- **Stats** — this session and all time (hands, wins, win rate, blackjacks, streaks) plus the
+- **Stats** — the player's level, VIP club and next unlock, then this session and all time (hands, wins, win rate, blackjacks, streaks) plus the
   last ten hands as a colour-and-glyph strip
-- **Navy interface** with gold totals, mint action buttons and four tabs for Home, Stats, Friends and Settings.
 - **Sound effects** play for chips, deals, turns, wins, losses, pushes and blackjack.
 - **Dealer voice** — Maya calls each opponent’s first name and final total in seat order,
   for example “Mia, eighteen.” She announces the sweep pot or “No sweep pot” before
@@ -351,7 +379,7 @@ A Unity (Android) blackjack game with a multi-seat table and a friends race. Fiv
   Chinese, Japanese and Arabic (9 locales, `Unity/Assets/Resources/Locales/*.json`). Arabic
   renders right-to-left with letter shaping. The reporting question and buttons
   are translated too. Lobby, social, legal documents and some accessibility copy remain English.
-- **"More games: Video Poker" link** — Settings → About has a row (card icon, "Free video poker,
+- **"More games: Video Poker" link** — Settings has a row (card icon, "Free video poker,
   no ads", translated into all nine languages) that opens the developer's Video Poker game on
   Google Play in the Play app, tagged `utm_source=blackjack21` so those installs can be traced
   back here. If nothing on the device can open the link, a SnackBar says so instead of the tap
@@ -359,6 +387,44 @@ A Unity (Android) blackjack game with a multi-seat table and a friends race. Fiv
 - **Admin panel: time played per player** — `admin.html` shows each player's total time in the
   game (Overview leaderboard, and a sortable column on the Players tab), from foreground time the
   app reports to `leaderboard/{uid}.playSeconds` while usage reports are enabled.
+- **Rewards tab** (`RewardsScreen`: missions, season and achievements, a tab each). The rules
+  are plain C# in `Core/Meta.cs` and `Core/Strategy.cs`; `GameController.Meta.cs` pays the chips and shows the toasts.
+  Everything is saved in the `meta` block of the save blob; a save from before it starts with XP for the hands already
+  played (15 per hand), without paying those levels in one go.
+  - **Daily missions** — three a day, one easy, one medium and one harder, drawn from the local date so they stay the same
+    across launches: play, win, double, make 21, take the sweep pot, split, win chips, play tournament hands, get a blackjack,
+    a 3-win streak, hands at Silver or VIP, win a side bet. A finished mission waits for a tap to claim its chips (200–700)
+    plus 40 XP; a new day starts them over.
+  - **Weekly goal** — 150 hands Monday to Sunday pays 2,000 chips once, automatically.
+  - **XP and levels** — 10 XP a hand, +10 for a win, +15 for a blackjack, +10 for the sweep pot. Level *L* needs 50·L·(L−1)
+    XP in total and pays 100·L chips. **Silver opens at level 3, Night Club 4, VIP 6, Gold 9, Diamond Room 15 and
+    Penthouse 20** (Bronze, Corner, Trio and Heads-Up are open from the start); a locked room shows "Opens at level N" and the lobby never recommends it. The Stats tab says what the next unlock is.
+  - **VIP club** — from the level: Bronze (1–4), Silver (5–9), Gold (10–19, daily bonus +25%), Platinum (20–29, +50%),
+    Diamond (30+, +100%); Silver adds 10%. The daily bonus, its Shop card and its reminder all quote the boosted amount.
+  - **Achievements** — 20, from hands played, wins, blackjacks, sweep pots, win streaks, level, missions, tournaments won
+    and side bets won; each pays 100–3,000 chips once, with a toast, and the tab lists them with progress.
+  - **Season track** — four-week seasons (counted from 5 Jan 2026): every XP point also moves a 15-tier track that pays
+    150–850 chips a tier; the last tier also gives the gold card back. The track restarts with each season.
+  - **Shop** (`ShopScreen`, its own tab) — chips are never sold for money: they come from the rewarded video (+500 chips,
+    30-minute cooldown, 5 a day), the daily bonus and inviting a friend. **Card backs** (blue and green 2,000 chips, black and purple 5,000; emerald
+    at level 10; gold from the season) recolour every card back dealt.
+  - **Events** (`GameEvents.cs`) — six short games on the same engine, each with its own chips and its own plays per day:
+    **Sprint** (5 hands, 800/300/100, 3 a day), **Tournament** (below), **Grand Tournament** (20 hands from 2,500 chips at a
+    $50–$1,000 table, 5,000/2,000/750, once a day), **Duel** (8 hands against one player for 600, 3 a day), **Double Up**
+    (turn 1,000 into 2,000 within 12 hands for 1,000, 3 a day) and **Hot Streak** (each win in a row raises the prize:
+    50/200/500/1,000/2,000; a push is safe, a loss ends it, 3 a day). The table shows the hand, the place or the goal.
+  - **Tournaments** — up to 3 a day: 10 hands against the four practice seats at a $25–$500 table, everyone on a fresh
+    1,000-chip stack while the player's own bankroll waits aside (chips earned meanwhile go to it). Each seat's stack moves
+    by its own hands against the dealer; a stack under the minimum ends the run early. 1st/2nd/3rd pay 2,000/750/250.
+    Leaving the table, or the app closing mid-run, forfeits the prize and returns the bankroll. Tournament chips never reach
+    the friends' race, and the room is reported to Firestore as no room.
+- **Side bets** (betting panel switch, off by default) — Perfect Pairs (mixed 6:1, coloured 12:1, perfect 25:1) and 21+3
+  (flush 5, straight 10, three of a kind 30, straight flush 40, suited three of a kind 100), each staked at the table
+  minimum and settled the moment the cards are dealt, with a toast for a win. They sit out a hand the stack cannot cover.
+- **Hint button** — on the player's turn, "Hint" names the basic-strategy move for this table's rules (multi-deck, dealer
+  stands on all 17s, double after split, late surrender) in a toast. It never plays the move.
+- **Toasts queue** — several rewards from one hand each get their own toast in turn (up to four waiting) instead of
+  replacing each other.
 
 ## Getting Started
 
@@ -392,12 +458,13 @@ Unity/
 │   │                          #   round engine, settlement, progression, RTL (ArabicShaper, Bidi)
 │   ├── Scripts/Game/          # GameController (paced NPC/dealer turns, audio/haptic cues, bonus, social),
 │   │   │                      #   services behind interfaces with Null implementations
-│   │   └── UI/                # runtime UI toolkit + every screen (onboarding, lobby, table, stats,
-│   │                          #   friends, settings), dialogs, overlays, the felt shader view
+│   │   └── UI/                # runtime UI toolkit + every screen (onboarding, lobby, table, shop, rewards,
+│   │                          #   stats, friends, settings), dialogs, overlays, the felt shader view
 │   ├── Scripts/GameFirebase/  # Firebase-backed services, compiled only when FIREBASE_SDK is defined
 │   ├── Scripts/GameAds/       # AdMob service with consent, compiled only when ADMOB_SDK is defined
 │   ├── Scripts/Editor/        # BuildTools (configure + Android build), ProjectSetup, audio import
 │   ├── Resources/             # Locales (9 JSON files), Sfx, Fonts, Maya (including voice)
+│   ├── Resources/             # Locales (10 JSON files), Sfx (+ spoken amounts), Fonts, Portraits, Felt shader
 │   ├── Plugins/Android/       # BlackjackExtras.androidlib: permissions, invite-link intent filter, GoogleIdToken.java (Google account picker)
 │   └── Tests/                 # EditMode (NUnit) and PlayMode (offscreen screenshots)
 ├── tools/                     # install_firebase.sh, install_admob.sh, unpack_unitypackage.py
@@ -415,8 +482,9 @@ its `assets/` and `android/` output paths. The legacy voice generator does not p
 
 - `Unity/Assets/Scripts/Core/` — the rules engine as plain C# (`Blackjack.Core` assembly, no Unity
   references). Every step is a pure function from one immutable `RoundState` to the next; timing is left
-  to the caller (`GameController`).
-- `Unity/Assets/Tests/EditMode/` — 232 NUnit tests (rules, betting, settlement, progression, controller,
+  to the caller (`GameController`). `Meta.cs` holds missions, levels, achievements, the season, card backs and
+  tournaments; `GameEvents.cs` the events and how each one ends and pays; `Strategy.cs` the basic-strategy hint and the side bets.
+- `Unity/Assets/Tests/EditMode/` — 310 NUnit tests (rules, betting, settlement, progression, controller,
   RTL, contrast, turn order, turn timer). `Unity/Assets/Tests/PlayMode/` holds the scenario registry (`Scenarios.cs`), the
   screenshot test (`ScenarioShots`) and the design-rules audit (`RulesAudit` + `rules-baseline.txt`).
 - `Unity/Assets/Scripts/Game/UI/Type.cs` — the type ramp (`Type.Display` … `Type.Caption`, `Type.Numeral`)
@@ -428,15 +496,16 @@ its `assets/` and `android/` output paths. The legacy voice generator does not p
   `FeltMetrics.SeatSlot(i)` places each seat on the curve of the felt in that order (first base on the
   right in every language). The turn clock is `GameController.TurnTimer.cs` (`RoundState.TurnDeadline`)
   and `TurnTimerView` draws it.
-- The Seat's art: `Resources/Shaders/Felt.shader` (room, wood edge, felt, seat arc, leather rail — the
-  rail's curve comes in as `_Rail`), `Game/UI/Gfx.Seat.cs` (cards, chips, chip stacks, tray, shoe,
-  discard holder, the room backdrop with its bokeh, each baked once and cached) and `Game/UI/ArcText.cs`.
-- The felt (`Game/UI/Screens/Table/`): `FeltView` owns the canvas, fixtures and print and lays out
-  `DealerView`, four `SeatView`s (cards on one layer, name pills on a layer above every card) and
+- Private-room art: `Resources/Shaders/Felt.shader` (the rail and the lamp-lit cloth; the room's colours come from
+  `Theme.ClothOf`), `Game/UI/Gfx.Seat.cs` (cards, backs, crowns, chips, portraits, each baked once and cached) and
+  `Game/UI/ArcText.cs`. `W.Portrait`, `W.Face` and `W.HeroPhoto` (`Widgets.cs`) draw the people; `FaceLight`
+  (`Game/UI/Ui.cs`) lights the filled buttons from above.
+- The felt (`Game/UI/Screens/Table/`): `FeltView` owns the canvas, cloth and print and lays out
+  `DealerView`, four `SeatView`s (portrait, cards over its lower half, name and total) and
   `HeroView`; `FeltBits` holds the shared pills, chip stacks, bet rings and glows; `FeltEffects` flies
   chips from each seat's ring to yours, and pins the ribbons and the result float. Every row comes from
   `FeltMetrics` (`Y()`, `X()`, `SeatSlot`). `TablePanels` builds the controls from `W.SeatButton` (gold,
-  leather, felt and loss finishes) and `W.OutlineChip` in `Game/UI/Widgets.Seat.cs`; `TurnTimerView`
+  light, wood and loss finishes) and `W.OutlineChip` in `Game/UI/Widgets.Seat.cs`; `TurnTimerView`
   is the turn row.
 
 Firebase (Auth, Firestore, Analytics, Crashlytics — SDK 13.17.0) is **not committed**: it is ~760 MB of
@@ -624,7 +693,7 @@ build and on a Play-distributed one. If Play's signing key ever changes, repeat 
 | `com.unity.test-framework` | EditMode and PlayMode tests |
 | Firebase Unity SDK 13.17.0 | Auth, Firestore, Analytics, Crashlytics — fetched by `Unity/tools/install_firebase.sh` |
 | External Dependency Manager | Bundled with Firebase; resolves the Android Gradle dependencies of both SDKs |
-| Google Mobile Ads Unity plugin 11.6.0 | AdMob rewarded and interstitial ads, plus consent (UMP) — fetched by `Unity/tools/install_admob.sh` |
+| Google Mobile Ads Unity plugin 11.6.0 | AdMob banner and rewarded ads, plus consent (UMP) — fetched by `Unity/tools/install_admob.sh` |
 | `androidx.credentials` 1.3.0 + `googleid` 1.1.1 | Native Google sign-in: Credential Manager's account picker returns the ID token Firebase signs in with (Gradle dependencies of `BlackjackExtras.androidlib`) |
 | `com.google.android.play:review` 2.0.2 | Google Play in-app review card — a Gradle dependency of `BlackjackExtras.androidlib` |
 
@@ -675,7 +744,17 @@ build and on a Play-distributed one. If Play's signing key ever changes, repeat 
 - `Unity/Assets/Resources/Fonts/` — Sora (Regular/SemiBold/Bold static instances), Instrument Serif
   Italic, Space Mono, and Cinzel Bold (a static 700 instance cut from the OFL variable font in
   `google/fonts`, used only for print on the felt; licence in `Unity/Assets/Licenses/Cinzel-OFL.txt`).
+- `Unity/Assets/Resources/Locales/*.json` — the 10 UI languages (en, he, ar, es, fr, de, pt, ru, ja, zh),
+  416 keys each; `ar` and `he` render right-to-left.
+- `Unity/Assets/Resources/Sfx/` — sound effects and the spoken call-outs (`Sfx/num/` holds the spoken
+  amounts, so adding a clip is just adding the file).
+- `Unity/Assets/Resources/Fonts/` — Hanken Grotesk (Regular, Bold) for reading and Big Shoulders Bold (condensed) for
+  headlines, figures and card ranks; both OFL, licences in `Unity/Assets/Licenses/`.
   OS fonts are added as fallbacks per language.
+- `Unity/Assets/Resources/Portraits/` — AI-generated portraits shared with the blackjack trainer: `emily` (the host),
+  `calder` (the dealer) and `anna`, `ben`, `carla`, `iris` (the practice bots). None is a real person.
+- `Unity/Assets/Resources/Menu/` — the menus' rendered icons, chip piles, ten room pictures and six event pictures, all original, made by
+  `tool/make_menu_art.py` (Blender, run headless; the command is at the top of the script).
 - `Unity/Assets/Icons/` — launcher (adaptive foreground/background, legacy) and notification icons.
 - `hosting/` — `privacy-policy.html` is the Privacy Policy URL the Play listing requires, served at
   `https://blackjack21-v2.web.app/privacy-policy.html`; `delete-account.html` is the account-deletion
@@ -803,8 +882,93 @@ lines show the SDK initialising and the anonymous sign-in.
   "how the sweep pot works", big cards, coached hands) presented by the icon's dealer, and an en-US short and full
   description that open with the twist. The four new shots are labelled AI-generated in Play (they carry the
   icon's AI-made dealer art). Sent for review together with the 1.8.15 rollout, which restarted that review.
+- feat: **five more rooms**: Corner Table, Night Club, Gold Table, Diamond Room and Penthouse, up to $50,000 a hand, each with
+  its own picture, cloth colour (violet, black, teal, royal blue) and opening level; $5,000, $10,000 and $25,000 chips.
+- feat: **five more ways to play** beside the tournament: Sprint, Grand Tournament, Duel, Double Up and Hot Streak, behind a
+  new **Tables / Events** switch on the home screen. The tournament moved there from the side buttons. The rules engine
+  (`RoundEngine`, `Settlement`, `Shoe`) is unchanged; an event only decides when to stop and what to pay.
+- feat: a stack too short for a high-limit room offers "Choose another table"; the "Silver or VIP" mission is now "Silver or
+  higher" and counts the new rooms too.
+- test: `EventTests.cs` plays every event to its end and checks the player's own chips come back with the prize; the new rooms,
+  events and result sheets are in the screenshot scenarios and the rules audit.
+- feat: **new menus, in the manner of the strongest blackjack apps** (what was studied and why: `docs/design-concepts/menus/`).
+  A level and balance bar over every menu, five tabs with rendered icons and badges, rooms as a carousel of pictures, a green
+  Play now, framed popups with a ribbon and an X, and a table menu with How to play, sound, chat and Leave Table. No rule, price,
+  reward or limit changed.
+- feat: **Shop tab** (`ShopScreen`) with every way to free chips and the card backs, moved out of Rewards.
+- feat: Rewards is three pages: missions, season track, achievements (nearest to done first).
+- feat: Settings is one short page; language, notifications, privacy and about have their own (`SettingsPages`). The note
+  about AI portraits moved from the lobby to About.
+- feat: 27 original rendered pictures in `Resources/Menu`, made by `tool/make_menu_art.py`; new texts `tabMissions`,
+  `tabAchievements`, `collect`, `dayN`, `you` in all 10 languages.
+- fix: headlines and buttons in Hebrew, Arabic, Russian, Chinese and Japanese are bold like the Latin ones; they fell back to a
+  thin system font (`Fonts`).
+- feat: the daily bonus popup greets a returning player at launch when the bonus is ready (once per launch, closed with the X).
+- feat: chips fly to the balance and it counts up when a reward is collected or a table was left with a win.
+- test: RulesAudit waits for a fade to end before it reads the screen; a busy machine could catch the table's banner halfway.
+- fix: **Hebrew and Arabic names read correctly on a screen in another language.** They were drawn backwards, and Arabic
+  letters unjoined, in the language list and for any player with such a name (`Bidi`, `UiText`).
+
+### 2026-12-25
+- feat: **the whole game has a new look, "Private room"**, the design of the poker trainer and the blackjack trainer: new
+  table, cards, portraits, buttons, lobby, first screen, dialogs and fonts. It replaces The Seat, including the table art
+  listed further down under this date. Rules, payouts, betting and turn order are unchanged.
+- feat: practice bots, the dealer and the lobby host have AI-generated portraits, with a line in the lobby that says so (new
+  text `aiPortraits` in all 10 languages). Friends keep their initial.
+- feat: each room has its own cloth colour, on the table and on its lobby card.
+- fix: in Hebrew and Arabic a card's rank stays at the left, so a fanned hand never hides it under the next card.
+- refactor: Sora, Instrument Serif, Space Mono and Cinzel are gone; Hanken Grotesk and Big Shoulders replace them.
+- feat: **the table looks like a real one.** The felt has a fine nap and falls into shade beside the padded rail, the leather
+  catches the light and has a grain, the wooden edge has streaks, the shoe shows the deck at its mouth, and chips have a
+  moulded rim and edge spots on top (`Felt.shader`, `Gfx.Seat.cs`).
+- feat: **card backs carry a keyline and a spade medallion**, in every colour the player can choose.
+- feat: **the first screen opens with a blackjack**, an ace and a king, in place of the gold "21" square.
+- feat: gold and leather buttons are lit from above; the leather rim is brighter to keep its 3:1.
+- fix: **cards cast a shadow again.** The shadow's fade ended almost at the card's own edge, so none of it showed.
+- fix: **bet rings are whole ellipses of one even line.** They were cut flat at the left and right and drawn thicker there.
+- fix: chip stacks have smooth edges, and small or turned cards, suits and chips no longer shimmer (mip maps).
+- fix: the crown, tiara and cap on a large J, Q or K no longer touch the suit in the corner.
+- fix: Daily bonus day cells are one size with round dots; the sheets' grip is a short bar again, not a full-width line; Stats
+  tiles line up in equal columns; the leaderboard keeps clear of its tabs and has no stray line under its last row; an
+  outline button's fill reaches its bottom edge and its label sits in the middle.
+- feat: **no more full-screen ads between hands.** The game keeps the banner and the optional video for 500 chips; tapping
+  Next Hand or Deal again never opens an ad. The interstitial unit, its pacing rules (`AdPacing`) and the `break_ad_shown`
+  event are gone. The in-app privacy policy and `hosting/privacy-policy.html` no longer mention that ad (the hosted page is
+  not deployed yet).
+
+### 2026-12-05
+- fix: **a declined EEA/UK/CH consent stays declined** before Google's consent check answers, or when it fails, whatever the phone's region setting says. 1.8.16 (28).
+- fix: **consent-mode defaults in the manifest**: analytics_storage granted, ad_storage, ad_user_data and ad_personalization_signals denied until the game sends the real answer. 1.8.15 (27).
 
 ### 2026-12-03
+- docs: **1.8.14 (26) sent to Play production** (full rollout, en-US release notes; managed publishing off, so it goes live on approval).
+- chore: **bumped to 1.8.14 (26)** for Play: Rewards, tournaments, side bets, Hint, skip-to-turn, deal again, court art.
+- fix: **no empty strip between the tab bar and the banner after a cold start.** The banner's room was sized on the first
+  frame, while the canvas scale was still 1, and refitted only when the banner's height changed, so on a phone whose ad
+  filled at the reserved height the room stayed ~2.8x the banner (`AppRoot.Update` now refits when the scale changes too).
+  The Friends tab's "Group code" box, seen drawn apart on its first open after such a launch, no longer is.
+- fix: **a long dealer hand no longer covers the table-limits placard**; the dealer's cards keep clear of it, as they do of
+  the dealer's total box, and tighten their overlap when room runs out.
+- fix: **a dealer bust is called a bust** in the panel under the felt ("Dealer busts with 22."); it said "Dealer stands on 22."
+- fix: **the table-limits placard's two lines no longer overlap** on a small felt. `TextFloor` raised a one-line label's font
+  but not its fixed line box; it now grows the box with the font.
+- fix: **the felt keeps its size from the first hand on.** The player's own turn (the tallest controls) is measured off
+  screen as soon as a hand is dealt, and the room learned is kept across tables (`TableScreen.MeasureOwnTurn`), so the
+  felt no longer shrinks when your first turn arrives or on the first hand at each new table or tournament.
+- fix: **losing side bets are announced** ("Side bets: no win · -$50"); the stakes used to leave the balance unexplained,
+  since the result sheet counts only the main bet. Side-bet toasts show "$" like every other amount.
+- fix: **the result sheet no longer cuts the felt's balance line in half**; the line steps aside while the sheet (which
+  shows the balance) is up.
+- fix: **Settings' avatar colours fit narrow phones.** Six 48-unit swatches with fixed 12-unit gaps were wider than a
+  ~407-unit screen and pushed every Settings card past the right margin; the gaps are now flexible.
+- feat: **Skip to my turn.** A button during the opponents' turns plays the seats before you at once and gives you the
+  turn; Firebase showed half of new players leaving between hand 1 and hand 10, with ~6-15 s of waiting per hand.
+- feat: **one tap from install to the table.** On a fresh install the separate ACCEPT screen is gone: Play now / Continue
+  with Google on the welcome screen is the acceptance (the consent line and links were already there). Only 53% of
+  first opens reached that choice in Nov 2026. Updaters who never accepted still get the ACCEPT screen.
+- feat: **one tap between hands.** After the coached hands the result sheet deals the same stake again directly
+  (was READY FOR NEXT HAND, then DEAL AGAIN); "Change bet" keeps the old route. Break ads are unchanged.
+- fix: the Settings "More games" row had no Hebrew text (`moreGamesLabel`, `moreGamesSublabel`); it is translated now.
 - fix: **sizes meet Android's guidelines on narrow phones too.** The canvas scaled by screen pixels from a 412×892
   reference, so on a 360 dp phone one unit was only 0.89 dp: 48-unit targets were 42.5 dp and 12-unit text 10.6 sp.
   `DensityFloorScaler` keeps the same scale but never below the display density, so a unit is always at least one dp and
@@ -838,6 +1002,13 @@ lines show the SDK initialising and the anonymous sign-in.
   coloured dot, the balance wears a gold chip, and the ranges use thousands separators ("$100 – $1,000").
 - fix: **the welcome screen's faint spade and diamond are drawn whole**, inside the screen, instead of cut off at the
   edges where they read as stray shapes.
+- feat: **Rewards tab** with daily missions, a weekly goal (150 hands, 2,000 chips), XP and levels (Silver opens at level 3,
+  VIP at 6), a VIP club that raises the daily bonus, 20 achievements, a four-week season track, and a store whose chips
+  come only from a rewarded video, plus card backs bought with chips or earned (`Core/Meta.cs`, `RewardsScreen`).
+- feat: **tournaments** against the practice seats, 10 hands on a fresh 1,000-chip stack, up to 3 a day, prizes 2,000 /
+  750 / 250; the bankroll waits aside and comes back, with the prize, when the run ends.
+- feat: **side bets** (Perfect Pairs and 21+3), off by default, and a **Hint** button that names the basic-strategy move.
+- feat: toasts queue instead of replacing each other.
 
 ### 2026-11-26
 - chore: **bumped to 1.8.12 (24).** Held, not uploaded, until Play's target audience is set to 18+.

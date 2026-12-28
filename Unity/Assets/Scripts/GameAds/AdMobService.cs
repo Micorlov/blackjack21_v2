@@ -10,7 +10,7 @@ using UnityEngine;
 namespace Blackjack.Game.Ads
 {
     /// <summary>
-    /// Google AdMob behind <see cref="IAds"/>: consent first, then one rewarded video and one interstitial kept
+    /// Google AdMob behind <see cref="IAds"/>: consent first, then the banner and one rewarded video kept
     /// loaded. A failed load is retried the next time the game asks, so ads can never hold the game up.
     /// </summary>
     public sealed class AdMobService : IAds
@@ -22,10 +22,7 @@ namespace Blackjack.Game.Ads
         private float _bannerHeight;
         private bool _bannerFailed;
         private DateTime _bannerRetryAt;
-        private InterstitialAd _interstitial;
         private bool _loadingRewarded;
-        private bool _loadingInterstitial;
-        private bool _allowInterstitials;
         private bool _started;
         private bool _consentChecked;
 
@@ -37,30 +34,31 @@ namespace Blackjack.Game.Ads
         /// <summary>
         /// Google consent mode from what UMP recorded: nothing to ask means everything is allowed; once answered, the IAB TCF
         /// purpose consents decide (purpose 1 is storage, 3 and 4 personalisation, 7 measurement); required but unanswered means denied.
-        /// Null until the launch check has run.
+        /// Until the launch check has run, what an earlier launch stored; null when it stored nothing.
         /// </summary>
         public ConsentSignals? Consent
         {
             get
             {
-                if (!_consentChecked) return null;
+                if (!_consentChecked) return StoredConsent();
                 switch (ConsentInformation.ConsentStatus)
                 {
                     case ConsentStatus.NotRequired: return ConsentSignals.AllGranted;
                     case ConsentStatus.Required: return ConsentSignals.AllDenied;
-                    case ConsentStatus.Obtained:
-                        var p = ReadPurposeConsents();
-                        if (p == null) return ConsentSignals.AllDenied;
-                        bool P(int n) => p.Length >= n && p[n - 1] == '1';
-                        return new ConsentSignals(analyticsStorage: P(1), adStorage: P(1), adUserData: P(1) && P(7),
-                            adPersonalization: P(1) && P(3) && P(4));
-                    default: return null;
+                    case ConsentStatus.Obtained: return ConsentSignals.FromPurposes(ReadTcf().purposes);
+                    default: return StoredConsent();
                 }
             }
         }
 
-        /// <summary>The TCF purpose consent string UMP stores in the app's default preferences, e.g. "1010000011"; null when absent.</summary>
-        private static string ReadPurposeConsents()
+        private static ConsentSignals? StoredConsent()
+        {
+            var tcf = ReadTcf();
+            return ConsentSignals.Stored(ConsentInformation.ConsentStatus == ConsentStatus.Required, tcf.gdprApplies, tcf.purposes);
+        }
+
+        /// <summary>The TCF values UMP stores in the app's default preferences; gdprApplies -1 and purposes "" when absent.</summary>
+        private static (int gdprApplies, string purposes) ReadTcf()
         {
 #if UNITY_ANDROID && !UNITY_EDITOR
             try
@@ -69,14 +67,11 @@ namespace Blackjack.Game.Ads
                 using (var activity = player.GetStatic<AndroidJavaObject>("currentActivity"))
                 using (var manager = new AndroidJavaClass("android.preference.PreferenceManager"))
                 using (var prefs = manager.CallStatic<AndroidJavaObject>("getDefaultSharedPreferences", activity))
-                {
-                    var tcf = prefs.Call<string>("getString", "IABTCF_PurposeConsents", "");
-                    return string.IsNullOrEmpty(tcf) ? null : tcf;
-                }
+                    return (prefs.Call<int>("getInt", "IABTCF_gdprApplies", -1), prefs.Call<string>("getString", "IABTCF_PurposeConsents", ""));
             }
-            catch (Exception e) { Debug.LogWarning("Consent: could not read TCF purposes: " + e.Message); }
+            catch (Exception e) { Debug.LogWarning("Consent: could not read TCF values: " + e.Message); }
 #endif
-            return null;
+            return (-1, "");
         }
 
         /// <summary>Device region (ISO 3166-1 alpha-2), the only location signal the game has; empty when unknown.</summary>
@@ -111,9 +106,8 @@ namespace Blackjack.Game.Ads
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void Register() => ServiceFactories.Ads = () => new AdMobService();
 
-        public void Init(bool allowInterstitials)
+        public void Init()
         {
-            _allowInterstitials = allowInterstitials;
             MobileAds.RaiseAdEventsOnUnityMainThread = true;
             // Main-thread callbacks wait for this object, which the SDK only makes when first used. Consent has to answer
             // before that on a fresh install, so without this its callback never arrives and ads never start.
@@ -195,7 +189,6 @@ namespace Blackjack.Game.Ads
             MobileAds.Initialize(_ =>
             {
                 LoadRewarded();
-                LoadInterstitial();
                 LoadBanner();
             });
         }
@@ -219,20 +212,6 @@ namespace Blackjack.Game.Ads
                 _loadingRewarded = false;
                 if (error != null || ad == null) Debug.LogWarning("Rewarded ad did not load: " + error);
                 else { _rewarded = ad; ad.OnAdPaid += v => Paid("rewarded", v); }
-            });
-        }
-
-        private void LoadInterstitial()
-        {
-            if (!_allowInterstitials) return;
-            if (_interstitial != null && !_interstitial.CanShowAd()) { _interstitial.Destroy(); _interstitial = null; }
-            if (!_started || _interstitial != null || _loadingInterstitial) return;
-            _loadingInterstitial = true;
-            InterstitialAd.Load(AdConfig.InterstitialUnit, new AdRequest(), (ad, error) =>
-            {
-                _loadingInterstitial = false;
-                if (error != null || ad == null) Debug.LogWarning("Interstitial ad did not load: " + error);
-                else { _interstitial = ad; ad.OnAdPaid += v => Paid("interstitial", v); }
             });
         }
 
@@ -332,34 +311,6 @@ namespace Blackjack.Game.Ads
                 earned = true;
                 if (closed) Finish();
             });
-        }
-
-        public bool InterstitialReady
-        {
-            get
-            {
-                LoadInterstitial();
-                return _interstitial != null;
-            }
-        }
-
-        public bool ShowInterstitial(Action closed = null)
-        {
-            LoadInterstitial();
-            var ad = _interstitial;
-            _interstitial = null;
-            if (ad == null) return false;
-
-            void Finish()
-            {
-                ad.Destroy();
-                LoadInterstitial();
-                closed?.Invoke();
-            }
-            ad.OnAdFullScreenContentClosed += Finish;
-            ad.OnAdFullScreenContentFailed += _ => Finish();
-            ad.Show();
-            return true;
         }
 
         public bool PrivacyOptionsRequired =>

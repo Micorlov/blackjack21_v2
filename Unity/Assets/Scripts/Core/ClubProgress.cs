@@ -10,7 +10,7 @@ namespace Blackjack.Core
         public int Bank { get; init; }
         public int LastXp { get; init; }
         public int LastPrize { get; init; }
-        public int[] RoomWins { get; init; } = new int[5];
+        public int[] RoomWins { get; init; } = new int[TableCatalog.Tables.Length];
         public int Streak { get; init; }
         public int Day { get; init; }
         public int Rounds { get; init; }

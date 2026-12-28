@@ -202,10 +202,10 @@ namespace Blackjack.Core.Tests
         }
 
         [Test]
-        public void TheHeroHandSitsAboveItsBetAndTheBetAboveTheRail()
+        public void TheHeroHandSitsAboveItsBet_andTheBetStaysOnTheFelt()
         {
             Assert.LessOrEqual(FeltMetrics.HeroCardsTop + FeltMetrics.HeroCardHeight, FeltMetrics.BetTop + 2f);
-            Assert.Less(FeltMetrics.BetTop, FeltMetrics.RailMiddle);
+            Assert.Less(FeltMetrics.HeroBadgeTop, FeltMetrics.HeroCardsTop);
             Assert.Less(FeltMetrics.BalanceTop, FeltMetrics.DesignHeight);
         }
     }

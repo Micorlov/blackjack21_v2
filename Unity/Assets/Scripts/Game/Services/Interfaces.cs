@@ -82,6 +82,13 @@ namespace Blackjack.Game.Services
         public const string TermsShown = "terms_shown";
         public const string TermsAccepted = "terms_accepted";
         public const string EntrySelected = "onboarding_entry_selected";
+        public const string LevelUp = "level_up";
+        public const string MissionClaimed = "mission_claimed";
+        public const string SideBetWon = "side_bet_won";
+        public const string HintShown = "hint_shown";
+        public const string TournamentStarted = "tournament_started";
+        public const string TournamentFinished = "tournament_finished";
+        public const string CardBackChosen = "card_back_chosen";
         public const string OnboardingComplete = "onboarding_complete";
         public const string FirstHand = "first_hand_completed";
         public const string TenHands = "ten_hands_completed";
@@ -102,7 +109,8 @@ namespace Blackjack.Game.Services
         public const string OutOfChips = "out_of_chips";
         public const string ReviewPrompted = "review_prompted";
         public const string AdRewardEarned = "ad_reward_earned";
-        public const string BreakAdShown = "break_ad_shown";
+        /// <summary>The player tapped "Skip to my turn" while the seats before them were playing.</summary>
+        public const string SeatsSkipped = "seats_skipped";
         /// <summary>One paid ad impression with its value. Not "ad_impression": Firebase logs that itself for linked AdMob apps.</summary>
         public const string AdPaid = "ad_paid";
         /// <summary>GA4's recommended name for a completed sign-in.</summary>
@@ -116,22 +124,16 @@ namespace Blackjack.Game.Services
         void Request(Action<bool> completed);
     }
 
-    /// <summary>Full-screen ads. Nothing here may hold the game up: no SDK, no consent or no fill just means no ad.</summary>
+    /// <summary>The banner and the rewarded video. Nothing here may hold the game up: no SDK, no consent or no fill just means no ad.</summary>
     public interface IAds
     {
-        /// <summary>Checks consent and starts the SDK. Only preload interstitials on eligible launches.</summary>
-        void Init(bool allowInterstitials);
+        /// <summary>Checks consent and starts the SDK.</summary>
+        void Init();
 
         bool RewardedReady { get; }
 
         /// <summary>Plays a rewarded video; reports, once it closes, whether it was watched through.</summary>
         void ShowRewarded(Action<bool> done);
-
-        /// <summary>Shows a loaded interstitial; returns false, showing nothing, when there is none. <paramref name="closed"/> runs once it is dismissed or fails.</summary>
-        bool ShowInterstitial(Action closed = null);
-
-        /// <summary>True while an interstitial is loaded and can be shown.</summary>
-        bool InterstitialReady { get; }
 
         /// <summary>The player's answer to Google's consent platform; null until it has answered (or where the SDK is absent).</summary>
         ConsentSignals? Consent { get; }
@@ -139,7 +141,7 @@ namespace Blackjack.Game.Services
         /// <summary>Raised when <see cref="Consent"/> may have changed: after the launch check and after the privacy options form.</summary>
         event Action ConsentChanged;
 
-        /// <summary>Raised when an ad reports its paid value: format ("banner", "interstitial", "rewarded"), value in micros, ISO currency, precision.</summary>
+        /// <summary>Raised when an ad reports its paid value: format ("banner", "rewarded"), value in micros, ISO currency, precision.</summary>
         event Action<string, long, string, string> AdPaid;
 
         /// <summary>Height in screen pixels of the banner docked at the bottom of the screen; 0 while none is showing.</summary>

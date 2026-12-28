@@ -17,15 +17,12 @@ namespace Blackjack.Game.Ads
 
         // Google's public sample units.
         private const string TestBanner = "ca-app-pub-3940256099942544/9214589741";
-        private const string TestInterstitial = "ca-app-pub-3940256099942544/1033173712";
         private const string TestRewarded = "ca-app-pub-3940256099942544/5224354917";
 
         private const string RealBanner = "ca-app-pub-2693008307172998/1350520276";
-        private const string RealInterstitial = "ca-app-pub-2693008307172998/2053614897";
         private const string RealRewarded = "ca-app-pub-2693008307172998/6844721230";
 
         public static string BannerUnit => UseTestAds ? TestBanner : RealBanner;
-        public static string InterstitialUnit => UseTestAds ? TestInterstitial : RealInterstitial;
         public static string RewardedUnit => UseTestAds ? TestRewarded : RealRewarded;
     }
 }

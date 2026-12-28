@@ -28,7 +28,7 @@ namespace Blackjack.Core.Tests
         [Test]
         public void TheNewRoomsAreListedWithTheirStakes()
         {
-            CollectionAssert.AreEqual(new[] { "bronze", "silver", "vip", "trio", "headsup" }, TableCatalog.Tables.Select(t => t.Key));
+            CollectionAssert.AreEqual(new[] { "bronze", "silver", "vip", "trio", "headsup", "duo", "club", "gold", "diamond", "penthouse" }, TableCatalog.Tables.Select(t => t.Key));
             var trio = Room("trio");
             Assert.AreEqual((50, 1000, 2, true), (trio.Min, trio.Max, trio.Opponents, trio.SweepPot));
             var duel = Room("headsup");
@@ -47,6 +47,27 @@ namespace Blackjack.Core.Tests
                 Assert.Greater(t.Max, t.Min, t.Key);
                 Assert.IsNotEmpty(TableCatalog.ChipDenomsFor(t), t.Key);
             }
+        }
+
+        [Test]
+        public void EveryChipTrayReachesItsRoomsLimits_andOnlyDrawableSeatCountsAreUsed()
+        {
+            foreach (var t in TableCatalog.Tables.Concat(GameEvents.All.Select(e => e.Table)))
+            {
+                var denoms = TableCatalog.ChipDenomsFor(t);
+                Assert.AreEqual(0, t.Min % denoms[0], t.Key + ": the minimum can be bet exactly");
+                Assert.LessOrEqual(t.Min / denoms[0], 20, t.Key + ": the minimum takes few chips");
+                Assert.LessOrEqual(denoms.Last(), t.Max, t.Key);
+                CollectionAssert.Contains(new[] { 0, 1, 2, 4 }, t.Opponents, t.Key + ": the felt places these seat counts");
+            }
+        }
+
+        [Test]
+        public void RoomsTheServerDoesNotKnowAreNotSentAsPresence()
+        {
+            Assert.AreEqual("headsup", TableCatalog.PresenceKeyOf(Room("headsup")));
+            Assert.AreEqual("", TableCatalog.PresenceKeyOf(Room("penthouse")), "an unknown key would make the rules refuse the score");
+            Assert.AreEqual("", TableCatalog.PresenceKeyOf(null));
         }
 
         [Test]
@@ -370,7 +391,7 @@ namespace Blackjack.Core.Tests
         [Test]
         public void TheNewRoomsAlwaysSettle_andConserveChips()
         {
-            foreach (var key in new[] { "trio", "headsup" })
+            foreach (var key in new[] { "trio", "headsup", "duo" })
                 for (var seed = 0; seed < 20; seed++)
                 {
                     _rig = new Rig(seed);
@@ -396,7 +417,7 @@ namespace Blackjack.Core.Tests
         }
 
         [Test]
-        public void TheEveningGiftAndAdPacingStillRunInAnyRoom()
+        public void TheEveningGiftStillRunsInAnyRoom()
         {
             _rig = new Rig(seed: 2, boot: true);
             _rig.C.EnterTable(TableCatalog.ByKey("headsup"));

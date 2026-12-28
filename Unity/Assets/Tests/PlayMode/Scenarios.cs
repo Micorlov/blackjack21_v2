@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using Blackjack.Core;
 using Blackjack.Game;
 using Blackjack.Game.UI;
@@ -43,6 +44,19 @@ namespace Blackjack.PlayTests
             TutorialDismissed = tutorialDone,
         };
 
+        /// <summary>A level-4 player partway through the day: one mission ready to claim, one claimed, a card back bought.</summary>
+        private static MetaProgress Progress()
+        {
+            var day = Points.DayKeyOf(DateTime.Now);
+            var target = Missions.ForDay(day)[0].Target;
+            return new MetaProgress
+            {
+                Xp = 720, LevelPaid = 4, MissionDay = day, MissionProgress = new[] { target, 1, 0 }, MissionClaimed = new[] { false, false, false },
+                Achievements = new[] { "hands10", "bj1" }, SeasonIndex = Season.IndexOf(DateTime.Now), SeasonPoints = 520, SeasonTierPaid = 3,
+                OwnedBacks = new[] { "blue" }, CardBack = "blue", WeekKey = WeeklyGoal.KeyOf(DateTime.Now), WeekHands = 64,
+            };
+        }
+
         private static RoundState History() => new RoundState
         {
             Chips = 1475,
@@ -63,7 +77,23 @@ namespace Blackjack.PlayTests
             NpcSeats = new[] { new NpcSeat(25), new NpcSeat(25), new NpcSeat(25), new NpcSeat(25) },
         };
 
-        // ---- The Seat: the ten states of the design reference (docs/design-concepts/the-seat) ----------
+        private static RoundState RoomRound(string key, int chips, int bet)
+        {
+            var stake = TableCatalog.ByKey(key) ?? GameEvents.ByKey(key).Table;
+            return new RoundState
+            {
+                Chips = chips, Stake = stake, Bet = bet,
+                NpcSeats = Enumerable.Range(1, stake.Opponents).Select(i => new NpcSeat(stake.Min * i)).ToArray(),
+            };
+        }
+
+        private static AppState EventTable(string key)
+        {
+            var e = GameEvents.ByKey(key);
+            return Table(RoomRound(key, e.Stack, 100)) with { Meta = Progress() with { Tournament = GameEvents.Start(e, 1475) with { HandsLeft = e.Hands - 3, Wins = 2 } } };
+        }
+
+        // ---- The table states, first drawn for docs/design-concepts/the-seat ----------
 
         private static RoundState SeatRound(RoundPhase phase, IReadOnlyList<Hand> hands, IReadOnlyList<PlayingCard> dealer,
             IReadOnlyList<NpcSeat> seats, int chips = 900, bool holeRevealed = false, int? acting = null) => new RoundState
@@ -160,6 +190,12 @@ namespace Blackjack.PlayTests
                 },
                 LastDailyBonusClaimAt = DateTime.Now.AddHours(-3), DailyBonusStreakDay = 3,
             }),
+            // A high level, a long name and a stack in the millions: the bar over the menus at its fullest.
+            new Scenario("lobby_veteran", () => new AppState
+            {
+                Screen = AppScreen.Lobby, DisplayName = "Alexandria M.", Round = History() with { Chips = 1284500 }, Meta = Progress() with { Xp = 48000 },
+                LastDailyBonusClaimAt = DateTime.Now.AddHours(-3), DailyBonusStreakDay = 6,
+            }, (g, o) => { ((Blackjack.Game.Services.NullAds)g.Services.Ads).RewardedReady = true; g.Force(g.State with { }); }),
             new Scenario("stats_recent", () => new AppState { Screen = AppScreen.Stats, Round = History(), StatsTab = StatsTab.Recent }),
             new Scenario("stats_alltime", () => new AppState { Screen = AppScreen.Stats, Round = History(), StatsTab = StatsTab.AllTime }),
             new Scenario("friends_empty", () => new AppState { Screen = AppScreen.Friends, Round = History() }),
@@ -169,12 +205,28 @@ namespace Blackjack.PlayTests
                 Friends = new[] { new Friend("u1", "Maya T.", 2000, true, 120, 20), new Friend("u2", "Sam R.", 900, false, -30, 5) },
                 LeaderboardPeriod = LeaderboardPeriod.Daily, HeroDailyPoints = 75, HeroDayKey = Points.DayKeyOf(DateTime.Now),
             }),
+            new Scenario("rewards", () => new AppState { Screen = AppScreen.Rewards, Round = History(), Meta = Progress() }),
+            new Scenario("rewards_middle", () => new AppState { Screen = AppScreen.Rewards, Round = History(), Meta = Progress() }, (g, o) => ScrollToEnd.Start(0.5f)),
+            new Scenario("rewards_bottom", () => new AppState { Screen = AppScreen.Rewards, Round = History(), Meta = Progress() }, (g, o) => ScrollToEnd.Start()),
+            new Scenario("rewards_season", () => new AppState { Screen = AppScreen.Rewards, RewardsTab = RewardsTab.Season, Round = History(), Meta = Progress() }),
+            new Scenario("rewards_season_bottom", () => new AppState { Screen = AppScreen.Rewards, RewardsTab = RewardsTab.Season, Round = History(), Meta = Progress() }, (g, o) => ScrollToEnd.Start()),
+            new Scenario("rewards_achievements", () => new AppState { Screen = AppScreen.Rewards, RewardsTab = RewardsTab.Achievements, Round = History(), Meta = Progress() }),
+            new Scenario("rewards_achievements_bottom", () => new AppState { Screen = AppScreen.Rewards, RewardsTab = RewardsTab.Achievements, Round = History(), Meta = Progress() }, (g, o) => ScrollToEnd.Start()),
+            new Scenario("shop", () => new AppState { Screen = AppScreen.Shop, Round = History(), Meta = Progress() }),
+            new Scenario("shop_video_ready", () => new AppState { Screen = AppScreen.Shop, Round = History(), Meta = Progress(), LastDailyBonusClaimAt = DateTime.Now.AddHours(-3) },
+                (g, o) => { ((Blackjack.Game.Services.NullAds)g.Services.Ads).RewardedReady = true; g.Force(g.State with { }); }),
+            new Scenario("shop_bottom", () => new AppState { Screen = AppScreen.Shop, Round = History(), Meta = Progress() }, (g, o) => ScrollToEnd.Start()),
             new Scenario("settings", () => new AppState { Screen = AppScreen.Settings, Round = History() }),
             // The rules hold below the fold too: the audit only reads what is on screen, so scroll there.
             new Scenario("settings_bottom", () => new AppState { Screen = AppScreen.Settings, Round = History() }, (g, o) => ScrollToEnd.Start()),
             new Scenario("settings_middle", () => new AppState { Screen = AppScreen.Settings, Round = History() }, (g, o) => ScrollToEnd.Start(0.45f)),
             new Scenario("settings_signedin", () => new AppState
                 { Screen = AppScreen.Settings, Round = History(), SignedIn = true, DisplayName = "Michael Orlov", SoundOn = false }),
+
+            new Scenario("settings_language", () => new AppState { Screen = AppScreen.Settings, Round = History() }, (g, o) => SettingsPages.Language(g, o)),
+            new Scenario("settings_notifications", () => new AppState { Screen = AppScreen.Settings, Round = History() }, (g, o) => SettingsPages.Notifications(g, o)),
+            new Scenario("settings_privacy", () => new AppState { Screen = AppScreen.Settings, Round = History(), HeroUid = "k3Jd92mXqLw8TtB1" }, (g, o) => SettingsPages.Privacy(g, o)),
+            new Scenario("settings_about", () => new AppState { Screen = AppScreen.Settings, Round = History() }, (g, o) => SettingsPages.About(o)),
 
             new Scenario("table_betting", () => Table(Betting())),
             new Scenario("table_betting_coach", () => Table(Betting(), tutorialDone: false)),
@@ -242,6 +294,33 @@ namespace Blackjack.PlayTests
             new Scenario("dialog_daily_bonus",
                 () => new AppState { Screen = AppScreen.Lobby, Round = History(), DailyBonusStreakDay = 3, LastDailyBonusClaimAt = DateTime.Now.AddHours(-30) },
                 (g, o) => DailyBonusDialog.Show(g, o)),
+            new Scenario("dialog_daily_bonus_claimed",
+                () => new AppState { Screen = AppScreen.Lobby, Round = History(), DailyBonusStreakDay = 6, LastDailyBonusClaimAt = DateTime.Now.AddHours(-3) },
+                (g, o) => DailyBonusDialog.Show(g, o)),
+            new Scenario("dialog_tournament", () => new AppState { Screen = AppScreen.Lobby, Round = History(), Meta = Progress() }, (g, o) => EventDialog.Show(g, o, GameEvents.ByKey("tournament"))),
+            new Scenario("dialog_event_duel", () => new AppState { Screen = AppScreen.Lobby, LobbyTab = LobbyTab.Events, Round = History(), Meta = Progress() }, (g, o) => EventDialog.Show(g, o, GameEvents.ByKey("duel"))),
+            new Scenario("dialog_event_double", () => new AppState { Screen = AppScreen.Lobby, LobbyTab = LobbyTab.Events, Round = History(), Meta = Progress() }, (g, o) => EventDialog.Show(g, o, GameEvents.ByKey("double"))),
+            new Scenario("dialog_event_streak", () => new AppState { Screen = AppScreen.Lobby, LobbyTab = LobbyTab.Events, Round = History(), Meta = Progress() }, (g, o) => EventDialog.Show(g, o, GameEvents.ByKey("streak"))),
+            new Scenario("de_dialog_event_streak", () => new AppState { Screen = AppScreen.Lobby, LobbyTab = LobbyTab.Events, Round = History(), Meta = Progress() }, (g, o) => EventDialog.Show(g, o, GameEvents.ByKey("streak")), "de"),
+            new Scenario("dialog_tournament_result", () => new AppState { Screen = AppScreen.Lobby, Round = History() }, (g, o) => EventResultDialog.Show(o, new EventResult(GameEvents.ByKey("tournament"), 1, 2000, 6))),
+            new Scenario("dialog_event_missed", () => new AppState { Screen = AppScreen.Lobby, Round = History() }, (g, o) => EventResultDialog.Show(o, new EventResult(GameEvents.ByKey("double"), 2, 0, 3))),
+            new Scenario("dialog_streak_result", () => new AppState { Screen = AppScreen.Lobby, Round = History() }, (g, o) => EventResultDialog.Show(o, new EventResult(GameEvents.ByKey("streak"), 2, 500, 3))),
+            // The rooms and the event cards past the first one on the carousel, and the cloths and trays that came with them.
+            new Scenario("lobby_events", () => new AppState { Screen = AppScreen.Lobby, LobbyTab = LobbyTab.Events, DisplayName = "Michael", Round = History(), Meta = Progress() }),
+            new Scenario("lobby_event_running", () => new AppState { Screen = AppScreen.Lobby, LobbyTab = LobbyTab.Events, DisplayName = "Michael", Round = History(), Meta = Progress() with { Tournament = GameEvents.Start(GameEvents.ByKey("double"), 1475) } }),
+            new Scenario("rtl_ar_lobby_events", () => new AppState { Screen = AppScreen.Lobby, LobbyTab = LobbyTab.Events, DisplayName = "Michael", Round = History(), Meta = Progress() }, null, "ar"),
+            new Scenario("de_lobby_events", () => new AppState { Screen = AppScreen.Lobby, LobbyTab = LobbyTab.Events, DisplayName = "Michael", Round = History(), Meta = Progress() }, null, "de"),
+            new Scenario("table_duo", () => Table(RoomRound("duo", 1250, 100))),
+            new Scenario("table_club", () => Table(RoomRound("club", 9000, 750))),
+            new Scenario("table_gold", () => Table(RoomRound("gold", 64000, 6500))),
+            new Scenario("table_diamond", () => Table(RoomRound("diamond", 180000, 17500))),
+            new Scenario("table_penthouse", () => Table(RoomRound("penthouse", 640000, 50000))),
+            new Scenario("table_gold_short", () => Table(RoomRound("gold", 400, 0))),
+            new Scenario("table_event_place", () => EventTable("sprint")),
+            new Scenario("table_event_target", () => EventTable("double")),
+            new Scenario("table_event_streak", () => EventTable("streak")),
+            new Scenario("ru_table_event_place", () => EventTable("grand"), null, "ru"),
+            new Scenario("sheet_rewarded_offer", () => Table(EmptyTable(12)), (g, o) => RewardedOfferSheet.Show(g, o)),
             new Scenario("dialog_confirm_sign_out",
                 () => new AppState { Screen = AppScreen.Settings, Round = History(), SignedIn = true, DisplayName = "Michael Orlov" },
                 (g, o) => ConfirmDialog.Show(o, Loc.T("signOutConfirmTitle"), Loc.T("signOutConfirmMessage"), Loc.T("signOut"), () => { }, null, true)),
@@ -273,6 +352,13 @@ namespace Blackjack.PlayTests
             new Scenario("rtl_ar_seat_waiting", () => Seat()[8].State(), null, "ar"),
             new Scenario("rtl_ar_lobby", () => new AppState { Screen = AppScreen.Lobby, DisplayName = "Michael", Round = History() }, null, "ar"),
             new Scenario("rtl_ar_table", () => Table(Betting()), null, "ar"),
+            // The longest words of the languages, on the two busiest pages.
+            new Scenario("de_lobby", () => new AppState { Screen = AppScreen.Lobby, DisplayName = "Michael", Round = History(), Meta = Progress() }, null, "de"),
+            new Scenario("ru_lobby", () => new AppState { Screen = AppScreen.Lobby, DisplayName = "Michael", Round = History() }, null, "ru"),
+            new Scenario("ru_rewards", () => new AppState { Screen = AppScreen.Rewards, Round = History(), Meta = Progress() }, null, "ru"),
+            new Scenario("rtl_ar_rewards", () => new AppState { Screen = AppScreen.Rewards, Round = History(), Meta = Progress() }, null, "ar"),
+            new Scenario("rtl_ar_shop", () => new AppState { Screen = AppScreen.Shop, Round = History(), Meta = Progress() }, null, "ar"),
+            new Scenario("rtl_ar_daily_bonus", () => new AppState { Screen = AppScreen.Lobby, Round = History() }, (g, o) => DailyBonusDialog.Show(g, o), "ar"),
             new Scenario("rtl_ar_settings", () => new AppState { Screen = AppScreen.Settings, Round = History() }, null, "ar"),
             new Scenario("rtl_ar_accept_terms", () => new AppState { Screen = AppScreen.Onboarding },
                 (g, o) => o.Page((safe, close) => AcceptScreen.Build(safe, g, close)), "ar"),

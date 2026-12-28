@@ -69,6 +69,7 @@ namespace Blackjack.Game.UI
             var tex = new Texture2D(w, h, TextureFormat.RGBA32, mipmaps)
             {
                 filterMode = mipmaps ? FilterMode.Trilinear : FilterMode.Bilinear,
+                mipMapBias = mipmaps ? -0.5f : 0f,
                 wrapMode = TextureWrapMode.Clamp,
             };
             return tex;

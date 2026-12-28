@@ -1,5 +1,6 @@
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace Blackjack.Game.UI
 {
@@ -18,6 +19,8 @@ namespace Blackjack.Game.UI
 
         private TMP_Text _text;
         private float _size, _min, _max;
+        private float _box; // the one-line label's fixed line height (Ui.Text), 0 when it has none
+        private LayoutElement _layout;
         private bool _autoSize;
         private float _appliedScale = -1f;
         private Transform _root;
@@ -42,6 +45,16 @@ namespace Blackjack.Game.UI
             _text.fontSize = _size;
             _text.fontSizeMin = _min;
             _text.fontSizeMax = _max;
+            SetBox(_box);
+        }
+
+        // A raised size needs a taller line box too, or a stack of one-line labels (the felt's Min/Max placard) overlaps.
+        private void SetBox(float height)
+        {
+            if (_layout == null || _box <= 0f) return;
+            _layout.preferredHeight = _layout.minHeight = height;
+            var rt = (RectTransform)transform;
+            rt.sizeDelta = new Vector2(rt.sizeDelta.x, height);
         }
 
         /// <summary>
@@ -64,6 +77,9 @@ namespace Blackjack.Game.UI
             _size = _text.fontSize;
             _min = _text.fontSizeMin;
             _max = _text.fontSizeMax;
+            _layout = GetComponent<LayoutElement>();
+            _box = _layout != null && _layout.preferredHeight > 0f && Mathf.Approximately(_layout.minHeight, _layout.preferredHeight)
+                ? _layout.preferredHeight : 0f;
             _appliedScale = -1f;
             Enforce();
         }
@@ -96,7 +112,11 @@ namespace Blackjack.Game.UI
                 _text.fontSizeMin = Mathf.Max(_min, least);
                 _text.fontSizeMax = Mathf.Max(_max, least);
             }
-            else _text.fontSize = Mathf.Max(_size, least);
+            else
+            {
+                _text.fontSize = Mathf.Max(_size, least);
+                if (_size > 0f) SetBox(_box * _text.fontSize / _size);
+            }
         }
     }
 

@@ -18,11 +18,12 @@ namespace Blackjack.Game.UI
         public override void Build(RectTransform parent)
         {
             Root = Ui.Node("Onboarding", parent).Fill();
+            Ui.Box(Root, Theme.ShellBlack, 0, "Background").rectTransform.Fill();
             _stage = MayaStage.Build(Ui.Node("Welcome", Root).PinTop(224), G, false);
             var scroll = W.Scroll(Root, Ui.Pad(28, 24, 28, 12), 0, true, false, out var sr);
             scroll.Fill(0, 224);
             _scroll = sr;
-            _host = Ui.VStack(sr.content, 0, null, TextAnchor.MiddleCenter, true, "Body");
+            _host = Ui.VStack(sr.content, 0, null, TextAnchor.LowerCenter, true, "Body");
             _body = new Dyn(_host);
         }
 
@@ -42,14 +43,17 @@ namespace Blackjack.Game.UI
 
         private void BuildBody(RectTransform host, AppState s)
         {
-            host.gameObject.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
+            host.gameObject.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.LowerCenter;
             host.gameObject.GetComponent<VerticalLayoutGroup>().childForceExpandWidth = false;
 
-            BuildReportsChoice(host, G.PlayNow, 300);
+            BuildReportsChoice(host, allow => { AcceptScreen.AcceptNow(); G.PlayNow(allow); }, 300);
             Ui.Spacer(host, Theme.Lg);
             VoiceToggle(host, s.VoiceOn).Size(300);
             Ui.Spacer(host, Theme.Sm);
 
+            var consent = Ui.Text(host, Loc.Or("consentLine", "By continuing you agree to the Terms & Privacy Policy."), 13,
+                Theme.TextPrimary.WithAlpha(0.7f), FontKind.Text, TextAlignmentOptions.Top, true);
+            consent.rectTransform.Size(300);
             var links = Ui.HStack(host, Theme.Sm, null, TextAnchor.MiddleCenter, false);
             W.TextLink(links, Loc.T("terms"), () => LegalPage.Show(Overlays, LegalContent.Terms), Theme.Gold, 14);
             W.TextLink(links, Loc.T("privacy"), () => LegalPage.Show(Overlays, LegalContent.Privacy), Theme.Gold, 14);
@@ -72,16 +76,16 @@ namespace Blackjack.Game.UI
             Ui.Spacer(host, Theme.Lg);
             W.GoldButton(host, Loc.T("analyticsAllow"), () => choose(true)).Size(width);
             Ui.Spacer(host, Theme.Md);
-            W.OutlinePill(host, Loc.T("analyticsNotNow"), () => choose(false)).Size(width);
+            W.WoodButton(host, Loc.T("analyticsNotNow"), () => choose(false)).Size(width);
         }
 
         private RectTransform VoiceToggle(RectTransform host, bool on)
         {
-            var card = Ui.Card(host, Color.black.WithAlpha(0.22f), Theme.RadiusMd, null, 0, Ui.Pad(Theme.Md, Theme.Sm, Theme.Sm, Theme.Sm), 0, true, "Voice");
+            var card = Ui.Card(host, Theme.Panel, Theme.RadiusLg, null, 0, Ui.Pad(Theme.Md, Theme.Sm, Theme.Sm, Theme.Sm), 0, true, "Voice");
             card.MinSize(null, Theme.MinTarget);
             var row = Ui.HStack(card, 10, null, TextAnchor.MiddleLeft, false);
             W.Icon(row, on ? "volume_up" : "volume_off", 20, on ? Theme.Gold : Theme.TextPrimary.WithAlpha(0.55f));
-            var label = Ui.Text(row, Loc.T("voiceCalloutsLabel"), 15, Theme.TextPrimary.WithAlpha(on ? 0.95f : 0.6f), FontKind.SoraBold,
+            var label = Ui.Text(row, Loc.T("voiceCalloutsLabel"), 15, Theme.TextPrimary.WithAlpha(on ? 0.95f : 0.6f), FontKind.Bold,
                 TextAlignmentOptions.Left, true);
             label.rectTransform.FlexW();
             // The card is the target; the switch only shows the state.
@@ -100,22 +104,22 @@ namespace Blackjack.Game.UI
             overlays.Page((safe, close) =>
             {
                 var col = Ui.VStack(safe, 0, null, TextAnchor.UpperLeft, true, "Legal").Fill();
-                var head = Ui.HStack(col, Theme.Xs, Ui.Pad(Theme.Sm, Theme.Sm, Theme.Xl, Theme.Sm), TextAnchor.MiddleLeft, false);
-                W.CircleIconButton(head, "chevron_left", close, 26).GetComponent<Image>().color = Color.clear;
-                var title = Ui.Text(head, doc.Title, 32, Theme.TextPrimary, FontKind.SerifItalic, TextAlignmentOptions.Left, true, 0, -10);
+                var head = Ui.HStack(col, Theme.Md, Ui.Pad(Theme.Lg, Theme.Sm, Theme.Xl, Theme.Sm), TextAnchor.MiddleLeft, false);
+                W.IconButton(head, "chevron_left", close);
+                var title = Ui.Text(head, doc.Title, 36, Theme.TextPrimary, FontKind.Display, TextAlignmentOptions.Left, true);
                 title.rectTransform.FlexW();
 
                 var scrollRoot = W.Scroll(col, Ui.Pad(Theme.Xl, 0, Theme.Xl, Theme.Xxl), 0, true, false, out var sr);
                 scrollRoot.Flex();
-                Ui.Text(sr.content, doc.Updated, 12, Theme.TextMuted, FontKind.Sora, TextAlignmentOptions.TopLeft, true);
+                Ui.Text(sr.content, doc.Updated, 12, Theme.TextMuted, FontKind.Text, TextAlignmentOptions.TopLeft, true);
                 Ui.Spacer(sr.content, Theme.Md);
-                Ui.Text(sr.content, doc.Intro, 15, Theme.TextPrimary, FontKind.Sora, TextAlignmentOptions.TopLeft, true, 0, 20);
+                Ui.Text(sr.content, doc.Intro, 15, Theme.TextPrimary, FontKind.Text, TextAlignmentOptions.TopLeft, true, 0, 20);
                 foreach (var section in doc.Sections)
                 {
                     Ui.Spacer(sr.content, Theme.Xl);
-                    Ui.Text(sr.content, section.Heading, 17, Theme.Gold, FontKind.SoraBold, TextAlignmentOptions.TopLeft, true);
+                    Ui.Text(sr.content, section.Heading, 17, Theme.Gold, FontKind.Bold, TextAlignmentOptions.TopLeft, true);
                     Ui.Spacer(sr.content, Theme.Xs);
-                    Ui.Text(sr.content, section.Body, 15, Theme.TextMuted, FontKind.Sora, TextAlignmentOptions.TopLeft, true, 0, 20);
+                    Ui.Text(sr.content, section.Body, 15, Theme.TextMuted, FontKind.Text, TextAlignmentOptions.TopLeft, true, 0, 20);
                 }
             });
         }

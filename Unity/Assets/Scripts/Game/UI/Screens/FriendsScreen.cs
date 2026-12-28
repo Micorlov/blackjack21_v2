@@ -19,7 +19,7 @@ namespace Blackjack.Game.UI
         public override void Build(RectTransform parent)
         {
             Root = Ui.Node("Friends", parent).Fill();
-            var scroll = W.Scroll(Root, Ui.Pad(20, 20, 20, 24), 0, true, false, out var sr);
+            var scroll = W.Scroll(Root, Ui.Pad(Theme.Lg, Theme.Md, Theme.Lg, Theme.Xxl), 0, true, false, out var sr);
             scroll.Fill();
             _body = new Dyn(Ui.VStack(sr.content, 0, null, TextAnchor.UpperLeft, true, "Body"));
         }
@@ -41,33 +41,35 @@ namespace Blackjack.Game.UI
 
         private void Build(RectTransform host, AppState s)
         {
-            W.ScreenTitle(host, Loc.Or("navFriends", "Friends"));
+            W.PageHead(host, "friends", Loc.Or("navFriends", "Friends"));
             ClubPage.LiveLink(host, G, Overlays);
-
             ClubPage.FriendsLink(host, G, Overlays);
-            W.SectionLabel(host, Loc.Or("friendsYourGroup", "Your friends group"));
-            var panel = W.Panel(host, Ui.Pad(16), 0);
-            panel.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.UpperCenter;
-            var code = s.GroupCode ?? "· · · · · ·";
-            Ui.Text(panel, code, 28, Theme.Gold, FontKind.MonoBold, TextAlignmentOptions.Center, false, 3.36f);
-            Ui.Spacer(panel, 8);
-            Ui.Text(panel, s.GroupCode == null ? Loc.T("inviteSubtitle")
+            Ui.Spacer(host, Theme.Md);
+
+            var panel = W.Tile(host, Theme.SeaTop, Theme.SeaFoot, Ui.Pad(Theme.Lg), 0, Theme.Gold, "Group");
+            var top = Ui.HStack(panel, Theme.Md, null, TextAnchor.MiddleLeft, false);
+            W.Art(top, "envelope", 72);
+            var words = Ui.VStack(top, Theme.Xxs, null, TextAnchor.MiddleLeft, true);
+            words.FlexW();
+            Ui.Text(words, Loc.Or("friendsYourGroup", "Your friends group"), Type.Title, Theme.TextPrimary);
+            if (s.GroupCode != null) Ui.Text(words, s.GroupCode, new TextStyle(36, FontKind.Display, 4f), Theme.GoldOnFelt, TextAlignmentOptions.Left, false);
+            Ui.Text(words, s.GroupCode == null ? Loc.T("inviteSubtitle")
                     : Loc.Or("friendsLiveHint", "Friends who tap this link (or enter the code) appear live below."),
-                13, Theme.TextMuted, FontKind.Sora, TextAlignmentOptions.Top, true);
+                Type.BodySm, Theme.TextMutedOnFelt);
             Ui.Spacer(panel, 14);
             W.GoldButton(panel, Loc.T("inviteButtonWhatsApp"), G.ShareInviteWhatsApp);
             Ui.Spacer(panel, 8);
             var row = Ui.HStack(panel, 8, null, TextAnchor.MiddleCenter, true);
-            W.ActionPill(row, Loc.T("inviteButtonShare"), Theme.Gold.WithAlpha(0.7f), Color.clear, Theme.Gold, G.ShareInviteSheet, 12, 0, 15).FlexW();
-            W.ActionPill(row, Loc.T("inviteCopyLink"), Theme.Gold.WithAlpha(0.7f), Color.clear, Theme.Gold, G.CopyInviteLink, 12, 0, 15).FlexW();
+            W.WoodButton(row, Loc.T("inviteButtonShare"), G.ShareInviteSheet, 12, 15).FlexW();
+            W.WoodButton(row, Loc.T("inviteCopyLink"), G.CopyInviteLink, 12, 15).FlexW();
 
             Ui.Spacer(host, 14);
             W.SectionLabel(host, Loc.Or("friendsJoinGroup", "Join a friends group"));
-            var join = W.Panel(host, Ui.Pad(16), 0);
+            var join = W.Tile(host, Theme.TileTop, Theme.TileFoot, Ui.Pad(Theme.Md), 0);
             var jrow = Ui.HStack(join, 8, null, TextAnchor.MiddleLeft, false);
             _codeField = W.Input(jrow, Loc.Or("groupCode", "Group code"), s.FriendCodeInput, 17, G.OnFriendCodeInput, InviteLink.CodeLength);
             ((RectTransform)_codeField.transform).FlexW();
-            W.OutlinePill(jrow, Loc.Or("join", "Join"), G.JoinGroupByCode, 15, 17, null, true).MinSize(Theme.MinTarget * 2, Theme.MinTarget);
+            W.WoodButton(jrow, Loc.Or("join", "Join"), G.JoinGroupByCode, 15, 17, null, true).MinSize(Theme.MinTarget * 2, Theme.MinTarget);
 
             // The seeded practice bots are opponents, not people, so they are never listed as friends.
             if (s.FriendsAreLive)
@@ -78,9 +80,8 @@ namespace Blackjack.Game.UI
                     (Loc.Or("lbHourly", "Hourly"), s.LeaderboardPeriod == LeaderboardPeriod.Hourly, () => G.SetLeaderboardPeriod(LeaderboardPeriod.Hourly)),
                     (Loc.Or("lbDaily", "Daily"), s.LeaderboardPeriod == LeaderboardPeriod.Daily, () => G.SetLeaderboardPeriod(LeaderboardPeriod.Daily)),
                     (Loc.Or("statsAllTime", "All time"), s.LeaderboardPeriod == LeaderboardPeriod.AllTime, () => G.SetLeaderboardPeriod(LeaderboardPeriod.AllTime)));
-                Ui.Spacer(host, 2);
-                var board = DividedPanel(host);
-                foreach (var e in Leaderboard.Build(s)) LeaderboardRow(board, e);
+                Ui.Spacer(host, Theme.Md);
+                foreach (var e in Leaderboard.Build(s)) LeaderboardRow(host, e);
                 Ui.Spacer(host, 14);
                 W.SectionLabel(host, Loc.Or("navFriends", "Friends"));
                 var friends = DividedPanel(host);
@@ -90,7 +91,7 @@ namespace Blackjack.Game.UI
             {
                 Ui.Spacer(host, 14);
                 W.SectionLabel(host, Loc.Or("navFriends", "Friends"));
-                EmptyState.Build(host, "group_add", Loc.Or("friendsEmptyTitle", "No friends in your group yet"),
+                EmptyState.Build(host, "friends", Loc.Or("friendsEmptyTitle", "No friends in your group yet"),
                     Loc.Or("friendsEmptyBody", "The players at your table are practice opponents. Invite someone with your code and this fills with their real scores."),
                     Loc.T("inviteButtonWhatsApp"), G.ShareInviteWhatsApp);
             }
@@ -100,41 +101,37 @@ namespace Blackjack.Game.UI
                 Ui.Spacer(host, 12);
                 var banner = Ui.Card(host, Theme.Gold.WithAlpha(0.08f), Theme.RadiusMd, Theme.Gold.WithAlpha(0.3f), 1, Ui.Pad(14, 10), 0, true, "Install");
                 var brow = Ui.HStack(banner, 8, null, TextAnchor.MiddleLeft, false);
-                Ui.Text(brow, Loc.T("webInstallBanner"), 13, Theme.Gold, FontKind.Sora, TextAlignmentOptions.TopLeft, true).rectTransform.FlexW();
+                Ui.Text(brow, Loc.T("webInstallBanner"), 13, Theme.Gold, FontKind.Text, TextAlignmentOptions.TopLeft, true).rectTransform.FlexW();
                 W.TextLink(brow, Loc.T("webInstallButton"), () => G.Services.Platform.OpenUrl(InviteLink.PlayStoreUrl));
             }
         }
 
-        private static RectTransform DividedPanel(RectTransform host)
-        {
-            var panel = W.Panel(host, Ui.Pad(16, 0), 0);
-            return panel;
-        }
+        private static RectTransform DividedPanel(RectTransform host) => W.Tile(host, Theme.TileTop, Theme.TileFoot, Ui.Pad(Theme.Lg, 0));
 
-        private static RectTransform Row(RectTransform panel, bool last)
+        /// <summary>A place on the board: its medal, the player, the score. The player's own row is the crimson one.</summary>
+        private static void LeaderboardRow(RectTransform host, LeaderboardEntry e)
         {
-            var row = Ui.HStack(panel, 12, Ui.Pad(0, 15), TextAnchor.MiddleLeft, false);
-            if (!last) { }
-            return row;
-        }
-
-        private void LeaderboardRow(RectTransform panel, LeaderboardEntry e)
-        {
-            var row = Ui.HStack(panel, 12, Ui.Pad(0, 15), TextAnchor.MiddleLeft, false);
-            var medal = W.Dot(row, 22, e.MedalColor);
-            Ui.Text(medal.transform, e.Rank.ToString(), 13, Theme.GoldInk, FontKind.SoraBold, TextAlignmentOptions.Center, false).rectTransform.Fill();
-            var name = Ui.Text(row, e.Name, 17, e.NameColor, FontKind.SoraBold, TextAlignmentOptions.Left, false);
-            name.rectTransform.FlexW();
-            Ui.Text(row, e.ScoreLabel, 17, e.NameColor, FontKind.SoraBold, TextAlignmentOptions.Right, false);
-            W.Divider(panel);
+            var card = W.Tile(host, e.IsSelf ? Theme.RibbonTop : Theme.TileTop, e.IsSelf ? Theme.RibbonFoot : Theme.TileFoot, Ui.Pad(Theme.Md, Theme.Sm), 0, e.IsSelf ? Theme.Gold : (Color?)null, "Place");
+            var row = Ui.HStack(card, Theme.Md, null, TextAnchor.MiddleLeft, false);
+            row.MinSize(null, 40);
+            if (e.Rank == 1) W.Art(row, "crown", 36);
+            else
+            {
+                var medal = W.Dot(Ui.HStack(row, 0, Ui.Pad(Theme.Xxs), TextAnchor.MiddleCenter, false), 32, e.MedalColor);
+                Ui.Text(medal.transform, e.Rank.ToString(), new TextStyle(15, FontKind.Bold), e.Rank <= 3 ? Theme.GoldInk : Theme.TextPrimary, TextAlignmentOptions.Center, false).rectTransform.Fill();
+            }
+            Ui.Text(row, e.Name, Type.Title, Theme.TextPrimary, TextAlignmentOptions.Left, false).Shrink().rectTransform.FlexW();
+            W.ChipAmount(row, e.ScoreLabel, Theme.GoldOnFelt);
+            Ui.Spacer(host, Theme.Xs);
         }
 
         private void FriendRow(RectTransform panel, Friend f)
         {
+            if (panel.childCount > 0) W.Divider(panel);
             var row = Ui.HStack(panel, 12, Ui.Pad(0, 15), TextAnchor.MiddleLeft, false);
             var face = Ui.Node("Face", row);
             face.Size(Theme.MinTarget, Theme.MinTarget);
-            W.Avatar(face, f.Initial, Theme.Gold.WithAlpha(0.15f), Theme.MinTarget, false, Theme.TextPrimary).Fill();
+            W.Face(face, f, Theme.MinTarget, true).Fill();
             if (f.Online)
             {
                 var dot = W.Dot(face, 13, Theme.Panel);
@@ -146,10 +143,9 @@ namespace Blackjack.Game.UI
             }
             var col = Ui.VStack(row, 0, null, TextAnchor.MiddleLeft, true);
             col.FlexW();
-            Ui.Text(col, f.Name, 17, Theme.TextPrimary, FontKind.SoraBold, TextAlignmentOptions.Left, false);
+            Ui.Text(col, f.Name, 17, Theme.TextPrimary, FontKind.Bold, TextAlignmentOptions.Left, false);
             var today = (f.DailyScore >= 0 ? "+" : "-") + "$" + TableCatalog.FormatChips(System.Math.Abs(f.DailyScore));
-            Ui.Text(col, $"${TableCatalog.FormatChips(f.Chips)} · {today} {Loc.Or("today", "today")}", 15, Theme.TextMuted, FontKind.Sora, TextAlignmentOptions.Left, false);
-            W.Divider(panel);
+            Ui.Text(col, $"${TableCatalog.FormatChips(f.Chips)} · {today} {Loc.Or("today", "today")}", 15, Theme.TextMuted, FontKind.Text, TextAlignmentOptions.Left, false);
         }
     }
 
@@ -174,10 +170,10 @@ namespace Blackjack.Game.UI
                 Points.Rolled(s.HeroHourlyPoints, s.HeroHourKey, Points.HourKeyOf(now)));
 
             var sources = s.Friends.Select(f => (name: f.Name, score: ScoreFor(f.Chips, f.DailyScore, f.HourlyScore), isSelf: false)).ToList();
-            sources.Add((s.SignedIn ? s.DisplayName : "You", self, true));
+            sources.Add((s.DisplayName, self, true));
             // A stable sort keeps ties in roster order, like the Flutter list sort.
             var ordered = sources.Select((x, i) => (x, i)).OrderByDescending(t => t.x.score).ThenBy(t => t.i).Select(t => t.x).ToList();
-            return ordered.Select((e, i) => new LeaderboardEntry(i + 1, e.isSelf ? "You" : e.name, Fmt(e.score),
+            return ordered.Select((e, i) => new LeaderboardEntry(i + 1, e.isSelf ? Loc.T("you") : e.name, Fmt(e.score),
                 i < 3 ? Theme.Medal(i + 1) : Theme.Border, e.isSelf ? Theme.Gold : Theme.TextPrimary, e.isSelf)).ToList();
         }
     }

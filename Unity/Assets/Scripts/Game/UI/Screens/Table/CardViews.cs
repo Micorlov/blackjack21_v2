@@ -93,7 +93,7 @@ namespace Blackjack.Game.UI
             corner.Pin(anchor, new Vector2(0.5f, 0.5f), mirrored ? new Vector2(-inset.x, inset.y) : new Vector2(inset.x, -inset.y), new Vector2(boxW, boxH));
             if (mirrored) corner.localRotation = Quaternion.Euler(0, 0, 180);
 
-            var rank = Ui.Text(corner, card.Rank, rankSize, color, FontKind.SoraBold, TextAlignmentOptions.Top, false, -6f, 0, "Rank");
+            var rank = Ui.Text(corner, card.Rank, rankSize, color, FontKind.Bold, TextAlignmentOptions.Top, false, -6f, 0, "Rank");
             rank.rectTransform.IgnoreLayout();
             rank.rectTransform.Pin(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(ten ? .047f * w : 0, .22f * rankSize),
                 new Vector2(boxW + w * .10f, rankSize * 1.5f));
@@ -105,6 +105,9 @@ namespace Blackjack.Game.UI
             pip.rectTransform.Pin(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -suitTop), new Vector2(suitSize, suitSize));
         }
 
+        /// <summary>The shop's back in use; set by <see cref="AppRoot"/> on every change.</summary>
+        public static Color BackColour = Theme.Panel;
+
         public static RectTransform Back(Transform parent, float width, float height, bool shadow = true)
         {
             var root = Ui.Node("CardBack", parent);
@@ -113,7 +116,9 @@ namespace Blackjack.Game.UI
             var scale = width / 58f;
             if (shadow) AddShadow(anim, width, height, scale, 0.5f, CardShadowBlur, CardShadowDrop);
             var back = Ui.Box(anim, Color.white, 0, "Back");
-            back.sprite = Gfx.CardBack(Style(parent)?.Back ?? 0);
+            // A back chosen in the Club wins; otherwise the one bought in the shop.
+            var club = Style(parent)?.Back ?? 0;
+            back.sprite = club > 0 ? Gfx.CardBack(club) : Gfx.CardBack(BackColour);
             back.rectTransform.Fill();
             return root;
         }

@@ -24,9 +24,6 @@ namespace Blackjack.Game
 
         public static bool IsRtl => _code == "ar";
 
-        /// <summary>True for the languages written in the Latin alphabet, the only ones Cinzel (the felt print) covers.</summary>
-        public static bool IsLatin => _code == "en" || _code == "es" || _code == "fr" || _code == "de" || _code == "pt";
-
         // Keep the system default (null) distinct from an explicit choice that is no longer supported.
         internal static string NormalizeOverride(string code) =>
             code == null || Array.IndexOf(Supported, code) >= 0 ? code : "en";

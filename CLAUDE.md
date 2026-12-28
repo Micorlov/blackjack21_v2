@@ -85,7 +85,12 @@ the generated Gradle templates — `.gitignore` covers them.
 
 ## Design rules (enforced by RulesAudit)
 
-The UI follows "The Seat" (`docs/design-concepts/the-seat/`). These rules are checked by
+The UI follows "Private room", the look shared with the poker trainer and the blackjack trainer (it replaced "The Seat",
+whose reference stays in `docs/design-concepts/the-seat/`). Gold is for the next step only: one gold button per decision, the
+rest `W.WoodButton` or `W.LightButton`. Green (`W.PlayButton`) is only for going to a table; crimson tiles are the player's own
+or ready to collect. Menus are built from the parts in `Widgets.Menu.cs` (`W.Tile`, `W.Bar`, `W.Art`, `W.Badge`), popups from
+`Overlays.Dialog`; why is in `docs/design-concepts/menus/`. AI portraits are for practice bots, the dealer and the host; a real friend is always
+an initial (`W.Face`). These rules are checked by
 `Unity/Assets/Tests/PlayMode/RulesAudit.cs` on every scenario in `Scenarios.cs` at five phone sizes (one a 360 dp phone at its
 real density); known
 violations sit in `rules-baseline.txt`, which is now **empty** and may only stay that way: a change that
@@ -93,11 +98,11 @@ breaks a rule is fixed, never added to the baseline.
 
 | Rule | Value |
 |---|---|
-| Type ramp (`Type.cs`) | display 40 · h1 32 · h2 24 · title/button 17 · body 15 · bodySm 13 · caption 12 = **floor**, measured on screen (felt `Scale` and `Shrink` included) |
+| Type ramp (`Type.cs`) | display 48 · h1 36 · h2 28 · title/button 17 · body 15 · bodySm 13 · caption 12 = **floor**, measured on screen (felt `Scale` and `Shrink` included) |
 | Tap targets | ≥ 48×48 (`Theme.MinTarget`), disabled controls included |
 | Contrast | text ≥ 4.5:1 · control outlines (`ControlBorder`) ≥ 3:1; disabled controls exempt |
 | On screen | no glyph cut off by the screen edge (`offscreen`); text a scroll view clips away is exempt |
-| Fonts | Sora (UI, card ranks) · Instrument Serif italic (titles) · Space Mono (numbers) · Cinzel only for felt print |
+| Fonts | Hanken Grotesk (reading, buttons) · Big Shoulders Bold (titles, figures from 20 up, card ranks) |
 | Tokens | spacing 2/4/8/12/16/20/24/32/48 · radius 8/12/16/20/24/pill — no other values |
 | Labels | sentence case as in `en.json`; button captions stay in caps as `en.json` has them |
 | Cards | dealer 66×96 · hero 96.8 wide (72.6 split) · opponents 48.3 wide (52.9 lower pair) · rank text ≥ 12 |

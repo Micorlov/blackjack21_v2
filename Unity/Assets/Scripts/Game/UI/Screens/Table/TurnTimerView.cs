@@ -26,7 +26,7 @@ namespace Blackjack.Game.UI
             var row = Ui.HStack(parent, Theme.Md, null, TextAnchor.MiddleLeft, false, "TurnRow");
             var view = row.gameObject.AddComponent<TurnTimerView>();
             view._g = g;
-            Ui.Text(row, label, new TextStyle(13, FontKind.SoraSemiBold), Theme.Gold, TextAlignmentOptions.Left, false).Shrink();
+            Ui.Text(row, label, new TextStyle(13, FontKind.Bold), Theme.Gold, TextAlignmentOptions.Left, false).Shrink();
 
             var track = Ui.Box(row, Color.white.WithAlpha(0.12f), Theme.Xxs, "Track");
             track.rectTransform.Size(null, BarHeight);

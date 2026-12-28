@@ -105,6 +105,13 @@ namespace Blackjack.Game.UI
             return rt;
         }
 
+        /// <summary>An equal column: the same width as every other share in the row, whatever each one holds.</summary>
+        public static RectTransform EqualW(this RectTransform rt)
+        {
+            rt.Ensure<LayoutElement>().preferredWidth = 0;
+            return rt.FlexW();
+        }
+
         public static RectTransform FlexH(this RectTransform rt, float weight = 1)
         {
             rt.Ensure<LayoutElement>().flexibleHeight = weight;
@@ -277,12 +284,13 @@ namespace Blackjack.Game.UI
         // ---- text -----------------------------------------------------------------------------------
 
         public static UiText Text(Transform parent, string text, float size, Color color,
-            FontKind font = FontKind.Sora, TextAlignmentOptions align = TextAlignmentOptions.TopLeft,
+            FontKind font = FontKind.Text, TextAlignmentOptions align = TextAlignmentOptions.TopLeft,
             bool wrap = true, float spacing = 0, float lineSpacing = 0, string name = "Text")
         {
             var rt = Node(name, parent);
             var t = rt.gameObject.AddComponent<UiText>();
             t.font = Fonts.Get(font);
+            if (font != FontKind.Text) t.fontStyle = FontStyles.Bold; // thickens only letters borrowed from a fallback font, see Fonts.Get
             t.fontSize = size;
             t.color = color;
             t.SetAlignment(align);
@@ -296,10 +304,8 @@ namespace Blackjack.Game.UI
             if (FloorScope.Covers(parent)) rt.gameObject.AddComponent<TextFloor>();
             if (!wrap)
             {
-                // One-line labels get a fixed line box like the Flutter design's `height:` values: the monospace
-                // font's natural line is far taller than the 1.15 the design specifies.
-                var mono = font == FontKind.Mono || font == FontKind.MonoBold;
-                var box = size * (mono ? 1.15f : 1.28f);
+                // One-line labels get a fixed line box: the condensed face's own line is taller than its figures need.
+                var box = size * (font == FontKind.Display ? 1.15f : 1.28f);
                 t.rectTransform.Size(null, box);
                 t.SetAlignment(ToMiddle(align));
             }
@@ -358,6 +364,26 @@ namespace Blackjack.Game.UI
         public override float preferredHeight => 0;
     }
 
+    /// <summary>Runs a button's face from its own colour at the foot to <see cref="Top"/> at the head.</summary>
+    public sealed class FaceLight : BaseMeshEffect
+    {
+        public Color Top = Color.white;
+
+        public override void ModifyMesh(VertexHelper vh)
+        {
+            if (!IsActive()) return;
+            var rect = graphic.rectTransform.rect;
+            var v = default(UIVertex);
+            for (var i = 0; i < vh.currentVertCount; i++)
+            {
+                vh.PopulateUIVertex(ref v, i);
+                var c = Color.Lerp(v.color, Top, Mathf.InverseLerp(rect.yMin, rect.yMax, v.position.y));
+                v.color = c.WithAlpha(((Color)v.color).a);
+                vh.SetUIVertex(v, i);
+            }
+        }
+    }
+
     /// <summary>
     /// Keeps a 9-sliced rounded rect's corner radius true as its size changes: the radius is capped at half the
     /// shorter side, so a very wide, short rect (a pill) gets round ends rather than elliptical ones.
@@ -400,7 +426,7 @@ namespace Blackjack.Game.UI
             set
             {
                 _interactable = value;
-                Group.alpha = value ? 1f : 0.35f;
+                Group.alpha = value ? 1f : 0.45f;
             }
         }
 
