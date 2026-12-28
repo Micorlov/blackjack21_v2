@@ -47,7 +47,8 @@ AdMob and Play Console for Oct 23 – Nov 19, 2026, unless an item says otherwis
 
 ## Waiting On
 
-- **Google review of 1.8.18 (30)** and its store listing: sent on 2026-12-28. Managed publishing is off, so both go live on
+- **Google review of 1.8.18 (30)** and its store listing: sent on 2026-12-28, and again at 23:43 with the new
+  trailer in all 17 languages. Managed publishing is off, so both go live on
   approval.
   The AI labels for all 222 store images are saved, but the listing still says "Changes ready to send for review" and
   Publishing overview shows no send button while the review runs. After approval, open it again and send them if it asks.
