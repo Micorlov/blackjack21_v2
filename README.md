@@ -745,6 +745,7 @@ lines show the SDK initialising and the anonymous sign-in.
 ## Changelog
 
 ### 2027-01-01
+- chore: Built Android 1.8.18 (30) with [Maya release notes in 17 locales](play-assets/1.8.18/release-notes.json).
 - feat: Maya speaks up during pauses, between hands and after results with 27 more recorded lines from `pokervsdeller`, including Heads-Up duel reactions.
 
 ### 2026-12-26
