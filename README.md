@@ -100,12 +100,18 @@ A Unity (Android) blackjack game with a multi-seat table and a friends race. Fiv
   and stories. At the table, tap her or the three dots to hear a comment or replay the result.
   The character follows the deal and reacts after the hole card turns. English captions remain
   available with voice or sound turned off. All dialogue runs locally.
+- **Table talk** — After the tutorial, Maya greets you in the lobby, comments when
+  you pause to think and reacts to the revealed result. She notices a close loss, a
+  winning double, a first win and three straight wins. In Heads-Up she calls match
+  point and the final score of a 3–0 win. She leaves the last five seconds of the
+  turn timer clear of new automatic comments. In Club → Meet Maya, choose Friendly
+  rivalry, Playful or Cards only. Cards only keeps the totals and result calls.
 - **Maya’s jokes** — Tap Maya or the three dots while placing bets to hear a joke. In the
   lobby or on the welcome screen, tap again after her introduction. She shuffles 20 jokes
   across screens and saves each punchline for the pause in her delivery, even on mute.
-  After the tutorial, she can tell one automatically if you pause for 1.5 seconds after
-  Next Hand. She waits at least four hands before volunteering another. Dealing cuts her
-  short, and the sweep pot lesson still takes priority.
+  After the tutorial, she can tell one while you linger before your first bet or pause
+  for 1.5 seconds after Next Hand. She waits two hands before volunteering another
+  joke and can share a short remark in between. A new deal cuts her short.
 - **City tables** use the existing stakes and seat counts. Bronze and Heads-Up use Miami,
   Silver uses Las Vegas, Trio uses Monaco and VIP uses Dubai. Maya wears black satin in every
   venue. The balance stays in the header while playing.
@@ -648,7 +654,7 @@ build and on a Play-distributed one. If Play's signing key ever changes, repeat 
   previews for a separate blackjack app. The current game's launcher and store icon are unchanged.
 
 - `Unity/Assets/Resources/Maya/` contains the portrait atlases, fitted body, motion data, city
-  artwork, shaders and 165 English clips with 50 Hz mouth and expression tracks. Adapted from
+  artwork, shaders and 192 English table clips with 50 Hz mouth and expression tracks. Adapted from
   the owner’s `pokervsdeller/Unity` project. See [model and motion credits](Unity/Assets/Licenses/DealerPerformance.md).
   `Scripts/Game/UI/Maya/MayaStage.cs` connects the portrait, captions, camera and table events.
   `Guests.png` holds four pairs of background card players. The stage samples each pair down
@@ -660,7 +666,7 @@ build and on a Play-distributed one. If Play's signing key ever changes, repeat 
 
 - `Unity/Assets/Resources/Locales/*.json` — the 9 UI languages (en, es, fr, de, pt, ru, zh, ja, ar),
   with right-to-left layout for `ar`.
-- `Unity/Assets/Resources/Sfx/` holds only nonverbal effects. All dialogue lives in `Maya/Voice/`.
+- `Unity/Assets/Resources/Sfx/` holds only nonverbal effects. Table clips live in `Maya/Voice/` with additional dialogue in `Maya/ClubVoice/`.
   The 20 `sweepWin*` clips share one rotation for ordinary and blackjack sweeps.
   The five `sweepHigher*` clips cover the four practice names and a generic winner.
   Each of the 20 `joke*` clips has a pause between the first sentence and the punchline.
@@ -737,6 +743,9 @@ A Core change is not done until the EditMode suite passes. Check on a device or 
 lines show the SDK initialising and the anonymous sign-in.
 
 ## Changelog
+
+### 2027-01-01
+- feat: Maya speaks up during pauses, between hands and after results with 27 more recorded lines from `pokervsdeller`, including Heads-Up duel reactions.
 
 ### 2026-12-26
 - feat: Added live group duels, tournaments, spectator standings and result replays.

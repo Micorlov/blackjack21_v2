@@ -17,7 +17,7 @@ namespace Blackjack.Game.Services
         void Play(GameSfx sfx);
 
         /// <summary>Queues a line behind whatever is speaking; returns when it will finish, or null if dropped.</summary>
-        double? PlayVoice(GameVoice voice, string potWinner = null, string sweepLine = null);
+        double? PlayVoice(GameVoice voice, string potWinner = null, string line = null);
 
         /// <summary>Queues a spoken number/phrase built from word clips; returns when it will finish, or null.</summary>
         double? PlayWords(IReadOnlyList<string> words);

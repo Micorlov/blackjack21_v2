@@ -67,10 +67,14 @@ namespace Blackjack.Game.UI
                 phraseBreak=line?.PhraseBreak() ?? -1;
                 string key=last?last.name:"";
                 reflectiveLine=key=="mayaVegas";
-                playfulLine=key=="mayaQueen" || key=="mayaHearts" || key.Contains("|tease") || key.StartsWith("joke");
-                questioning=key=="deal" || key=="return" || key=="mayaCompany" ? 1:0;
-                warmth=key=="welcome" || key=="rareHand" || key.StartsWith("sweepWin") || key=="mayaHello" ||
-                    key=="mayaKind" || key=="mayaBold" || key=="mayaSplit" || key=="mayaCompany" ? 1:0;
+                playfulLine=key.Contains("|tease") || key.StartsWith("joke") ||
+                    key is "mayaQueen" or "mayaHearts" or "mayaGrin" or "mayaWit" or "lose3" or "win";
+                questioning=key is "deal" or "return" or "mayaCompany" or "mayaCharm" or "mayaStreak" or
+                    "mayaWit" or "myPoint" or "beatMe" or "streak" ? 1:0;
+                warmth=key.StartsWith("sweepWin") || key is "welcome" or "rareHand" or "mayaHello" or
+                    "mayaKind" or "mayaBold" or "mayaSplit" or "mayaCompany" or "mayaFirst" or "mayaGlad" or
+                    "mayaDuel" or "mayaClose" or "mayaWarm" or "mayaSpeech" or "mayaSweep" or "mayaCharm" or
+                    "mayaGrin" or "mayaTie" or "mayaRooting" or "mayaSand" or "mayaPostcards" or "mayaApology" ? 1:0;
             }
             wasPlaying=playing;
             previousAudioTime=seconds;

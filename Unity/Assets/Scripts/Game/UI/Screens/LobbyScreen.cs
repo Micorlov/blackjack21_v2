@@ -93,6 +93,7 @@ namespace Blackjack.Game.UI
         public override void Tick()
         {
             _stage.Layout(_portrait.rect.width, _portrait.rect.height);
+            _stage.CheckLobby(Overlays.Any);
             if (_state == null || Time.unscaledTime < _nextMinuteCheck) return;
             _nextMinuteCheck = Time.unscaledTime + 5f; // short: a rewarded video can finish loading a few seconds after the lobby opens
             Refresh(_state);
