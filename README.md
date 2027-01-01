@@ -877,7 +877,7 @@ lines show the SDK initialising and the anonymous sign-in.
 ## Changelog
 
 ### 2027-01-01
-- chore: Built Android 1.8.19 (31) with [Maya release notes in 17 locales](play-assets/1.8.19/release-notes.json).
+- chore: Submitted Android 1.8.19 (31) from `dc3e30e` through Google Play Console for a 100% production rollout after approval with [Maya release notes in 17 locales](play-assets/1.8.19/release-notes.json).
 - feat: Maya speaks up during pauses, between hands and after results with 27 more recorded lines from `pokervsdeller`, including Heads-Up duel reactions.
 
 ### 2026-12-28
