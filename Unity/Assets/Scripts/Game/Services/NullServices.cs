@@ -12,10 +12,10 @@ namespace Blackjack.Game.Services
         public readonly List<string> Spoken = new List<string>();
 
         public void Play(GameSfx sfx) => Tones.Add(sfx);
-        public double? PlayVoice(GameVoice voice, string potWinner = null, string sweepLine = null)
+        public double? PlayVoice(GameVoice voice, string potWinner = null, string line = null)
         {
             Voices.Add(voice);
-            if (sweepLine != null) SweepLines.Add(sweepLine);
+            if (line != null && voice is GameVoice.PlayerPot or GameVoice.PlayerBlackjackPot) SweepLines.Add(line);
             return null;
         }
         public double? PlayWords(IReadOnlyList<string> words) { Spoken.Add(string.Join(" ", words)); return null; }

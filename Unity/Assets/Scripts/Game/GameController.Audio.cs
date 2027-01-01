@@ -51,7 +51,6 @@ namespace Blackjack.Game
         private readonly BustCalls _bustCalls = new BustCalls();
         // One rotation across the welcome screen, lobby and all tables.
         internal readonly ShuffledLines Jokes = new ShuffledLines("joke", 20);
-        internal bool FullscreenAd => _fullscreenAd;
         public event Action<string> SilentBust;
 
         private void PrepareNames()
@@ -80,7 +79,21 @@ namespace Blackjack.Game
         }
 
         private readonly ShuffledLines _sweepWins = new ShuffledLines("sweepWin", 20);
-        internal string SweepLine { get; private set; }
+        private string _sweepLine;
+        internal bool CallPending => _potTimer?.Active == true || _handTotalTimer?.Active == true ||
+            _dealerTotalTimer?.Active == true || _voiceTimer?.Active == true;
+        internal bool FullscreenAd => _fullscreenAd;
+        internal bool CanChat => !TutorialHand && !_appInBackground && !_fullscreenAd && State.Club.Talk != 2 &&
+            !State.TableMenuOpen && !State.TableChatOpen;
+
+        private string Variant(RoundState hand, GameVoice cue) =>
+            hand.SweepInfo?.HeroTook == true ? _sweepLine : MayaBanter.Result(hand, cue, State.Club.Talk);
+
+        internal string ResultLine(RoundState hand)
+        {
+            var cue = ResultVoice(hand);
+            return UnitySoundService.ResultKey(cue, hand.SweepInfo?.Winner, Variant(hand, cue));
+        }
 
         // Use the same settled outcome for speech, muted captions and taps on Maya.
         internal static GameVoice ResultVoice(RoundState hand)
@@ -111,13 +124,14 @@ namespace Blackjack.Game
         private void PlayResult(RoundState hand)
         {
             // Draw once per settlement, including muted play. Replays use the same line.
-            SweepLine = hand.SweepInfo?.HeroTook == true ? _sweepWins.Next() : null;
+            _sweepLine = hand.SweepInfo?.HeroTook == true ? _sweepWins.Next() : null;
             if (!VoiceAllowed) return;
             Cancel(ref _voiceTimer);
             _voiceTimer = After(VoiceLead, () =>
             {
                 if (!VoiceAllowed) return;
-                var endsAt = _svc.Sound.PlayVoice(ResultVoice(hand), hand.SweepInfo?.Winner, SweepLine);
+                var cue = ResultVoice(hand);
+                var endsAt = _svc.Sound.PlayVoice(cue, hand.SweepInfo?.Winner, Variant(hand, cue));
                 if (hand.SweepInfo?.HeroTook != true || endsAt == null || !State.SoundOn) return;
                 Cancel(ref _celebrationTimer);
                 var wait = Math.Max(0, endsAt.Value - Clock());

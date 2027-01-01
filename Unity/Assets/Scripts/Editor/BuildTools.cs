@@ -28,9 +28,8 @@ namespace Blackjack.EditorTools
         private const string UploadKeyPassEnv = "BJ21_UPLOAD_KEY_PASS";
 
         public const string PackageId = "com.micorlov.blackjack21_v2";
-        // Above every version released on Play (1.8.17 is 29) so `adb install -r` upgrades it in place.
-        public const string VersionName = "1.8.18";
-        public const int VersionCode = 30;
+        public const string VersionName = "1.8.19";
+        public const int VersionCode = 31;
 
         public static void Configure()
         {

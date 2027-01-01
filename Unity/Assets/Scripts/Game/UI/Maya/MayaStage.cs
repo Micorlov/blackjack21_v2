@@ -36,8 +36,12 @@ namespace Blackjack.Game.UI
         private RectTransform _caption, _body, _tap;
         private int _venue = -1, _story;
         private float _silentUntil, _reactAt = -1;
-        private float _jokeAt = -1, _punchlineAt = -1;
-        private int _handsUntilJoke;
+        private float _commentAt = -1, _punchlineAt = -1;
+        private int _handsUntilJoke, _turnLine, _betweenLine, _lobbyHands = -1;
+        private string _lastComment;
+        private static readonly string[] Friendly = { "mayaFocus", "mayaBold", "mayaCompany" };
+        private static readonly string[] Playful = { "mayaCharm", "mayaCompany", "mayaGrin", "mayaFocus", "mayaBold" };
+        private static readonly string[] BetweenHands = { "mayaBold", "quickCall", "mayaCompany", "mayaVegas", "mayaSand", "mayaPostcards" };
         private RoundState _prior;
         private bool _table, _host, _greeted, _potLesson;
         private Image _meet;
@@ -223,6 +227,19 @@ namespace Blackjack.Game.UI
             var tint = ClubPage.Cloth(_game.State.Club.Felt);
             _cloth.color = hand.Phase == RoundPhase.Betting ? Color.Lerp(Color.black, tint, .52f) : tint;
             var state = _game.State;
+            bool phaseChanged = _prior?.Phase != hand.Phase;
+            bool playerMoved = hand.Phase == RoundPhase.Playing && _prior != null &&
+                (_prior.ActiveHandIndex != hand.ActiveHandIndex || _prior.ActiveHand != hand.ActiveHand);
+            if (phaseChanged || playerMoved)
+            {
+                _commentAt = -1;
+                _silentKey = null;
+                if (_sound) _sound.StopComment();
+                if (hand.Phase == RoundPhase.Playing || hand.Phase == RoundPhase.Insurance)
+                    _commentAt = Time.unscaledTime + 2.8f;
+                if (hand.Phase == RoundPhase.Settlement)
+                    _commentAt = Time.unscaledTime + 1.5f;
+            }
             bool potLesson =
                 Tutorial.Active(state.TutorialDismissed, state.Screen == AppScreen.Table,
                     state.TutorialRoundsSeen, hand.Phase, stake: hand.Stake)?.BodyKey == "coachPotBody";
@@ -233,12 +250,12 @@ namespace Blackjack.Game.UI
             _potLesson = potLesson;
             if (state.Club.Talk != 2 && !potLesson && _prior == null && hand.Phase == RoundPhase.Betting)
             {
-                Say(!_greeted ? "quickCall" : hand.Stake?.Key == "headsup" ? "deal" : _story > 0 ? "return" : "welcome");
+                Say(MayaBanter.Greeting(hand, state.Club.Talk, !_greeted));
                 _greeted = true;
+                _commentAt = Time.unscaledTime + 5.5f;
             }
             if (_prior != null && _prior.Phase == RoundPhase.Betting && hand.DealerHand.Count > 0)
             {
-                _silentKey = null;
                 if (_actor) _actor.DealCards();
             }
             else if (_actor && _prior != null && (_prior.ActingSeat != hand.ActingSeat ||
@@ -246,37 +263,93 @@ namespace Blackjack.Game.UI
             {
                 _actor.WatchCards(hand.ActingSeat.HasValue ? (hand.ActingSeat.Value < 2 ? .8f : -.8f) : 0);
             }
-            if (hand.Phase == RoundPhase.Settlement && _prior?.Phase != hand.Phase)
+            if (hand.Phase == RoundPhase.Settlement && phaseChanged)
                 _reactAt = Time.unscaledTime + (_prior?.HoleRevealed == true ? 0 : .5f);
             if (hand.Phase != RoundPhase.Settlement) _reactAt = -1;
             if (_prior?.Phase == RoundPhase.Settlement && hand.Phase == RoundPhase.Betting)
             {
-                _silentKey = null;
-                if (state.TutorialDismissed || state.TutorialRoundsSeen >= Tutorial.Rounds)
-                {
-                    if (_handsUntilJoke > 0) _handsUntilJoke--;
-                    if (_handsUntilJoke == 0) _jokeAt = Time.unscaledTime + 1.5f;
-                }
+                if (_handsUntilJoke > 0) _handsUntilJoke--;
+                _commentAt = Time.unscaledTime + 1.5f;
             }
-            if (hand.Phase != RoundPhase.Betting || hand.Bet > 0 || state.TableChatOpen || state.TableMenuOpen)
-                _jokeAt = -1;
+            if (!_game.CanChat || (hand.Phase == RoundPhase.Betting && hand.Bet > 0))
+                _commentAt = -1;
             _prior = hand;
         }
 
-        // Only one chance per completed hand. A quick bet, a modal or a call takes priority.
-        internal void CheckForJoke(bool overlayOpen)
+        // One opportunity per decision or result. Wait through the entire pot/total
+        // sequence, including the silent pause between its two announcements.
+        internal void CheckForComment(bool overlayOpen)
         {
-            if (_jokeAt < 0 || Time.unscaledTime < _jokeAt) return;
-            _jokeAt = -1;
-            if (overlayOpen || _game.FullscreenAd || _potLesson || (_sound && _sound.DealerVoice.isPlaying)) return;
-            TellJoke();
+            if (_commentAt < 0) return;
+            if (overlayOpen || !_game.CanChat || _potLesson ||
+                (_prior.Phase == RoundPhase.Playing && _game.TurnSecondsLeft <= 5))
+            {
+                _commentAt = -1;
+                return;
+            }
+            if (_game.CallPending || (_sound && _sound.DealerVoice.clip) ||
+                (_silentKey != null && Time.unscaledTime < _silentUntil))
+            {
+                _commentAt = Mathf.Max(_commentAt, Time.unscaledTime + .55f);
+                return;
+            }
+            if (Time.unscaledTime < _commentAt) return;
+            _commentAt = -1;
+            switch (_prior.Phase)
+            {
+                case RoundPhase.Betting:
+                    if (_handsUntilJoke == 0) TellJoke();
+                    else
+                    {
+                        var line = _prior.Stats.CurrentStreak == 1 && _lastComment != "beatMe" ? "beatMe" :
+                            NextComment(BetweenHands, ref _betweenLine);
+                        Say(line);
+                    }
+                    break;
+                case RoundPhase.Insurance:
+                case RoundPhase.Playing:
+                    Say(TurnLine());
+                    break;
+                case RoundPhase.Settlement:
+                    var followUp = MayaBanter.AfterResult(_prior, _game.State.Club.Talk, Result());
+                    if (followUp != null) Say(followUp);
+                    break;
+            }
+        }
+
+        // A lobby visit can prompt one greeting. Switching tabs alone doesn't re-arm it.
+        internal void CheckLobby()
+        {
+            int hands = _game.Round.Stats.HandsPlayed;
+            if (hands == 0 || _lobbyHands == hands || !_game.CanChat) return;
+            if (_commentAt < 0) _commentAt = Time.unscaledTime + 1.2f;
+            if (Time.unscaledTime < _commentAt) return;
+            _lobbyHands = hands;
+            _commentAt = -1;
+            if (_sound && _sound.DealerVoice.clip) return;
+            if (_game.State.Club.Talk == 1) Say(hands % 2 == 0 ? "mayaGrin" : "mayaGlad");
+            else Say(hands % 2 == 0 ? "welcome" : "return");
+        }
+
+        private string TurnLine()
+        {
+            var cards = _prior.ActiveHand.Cards;
+            var lines = _game.State.Club.Talk == 1 ? Playful : Friendly;
+            string line = _prior.Hands.Count > 1 ? "mayaSplit" :
+                cards.Count > 2 && BlackjackRules.HandValue(cards) >= 20 ? "rareHand" : null;
+            return line != null && line != _lastComment ? line : NextComment(lines, ref _turnLine);
+        }
+
+        private string NextComment(string[] lines, ref int index)
+        {
+            var line = lines[index++ % lines.Length];
+            return line == _lastComment ? lines[index++ % lines.Length] : line;
         }
 
         private void TellJoke()
         {
             if (_game.State.Club.Talk == 2) return;
-            _jokeAt = -1;
-            _handsUntilJoke = 4;
+            _handsUntilJoke = 2;
             Say(_game.Jokes.Next());
         }
 
@@ -284,13 +357,15 @@ namespace Blackjack.Game.UI
         public bool ShowingCaption => _caption.gameObject.activeSelf;
         private bool Audible => _sound && _game.State.VoiceOn && _game.State.SoundOn;
 
-        private string Result() =>
-            UnitySoundService.ResultKey(GameController.ResultVoice(_prior), _prior.SweepInfo?.Winner, _game.SweepLine);
+        private string Result() => _game.ResultLine(_prior);
 
         private void Talk()
         {
             if (_potLesson) { ExplainPot(); return; }
             if (_game.State.Club.Talk == 2 && _prior?.Phase != RoundPhase.Settlement) return;
+            if (_table && (_game.CallPending || _reactAt >= 0)) return;
+            _commentAt = -1;
+            if (!_table) _lobbyHands = _game.Round.Stats.HandsPlayed;
             if (_game.CheckShoes && _prior?.Phase == RoundPhase.Betting)
             {
                 _game.CheckShoes = false;
@@ -306,15 +381,15 @@ namespace Blackjack.Game.UI
             }
             if (_prior?.Phase == RoundPhase.Betting)
             {
-                _story++;
                 TellJoke();
                 return;
             }
-            if (_reactAt >= 0 || _prior == null) return;
+            if (_prior == null) return;
             switch (_prior.Phase)
             {
-                case RoundPhase.Settlement: Say(_prior.MessageType == MessageType.Lose ? "dealer" : Result()); break;
-                case RoundPhase.Playing: Say(_prior.Hands.Count > 1 ? "mayaSplit" : "mayaFocus"); break;
+                case RoundPhase.Settlement: Say(Result()); break;
+                case RoundPhase.Insurance:
+                case RoundPhase.Playing: Say(TurnLine()); break;
                 default: Say("mayaBold"); break;
             }
         }
@@ -346,7 +421,14 @@ namespace Blackjack.Game.UI
 
         private void Say(string key)
         {
-            if (Audible && _sound.Comment(key)) { _silentKey = null; return; }
+            if (Audible)
+            {
+                if (!_sound.Comment(key)) return;
+                _silentKey = null;
+                _silentUntil = 0;
+            }
+            if (_prior?.Phase != RoundPhase.Settlement) _lastComment = key;
+            if (Audible) return;
             _silentKey = key;
             _silentUntil = Time.unscaledTime + (key.StartsWith("joke") ? SilentJokeDuration : 3.5f);
         }
@@ -394,7 +476,7 @@ namespace Blackjack.Game.UI
         private void OnDisable()
         {
             _reactAt = -1;
-            _jokeAt = -1;
+            _commentAt = -1;
             _prior = null;
             _potLesson = false;
             _silentKey = null;

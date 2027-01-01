@@ -41,6 +41,100 @@ namespace Blackjack.PlayTests
                 Resources.LoadAll<AudioClip>("Sfx").Select(c => c.name));
         }
 
+        [Test]
+        public void ResultsSeparateCloseLossesPushesAndStreaks()
+        {
+            var hand = new RoundState
+            {
+                Phase = RoundPhase.Settlement,
+                DealerHand = new[] { new PlayingCard("10", "♠"), new PlayingCard("9", "♦") },
+                Hands = new[] { new Hand(new[] { new PlayingCard("10", "♦"), new PlayingCard("8", "♠") }, 100, HandStatus.Stood) },
+                Stats = new StatsSummary(Wins: 1, Losses: 1, Pushes: 1)
+            };
+            Assert.AreEqual("lose3", MayaBanter.Result(hand, GameVoice.PlayerLose, 0));
+            var surrendered = hand with { Hands = new[] { hand.ActiveHand with { Status = HandStatus.Surrendered } } };
+            Assert.AreNotEqual("lose3", MayaBanter.Result(surrendered, GameVoice.PlayerLose, 0));
+            Assert.AreEqual("split", MayaBanter.Result(hand, GameVoice.Push, 0));
+            Assert.AreEqual("mayaFirst", MayaBanter.Result(hand, GameVoice.PlayerWin, 0));
+            var streak = hand with { Stats = new StatsSummary(Wins: 4, CurrentStreak: 3), MessageType = MessageType.Win };
+            Assert.AreEqual("mayaStreak", MayaBanter.Result(streak, GameVoice.PlayerWin, 0));
+            Assert.IsNull(MayaBanter.Result(streak, GameVoice.PlayerPot, 0));
+            Assert.AreEqual("mayaStreak", MayaBanter.AfterResult(streak, 0, "sweepWin01"));
+            Assert.IsNull(MayaBanter.Result(streak, GameVoice.PlayerWin, 2));
+            Assert.IsNull(MayaBanter.AfterResult(streak, 2, "you"));
+            Assert.IsNull(MayaBanter.AfterResult(streak with { Phase = RoundPhase.Playing }, 0, "you"));
+        }
+
+        [TestCase(2, 0, "yourPoint")]
+        [TestCase(1, 2, "myPoint")]
+        [TestCase(2, 2, "deciding")]
+        [TestCase(3, 0, "mayaSweep")]
+        [TestCase(3, 2, "duelWon")]
+        [TestCase(2, 3, "duelLost")]
+        public void DuelRemarksFollowTheScoreOnlyInHeadsUp(int you, int maya, string line)
+        {
+            var hand = new RoundState { Phase = RoundPhase.Settlement, Stake = TableCatalog.ByKey("headsup"),
+                Duel = new DuelScore(you, maya), MessageType = you > maya ? MessageType.Win : MessageType.Lose };
+            Assert.AreEqual(line, MayaBanter.AfterResult(hand, 0, "dealer"));
+            Assert.IsNull(MayaBanter.AfterResult(hand with { MessageType = MessageType.Push }, 0, "even"));
+            Assert.IsNull(MayaBanter.AfterResult(hand with { Stake = TableCatalog.ByKey("trio") }, 0, "dealer"));
+            Assert.IsNotNull(Resources.Load<AudioClip>("Maya/Voice/" + line));
+        }
+
+        [UnityTest]
+        public IEnumerator MayaVolunteersACommentAfterTheTotalAndYieldsToPlay()
+        {
+            var stage = Shots.Create(1080, 2400, 3);
+            var host = new GameObject("Table conversation");
+            if (!Object.FindFirstObjectByType<AudioListener>()) host.AddComponent<AudioListener>();
+            var sound = host.AddComponent<UnitySoundService>();
+            var game = host.AddComponent<GameController>();
+            game.Init(new GameServices { Sound = sound }, boot: false);
+            game.Force(new AppState { Screen = AppScreen.Lobby, TutorialDismissed = true, Club = new ClubProgress { Talk = 1 } });
+            AppRoot.Attach(stage.Root, game);
+            IEnumerator WaitForLine(string key)
+            {
+                float timeout = Time.realtimeSinceStartup + 8;
+                while (sound.DealerVoice.clip?.name != key && Time.realtimeSinceStartup < timeout) yield return null;
+                Assert.AreEqual(key, sound.DealerVoice.clip?.name);
+            }
+            try
+            {
+                yield return WaitForLine("hostTour");
+                game.EnterTable(TableCatalog.ByKey("headsup"));
+                yield return WaitForLine("challenge");
+                var ranks = new[] { "10", "8", "10", "7" };
+                var cards = ranks.Concat(Enumerable.Repeat("2", 20)).Reverse().Select(r => new PlayingCard(r, "♠"));
+                game.UseShoe(new Shoe(new System.Random(1), cards));
+                game.PlaceBet(100);
+                game.DealRound();
+                yield return WaitForLine("you_have|eighteen");
+                yield return WaitForLine("mayaCharm");
+                yield return Shots.Capture(stage, "maya_turn_comment", 3, .25f);
+                var caption = stage.Root.GetComponentsInChildren<TMPro.TextMeshProUGUI>()
+                    .Single(t => t.transform.parent.name == "Subtitles");
+                Assert.AreEqual(DealerActor.Caption("mayaCharm"), caption.text);
+                Assert.IsFalse(caption.isTextOverflowing);
+                game.PlayerStand();
+                Assert.IsFalse(sound.DealerVoice.isPlaying);
+                yield return WaitForLine("dealer_has|seventeen");
+                yield return WaitForLine("mayaFirst");
+                game.ToggleVoice();
+                var tap = stage.Root.GetComponentsInChildren<Pressable>().Single(p => p.name == "TalkToMaya");
+                tap.OnClick();
+                yield return Shots.Settle(3, .1f);
+                Assert.AreEqual(DealerActor.Caption("mayaFirst"), caption.text);
+                Assert.IsFalse(sound.DealerVoice.isPlaying);
+                game.NextHand();
+                Assert.IsFalse(sound.DealerVoice.isPlaying);
+                game.Force(game.State with { VoiceOn = true, Club = game.Club with { Talk = 2 } });
+                yield return new WaitForSecondsRealtime(1.9f);
+                Assert.IsFalse(sound.DealerVoice.isPlaying);
+                Assert.IsFalse(stage.Root.GetComponentInChildren<MayaStage>().ShowingCaption);
+            }
+            finally { Shots.Destroy(stage); Object.Destroy(host); }
+        }
+
         [UnityTest]
         public IEnumerator TableMuteStopsVoiceAndEffectsWithoutChangingTheHand()
         {
@@ -143,7 +237,7 @@ namespace Blackjack.PlayTests
         }
 
         [UnityTest]
-        public IEnumerator IdleJokeWaitsForNextHandAndYieldsToDeal()
+        public IEnumerator IdleJokesAlternateWithCommentsAndYieldToDeal()
         {
             var stage = Shots.Create();
             var host = new GameObject("Idle joke");
@@ -174,7 +268,10 @@ namespace Blackjack.PlayTests
                 Assert.IsFalse(sound.DealerVoice.isPlaying);
                 FinishHand();
                 yield return new WaitForSecondsRealtime(1.8f);
-                Assert.IsFalse(sound.DealerVoice.isPlaying);
+                Assert.AreEqual("mayaBold", sound.DealerVoice.clip?.name);
+                FinishHand();
+                yield return new WaitForSecondsRealtime(1.8f);
+                StringAssert.StartsWith("joke", sound.DealerVoice.clip.name);
             }
             finally
             {

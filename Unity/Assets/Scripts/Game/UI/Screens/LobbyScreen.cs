@@ -159,7 +159,7 @@ namespace Blackjack.Game.UI
             if (_tab != LobbyTab.Tables) return;
             var key = Rooms[_selectedRoom].Key;
             var bit = 1 + Array.FindIndex(TableCatalog.Tables, t => t.Key == key);
-            if ((G.Club.Toured >> bit & 1) != 0) return;
+            if ((G.Club.Toured >> bit & 1) != 0) { _maya.CheckLobby(); return; }
             Mark(bit);
             G.Services.Analytics.LogEvent(AnalyticsEvent.MayaIntroduced, new Dictionary<string, object> { ["stake"] = key });
             _maya.Tell("table" + char.ToUpperInvariant(key[0]) + key.Substring(1));
